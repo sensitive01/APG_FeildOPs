@@ -2515,8 +2515,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
       total += 1;
     }
 
-    // Section Z has no survey_questions but is one logical screen.
-    if (_hasZSection) {
+    // Section Z has no survey_questions by default, so count 1 logical screen
+    // only when no dynamic survey_questions exist for it.
+    if (_hasZSection && !_questions.any((q) => q.sectionId == _zSectionId)) {
       total += 1;
     }
 
@@ -2873,31 +2874,25 @@ class _SurveyScreenState extends State<SurveyScreen> {
   /// Deactivated questions never appear in new surveys.
   /// No special FA code is needed when additional questions are activated
   /// via Admin — they will appear automatically on the next survey load.
-  Future<void> _loadQuestionsFromDb() async {
+  Future<void> _loadQuestionsFromDb({bool showFeedback = false}) async {
     if (!mounted) return;
     setState(() {
       _isLoadingQuestions = true;
       _questionLoadError = null;
     });
 
-    // ── Offline path: load from questionnaire cache ───────────────────────
-    final isOnline = ConnectivityService.instance.isOnline;
-    if (!isOnline) {
-      await _loadQuestionsFromCache();
-      return;
-    }
-
     try {
       final client = SupabaseService.instance.client;
 
-      // Step 1: Get the active survey template
+      // Step 1: Get the latest active survey template (matches Admin default)
       final templateRow = await client
           .from('survey_templates')
-          .select('id')
+          .select('id, name')
           .eq('is_active', true)
-          .order('created_at', ascending: true)
+          .order('created_at', ascending: false)
           .limit(1)
-          .maybeSingle();
+          .maybeSingle()
+          .timeout(const Duration(seconds: 10));
 
       if (templateRow == null) {
         if (mounted) {
@@ -2911,6 +2906,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
       }
 
       final templateId = templateRow['id'] as String;
+      final templateName =
+          (templateRow['name'] as String?) ?? templateId;
 
       // Step 2: Get active sections for this template, ordered by display_order
       final sectionsData = await client
@@ -2983,6 +2980,30 @@ class _SurveyScreenState extends State<SurveyScreen> {
         _rebuildQuestionsWithB1(preserveIndex: false);
       });
 
+      final allExtras = _questions
+          .where((q) => _isExtraDynamicQuestion(q))
+          .map((q) => '${q.sectionTitle}: ${q.questionCode ?? q.questionText}')
+          .toList();
+      debugPrint(
+        '[SurveyScreen] Loaded template="$templateName" ($templateId), '
+        'sections=${orderedSecs.length}, '
+        'totalQuestions=${loadedQuestions.length}, '
+        'extras=${allExtras.length} $allExtras',
+      );
+      if (showFeedback && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              allExtras.isEmpty
+                  ? 'Synced ${loadedQuestions.length} Qs ($templateName) | 0 admin-added questions found'
+                  : 'Synced ${loadedQuestions.length} Qs ($templateName) | Admin-added (${allExtras.length}): ${allExtras.join(', ')}',
+            ),
+            backgroundColor: AppTheme.success,
+            duration: const Duration(seconds: 6),
+          ),
+        );
+      }
+
       // ── Cache the questionnaire for offline use ───────────────────────────
       _cacheQuestionnaire(
         templateId: templateId,
@@ -3012,6 +3033,15 @@ class _SurveyScreenState extends State<SurveyScreen> {
       debugPrint('Survey question load error: $e');
       // ── Supabase failed — try cache fallback ─────────────────────────────
       if (mounted) {
+        if (showFeedback) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Loaded offline cache (sync error: $e)'),
+              backgroundColor: AppTheme.warning,
+              duration: const Duration(seconds: 5),
+            ),
+          );
+        }
         await _loadQuestionsFromCache(
           fallbackError:
               'Failed to load survey questions. Please check your connection and try again.',
@@ -3019,8 +3049,6 @@ class _SurveyScreenState extends State<SurveyScreen> {
       }
     }
   }
-
-  static String? _lastCachedTemplateId;
 
   /// Saves the loaded questionnaire to the local cache for offline use.
   /// Runs in the background — never blocks the UI.
@@ -3030,8 +3058,6 @@ class _SurveyScreenState extends State<SurveyScreen> {
     required List<SurveyQuestion> questions,
   }) {
     if (!LocalDatabaseService.instance.isAvailable) return;
-    if (_lastCachedTemplateId == templateId) return;
-    _lastCachedTemplateId = templateId;
     final cachePayload = {
       'templateId': templateId,
       'sections': sections,
@@ -6123,28 +6149,32 @@ class _SurveyScreenState extends State<SurveyScreen> {
       if (_hasTSection) _tSectionId,
       if (_hasXSection) _xSectionId,
       if (_hasYSection) _ySectionId,
-      if (_hasZSection) _zSectionId,
     }.whereType<String>().toSet();
 
     final unanswered = _questions.where((q) {
       // Hidden conditional questions must not count as unanswered required questions
       if (!_isQuestionVisible(q)) return false;
       if (!q.isRequired) return false;
-      if (customHandledSectionIds.contains(q.sectionId)) return false;
-      if (_hasASection &&
-          (q.sectionTitle.toLowerCase().contains('respondent') ||
-           q.sectionTitle.startsWith('A:') ||
-           q.sectionTitle.startsWith('A -') ||
-           (q.questionCode != null && q.questionCode!.startsWith('A-')))) {
+      if (customHandledSectionIds.contains(q.sectionId) &&
+          !_isExtraDynamicQuestion(q)) {
         return false;
       }
-      if (_hasBSection &&
-          (q.sectionTitle.toLowerCase().contains('household profile') ||
-           q.sectionTitle.startsWith('B:') ||
-           q.sectionTitle.startsWith('B -') ||
-           (q.questionCode != null && q.questionCode!.startsWith('B-')) ||
-           q.id.startsWith('B1_'))) {
-        return false;
+      if (!_isExtraDynamicQuestion(q)) {
+        if (_hasASection &&
+            (q.sectionTitle.toLowerCase().contains('respondent') ||
+             q.sectionTitle.startsWith('A:') ||
+             q.sectionTitle.startsWith('A -') ||
+             (q.questionCode != null && q.questionCode!.startsWith('A-')))) {
+          return false;
+        }
+        if (_hasBSection &&
+            (q.sectionTitle.toLowerCase().contains('household profile') ||
+             q.sectionTitle.startsWith('B:') ||
+             q.sectionTitle.startsWith('B -') ||
+             (q.questionCode != null && q.questionCode!.startsWith('B-')) ||
+             q.id.startsWith('B1_'))) {
+          return false;
+        }
       }
       final ans = _answers[q.id];
       if (ans == null) return true;
@@ -7556,7 +7586,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: _buildKSectionWidget(theme),
+                      child: _wrapWithExtraSectionQuestions(
+                        _buildKSectionWidget(theme),
+                        _kSectionId,
+                      ),
                     )
                   : _isLSectionMode
                   ? SingleChildScrollView(
@@ -7565,23 +7598,26 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: _currentSurveyId != null
-                          ? EmploymentSeasonalitySectionWidget(
-                              key: _lSectionKey,
-                              householdId: widget.householdId,
-                              surveyId: _currentSurveyId!,
-                              isReadOnly: _isReadOnly,
-                              d3bActiveEnterprises: _resolvePracticingEnterprises(),
-                            )
-                          : const Center(
-                              child: Padding(
-                                padding: EdgeInsets.all(24),
-                                child: Text(
-                                  'Please save a draft first to record employment seasonality data.',
-                                  textAlign: TextAlign.center,
+                      child: _wrapWithExtraSectionQuestions(
+                        _currentSurveyId != null
+                            ? EmploymentSeasonalitySectionWidget(
+                                key: _lSectionKey,
+                                householdId: widget.householdId,
+                                surveyId: _currentSurveyId!,
+                                isReadOnly: _isReadOnly,
+                                d3bActiveEnterprises: _resolvePracticingEnterprises(),
+                              )
+                            : const Center(
+                                child: Padding(
+                                  padding: EdgeInsets.all(24),
+                                  child: Text(
+                                    'Please save a draft first to record employment seasonality data.',
+                                    textAlign: TextAlign.center,
+                                  ),
                                 ),
                               ),
-                            ),
+                        _lSectionId,
+                      ),
                     )
                   : _isOSectionMode
                   ? SingleChildScrollView(
@@ -7649,20 +7685,23 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: P2TrainingNeedsSectionWidget(
-                        answer: _answers[_kP2TrainingNeedsKey],
-                        practicingEnterprises: _resolvePracticingEnterprises(),
-                        allAnswers: _answers,
-                        onSaveKey: _isReadOnly
-                            ? null
-                            : (k, v) {
-                                _onAnswer(k, v);
-                                _answers[k] = v;
-                              },
-                        onAnswer: _isReadOnly
-                            ? (_) {}
-                            : (value) => _onAnswer(_kP2TrainingNeedsKey, value),
-                        isReadOnly: _isReadOnly,
+                      child: _wrapWithExtraSectionQuestions(
+                        P2TrainingNeedsSectionWidget(
+                          answer: _answers[_kP2TrainingNeedsKey],
+                          practicingEnterprises: _resolvePracticingEnterprises(),
+                          allAnswers: _answers,
+                          onSaveKey: _isReadOnly
+                              ? null
+                              : (k, v) {
+                                  _onAnswer(k, v);
+                                  _answers[k] = v;
+                                },
+                          onAnswer: _isReadOnly
+                              ? (_) {}
+                              : (value) => _onAnswer(_kP2TrainingNeedsKey, value),
+                          isReadOnly: _isReadOnly,
+                        ),
+                        _pSectionId,
                       ),
                     )
                   : _isExtSectionMode
@@ -7672,12 +7711,15 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: ExtensionServicesSectionWidget(
-                        answer: _answers[kExtensionServicesKey],
-                        onAnswer: _isReadOnly
-                            ? (_) {}
-                            : (value) => _onAnswer(kExtensionServicesKey, value),
-                        isReadOnly: _isReadOnly,
+                      child: _wrapWithExtraSectionQuestions(
+                        ExtensionServicesSectionWidget(
+                          answer: _answers[kExtensionServicesKey],
+                          onAnswer: _isReadOnly
+                              ? (_) {}
+                              : (value) => _onAnswer(kExtensionServicesKey, value),
+                          isReadOnly: _isReadOnly,
+                        ),
+                        _extSectionId,
                       ),
                     )
                   : _isFinSectionMode
@@ -7687,12 +7729,15 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: FinancialInclusionSectionWidget(
-                        answer: _answers[kFinancialInclusionKey],
-                        onAnswer: _isReadOnly
-                            ? (_) {}
-                            : (value) => _onAnswer(kFinancialInclusionKey, value),
-                        isReadOnly: _isReadOnly,
+                      child: _wrapWithExtraSectionQuestions(
+                        FinancialInclusionSectionWidget(
+                          answer: _answers[kFinancialInclusionKey],
+                          onAnswer: _isReadOnly
+                              ? (_) {}
+                              : (value) => _onAnswer(kFinancialInclusionKey, value),
+                          isReadOnly: _isReadOnly,
+                        ),
+                        _finSectionId,
                       ),
                     )
                   : _isOpGapSectionMode
@@ -7702,14 +7747,17 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: OperationalGapSectionWidget(
-                        answer: _answers[kOperationalGapKey],
-                        practicedEnterprises:
-                            _resolvePracticingEnterprises().toList(),
-                        onAnswer: _isReadOnly
-                            ? (_) {}
-                            : (value) => _onAnswer(kOperationalGapKey, value),
-                        isReadOnly: _isReadOnly,
+                      child: _wrapWithExtraSectionQuestions(
+                        OperationalGapSectionWidget(
+                          answer: _answers[kOperationalGapKey],
+                          practicedEnterprises:
+                              _resolvePracticingEnterprises().toList(),
+                          onAnswer: _isReadOnly
+                              ? (_) {}
+                              : (value) => _onAnswer(kOperationalGapKey, value),
+                          isReadOnly: _isReadOnly,
+                        ),
+                        _opGapSectionId,
                       ),
                     )
                   : _isQSectionMode
@@ -7719,21 +7767,24 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: GenderParticipationSectionWidget(
-                        key: _genderParticipationKey,
-                        allAnswers: _answers,
-                        initialPage: _qSectionPageIndex,
-                        onPageChanged: (page) {
-                          setState(() => _qSectionPageIndex = page);
-                          _scrollToTop();
-                        },
-                        onSaveKey: _isReadOnly
-                            ? (_, __) {}
-                            : (k, v) {
-                                _onAnswer(k, v);
-                                _answers[k] = v;
-                              },
-                        isReadOnly: _isReadOnly,
+                      child: _wrapWithExtraSectionQuestions(
+                        GenderParticipationSectionWidget(
+                          key: _genderParticipationKey,
+                          allAnswers: _answers,
+                          initialPage: _qSectionPageIndex,
+                          onPageChanged: (page) {
+                            setState(() => _qSectionPageIndex = page);
+                            _scrollToTop();
+                          },
+                          onSaveKey: _isReadOnly
+                              ? (_, __) {}
+                              : (k, v) {
+                                  _onAnswer(k, v);
+                                  _answers[k] = v;
+                                },
+                          isReadOnly: _isReadOnly,
+                        ),
+                        _qSectionId,
                       ),
                     )
                   : _isRSectionMode
@@ -7743,24 +7794,27 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: (_currentSectionTitle.toLowerCase().contains('gender') ||
-                              _currentSectionTitle.toLowerCase().contains('decision'))
-                          ? GenderDecisionMakingSectionWidget(
-                              answer: _answers[_kRGenderDecisionMakingKey],
-                              onAnswer: _isReadOnly
-                                  ? (_) {}
-                                  : (value) =>
-                                        _onAnswer(_kRGenderDecisionMakingKey, value),
-                              isReadOnly: _isReadOnly,
-                            )
-                          : HouseholdExpenditureSectionWidget(
-                              answer: _answers[_kSHouseholdExpenditureKey],
-                              onAnswer: _isReadOnly
-                                  ? (_) {}
-                                  : (value) =>
-                                        _onAnswer(_kSHouseholdExpenditureKey, value),
-                              isReadOnly: _isReadOnly,
-                            ),
+                      child: _wrapWithExtraSectionQuestions(
+                        (_currentSectionTitle.toLowerCase().contains('gender') ||
+                                _currentSectionTitle.toLowerCase().contains('decision'))
+                            ? GenderDecisionMakingSectionWidget(
+                                answer: _answers[_kRGenderDecisionMakingKey],
+                                onAnswer: _isReadOnly
+                                    ? (_) {}
+                                    : (value) =>
+                                          _onAnswer(_kRGenderDecisionMakingKey, value),
+                                isReadOnly: _isReadOnly,
+                              )
+                            : HouseholdExpenditureSectionWidget(
+                                answer: _answers[_kSHouseholdExpenditureKey],
+                                onAnswer: _isReadOnly
+                                    ? (_) {}
+                                    : (value) =>
+                                          _onAnswer(_kSHouseholdExpenditureKey, value),
+                                isReadOnly: _isReadOnly,
+                              ),
+                        _rSectionId,
+                      ),
                     )
                   : _isSSectionMode
                   ? SingleChildScrollView(
@@ -7769,13 +7823,16 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: HouseholdExpenditureSectionWidget(
-                        answer: _answers[_kSHouseholdExpenditureKey],
-                        onAnswer: _isReadOnly
-                            ? (_) {}
-                            : (value) =>
-                                  _onAnswer(_kSHouseholdExpenditureKey, value),
-                        isReadOnly: _isReadOnly,
+                      child: _wrapWithExtraSectionQuestions(
+                        HouseholdExpenditureSectionWidget(
+                          answer: _answers[_kSHouseholdExpenditureKey],
+                          onAnswer: _isReadOnly
+                              ? (_) {}
+                              : (value) =>
+                                    _onAnswer(_kSHouseholdExpenditureKey, value),
+                          isReadOnly: _isReadOnly,
+                        ),
+                        _sSectionId,
                       ),
                     )
                   : _isTSectionMode
@@ -7785,30 +7842,33 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: (_currentSectionTitle.toLowerCase().contains('gender') ||
-                              _currentSectionTitle.toLowerCase().contains('work distribution'))
-                          ? GenderWorkDistributionSectionWidget(
-                              answer: _answers[_kTGenderWorkDistributionKey],
-                              onAnswer: _isReadOnly
-                                  ? (_) {}
-                                  : (value) {
-                                      setState(() {
-                                        _answers[_kTGenderWorkDistributionKey] =
-                                            value;
-                                      });
-                                    },
-                              isReadOnly: _isReadOnly,
-                            )
-                          : FoodSecuritySectionWidget(
-                              answer: _answers[kFoodSecurityKey] ?? _answers['T-FOOD-SECURITY'],
-                              onAnswer: _isReadOnly
-                                  ? (_) {}
-                                  : (value) {
-                                      _onAnswer(kFoodSecurityKey, value);
-                                      _answers[kFoodSecurityKey] = value;
-                                    },
-                              isReadOnly: _isReadOnly,
-                            ),
+                      child: _wrapWithExtraSectionQuestions(
+                        (_currentSectionTitle.toLowerCase().contains('gender') ||
+                                _currentSectionTitle.toLowerCase().contains('work distribution'))
+                            ? GenderWorkDistributionSectionWidget(
+                                answer: _answers[_kTGenderWorkDistributionKey],
+                                onAnswer: _isReadOnly
+                                    ? (_) {}
+                                    : (value) {
+                                        setState(() {
+                                          _answers[_kTGenderWorkDistributionKey] =
+                                              value;
+                                        });
+                                      },
+                                isReadOnly: _isReadOnly,
+                              )
+                            : FoodSecuritySectionWidget(
+                                answer: _answers[kFoodSecurityKey] ?? _answers['T-FOOD-SECURITY'],
+                                onAnswer: _isReadOnly
+                                    ? (_) {}
+                                    : (value) {
+                                        _onAnswer(kFoodSecurityKey, value);
+                                        _answers[kFoodSecurityKey] = value;
+                                      },
+                                isReadOnly: _isReadOnly,
+                              ),
+                        _tSectionId,
+                      ),
                     )
                   : _isXSectionMode
                   ? SingleChildScrollView(
@@ -7817,15 +7877,18 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: BorderSpecificConstraintsSectionWidget(
-                        answer: _answers[_kXBorderSpecificConstraintsKey],
-                        onAnswer: _isReadOnly
-                            ? (_) {}
-                            : (value) => _onAnswer(
-                                _kXBorderSpecificConstraintsKey,
-                                value,
-                              ),
-                        isReadOnly: _isReadOnly,
+                      child: _wrapWithExtraSectionQuestions(
+                        BorderSpecificConstraintsSectionWidget(
+                          answer: _answers[_kXBorderSpecificConstraintsKey],
+                          onAnswer: _isReadOnly
+                              ? (_) {}
+                              : (value) => _onAnswer(
+                                  _kXBorderSpecificConstraintsKey,
+                                  value,
+                                ),
+                          isReadOnly: _isReadOnly,
+                        ),
+                        _xSectionId,
                       ),
                     )
                   : _isYSectionMode
@@ -7835,15 +7898,18 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: HouseholdPriorityNeedsSectionWidget(
-                        answer: _answers[_kYHouseholdPriorityNeedsKey],
-                        onAnswer: _isReadOnly
-                            ? (_) {}
-                            : (value) => _onAnswer(
-                                _kYHouseholdPriorityNeedsKey,
-                                value,
-                              ),
-                        isReadOnly: _isReadOnly,
+                      child: _wrapWithExtraSectionQuestions(
+                        HouseholdPriorityNeedsSectionWidget(
+                          answer: _answers[_kYHouseholdPriorityNeedsKey],
+                          onAnswer: _isReadOnly
+                              ? (_) {}
+                              : (value) => _onAnswer(
+                                  _kYHouseholdPriorityNeedsKey,
+                                  value,
+                                ),
+                          isReadOnly: _isReadOnly,
+                        ),
+                        _ySectionId,
                       ),
                     )
                   : _isZSectionMode
@@ -7853,13 +7919,38 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: EnumeratorObservationSectionWidget(
-                        answer: _answers[_kZEnumeratorObservationKey],
-                        onAnswer: _isReadOnly
-                            ? (_) {}
-                            : (value) =>
-                                  _onAnswer(_kZEnumeratorObservationKey, value),
-                        isReadOnly: _isReadOnly,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          EnumeratorObservationSectionWidget(
+                            answer: _answers[_kZEnumeratorObservationKey],
+                            onAnswer: _isReadOnly
+                                ? (_) {}
+                                : (value) => _onAnswer(
+                                      _kZEnumeratorObservationKey,
+                                      value,
+                                    ),
+                            isReadOnly: _isReadOnly,
+                          ),
+                          ..._questions
+                              .where(
+                                (q) =>
+                                    q.sectionId == _zSectionId &&
+                                    _isQuestionVisible(q),
+                              )
+                              .map(
+                                (q) => Padding(
+                                  padding: const EdgeInsets.only(top: 16),
+                                  child: QuestionCardWidget(
+                                    question: q,
+                                    answer: _answers[q.id],
+                                    onAnswer: _isReadOnly
+                                        ? (_) {}
+                                        : (value) => _onAnswer(q.id, value),
+                                  ),
+                                ),
+                              ),
+                        ],
                       ),
                     )
                   : _isMarketingSectionMode
@@ -7869,16 +7960,19 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: ProduceMarketingSectionWidget(
-                        answer: _answers[kProduceMarketingKey] ?? _answers['L-PRODUCE-MARKETING'],
-                        availableProduceNames: _resolveAvailableProduceNames(),
-                        onAnswer: _isReadOnly
-                            ? (_) {}
-                            : (value) {
-                                _onAnswer(kProduceMarketingKey, value);
-                                _answers[kProduceMarketingKey] = value;
-                              },
-                        isReadOnly: _isReadOnly,
+                      child: _wrapWithExtraSectionQuestions(
+                        ProduceMarketingSectionWidget(
+                          answer: _answers[kProduceMarketingKey] ?? _answers['L-PRODUCE-MARKETING'],
+                          availableProduceNames: _resolveAvailableProduceNames(),
+                          onAnswer: _isReadOnly
+                              ? (_) {}
+                              : (value) {
+                                  _onAnswer(kProduceMarketingKey, value);
+                                  _answers[kProduceMarketingKey] = value;
+                                },
+                          isReadOnly: _isReadOnly,
+                        ),
+                        _marketingSectionId,
                       ),
                     )
                   : _isDSectionMode
@@ -7889,22 +7983,25 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: AgriculturalInformationSectionWidget(
-                        key: _agriculturalInfoKey,
-                        householdId: widget.householdId,
-                        surveyId: _currentSurveyId ?? '',
-                        initialAnswers: _answers,
-                        isReadOnly: _isReadOnly,
-                        initialPage: _dSectionPageIndex,
-                        onPageChanged: (page) {
-                          setState(() => _dSectionPageIndex = page);
-                          _scrollToTop();
-                        },
-                        onDataChanged: (updated) {
-                          setState(() {
-                            _answers.addAll(updated);
-                          });
-                        },
+                      child: _wrapWithExtraSectionQuestions(
+                        AgriculturalInformationSectionWidget(
+                          key: _agriculturalInfoKey,
+                          householdId: widget.householdId,
+                          surveyId: _currentSurveyId ?? '',
+                          initialAnswers: _answers,
+                          isReadOnly: _isReadOnly,
+                          initialPage: _dSectionPageIndex,
+                          onPageChanged: (page) {
+                            setState(() => _dSectionPageIndex = page);
+                            _scrollToTop();
+                          },
+                          onDataChanged: (updated) {
+                            setState(() {
+                              _answers.addAll(updated);
+                            });
+                          },
+                        ),
+                        _dSectionId,
                       ),
                     )
                   : _isCSectionMode
@@ -7915,22 +8012,25 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: HouseholdAssetsSectionWidget(
-                        key: _householdAssetsKey,
-                        householdId: widget.householdId,
-                        surveyId: _currentSurveyId,
-                        initialAnswers: _answers,
-                        isReadOnly: _isReadOnly,
-                        initialPage: _cSectionPageIndex,
-                        onPageChanged: (page) {
-                          setState(() => _cSectionPageIndex = page);
-                          _scrollToTop();
-                        },
-                        onDataChanged: (updated) {
-                          setState(() {
-                            _answers.addAll(updated);
-                          });
-                        },
+                      child: _wrapWithExtraSectionQuestions(
+                        HouseholdAssetsSectionWidget(
+                          key: _householdAssetsKey,
+                          householdId: widget.householdId,
+                          surveyId: _currentSurveyId,
+                          initialAnswers: _answers,
+                          isReadOnly: _isReadOnly,
+                          initialPage: _cSectionPageIndex,
+                          onPageChanged: (page) {
+                            setState(() => _cSectionPageIndex = page);
+                            _scrollToTop();
+                          },
+                          onDataChanged: (updated) {
+                            setState(() {
+                              _answers.addAll(updated);
+                            });
+                          },
+                        ),
+                        _cSectionId,
                       ),
                     )
                   : _isAssetMatrixMode
@@ -8024,21 +8124,24 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: RespondentDetailsSectionWidget(
-                        key: _respondentDetailsKey,
-                        householdId: widget.householdId,
-                        initialHouseholdName: widget.householdName,
-                        initialAnswers: _answers,
-                        currentAgentName: SupabaseService
-                                .instance.currentUser?.userMetadata?['full_name']
-                                as String? ??
-                            'Field Agent',
-                        isReadOnly: _isReadOnly,
-                        onSave: (map) {
-                          setState(() {
-                            _answers.addAll(map);
-                          });
-                        },
+                      child: _wrapWithExtraSectionQuestions(
+                        RespondentDetailsSectionWidget(
+                          key: _respondentDetailsKey,
+                          householdId: widget.householdId,
+                          initialHouseholdName: widget.householdName,
+                          initialAnswers: _answers,
+                          currentAgentName: SupabaseService
+                                  .instance.currentUser?.userMetadata?['full_name']
+                                  as String? ??
+                              'Field Agent',
+                          isReadOnly: _isReadOnly,
+                          onSave: (map) {
+                            setState(() {
+                              _answers.addAll(map);
+                            });
+                          },
+                        ),
+                        _aSectionId,
                       ),
                     )
                   : _isBSectionMode
@@ -8048,16 +8151,19 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: HouseholdProfileSectionWidget(
-                        key: _householdProfileKey,
-                        householdId: widget.householdId,
-                        initialAnswers: _answers,
-                        isReadOnly: _isReadOnly,
-                        onSave: (map) {
-                          setState(() {
-                            _answers.addAll(map);
-                          });
-                        },
+                      child: _wrapWithExtraSectionQuestions(
+                        HouseholdProfileSectionWidget(
+                          key: _householdProfileKey,
+                          householdId: widget.householdId,
+                          initialAnswers: _answers,
+                          isReadOnly: _isReadOnly,
+                          onSave: (map) {
+                            setState(() {
+                              _answers.addAll(map);
+                            });
+                          },
+                        ),
+                        _bSectionId,
                       ),
                     )
                   : _isClimateSectionMode
@@ -8068,15 +8174,18 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: ClimateChangeSectionWidget(
-                        key: _climateChangeKey,
-                        initialAnswers: _answers,
-                        isReadOnly: _isReadOnly,
-                        onDataChanged: (updated) {
-                          setState(() {
-                            _answers.addAll(updated);
-                          });
-                        },
+                      child: _wrapWithExtraSectionQuestions(
+                        ClimateChangeSectionWidget(
+                          key: _climateChangeKey,
+                          initialAnswers: _answers,
+                          isReadOnly: _isReadOnly,
+                          onDataChanged: (updated) {
+                            setState(() {
+                              _answers.addAll(updated);
+                            });
+                          },
+                        ),
+                        _fSectionId,
                       ),
                     )
                   : _isOrganicSectionMode
@@ -8087,15 +8196,18 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: OrganicFarmingSectionWidget(
-                        key: _organicFarmingKey,
-                        initialAnswers: _answers,
-                        isReadOnly: _isReadOnly,
-                        onDataChanged: (updated) {
-                          setState(() {
-                            _answers.addAll(updated);
-                          });
-                        },
+                      child: _wrapWithExtraSectionQuestions(
+                        OrganicFarmingSectionWidget(
+                          key: _organicFarmingKey,
+                          initialAnswers: _answers,
+                          isReadOnly: _isReadOnly,
+                          onDataChanged: (updated) {
+                            setState(() {
+                              _answers.addAll(updated);
+                            });
+                          },
+                        ),
+                        _gSectionId,
                       ),
                     )
                   : _isItkSectionMode
@@ -8106,15 +8218,18 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: ItkSectionWidget(
-                        key: _itkSectionKey,
-                        initialAnswers: _answers,
-                        isReadOnly: _isReadOnly,
-                        onDataChanged: (updated) {
-                          setState(() {
-                            _answers.addAll(updated);
-                          });
-                        },
+                      child: _wrapWithExtraSectionQuestions(
+                        ItkSectionWidget(
+                          key: _itkSectionKey,
+                          initialAnswers: _answers,
+                          isReadOnly: _isReadOnly,
+                          onDataChanged: (updated) {
+                            setState(() {
+                              _answers.addAll(updated);
+                            });
+                          },
+                        ),
+                        _hSectionId,
                       ),
                     )
                   : _isProcessingSectionMode
@@ -8125,15 +8240,18 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: ProcessingValueAdditionSectionWidget(
-                        key: _processingSectionKey,
-                        initialAnswers: _answers,
-                        isReadOnly: _isReadOnly,
-                        onDataChanged: (updated) {
-                          setState(() {
-                            _answers.addAll(updated);
-                          });
-                        },
+                      child: _wrapWithExtraSectionQuestions(
+                        ProcessingValueAdditionSectionWidget(
+                          key: _processingSectionKey,
+                          initialAnswers: _answers,
+                          isReadOnly: _isReadOnly,
+                          onDataChanged: (updated) {
+                            setState(() {
+                              _answers.addAll(updated);
+                            });
+                          },
+                        ),
+                        _iSectionId,
                       ),
                     )
                   : _isSeedProductionSectionMode
@@ -8144,15 +8262,18 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         horizontal: isTablet ? 40 : 16,
                         vertical: 16,
                       ),
-                      child: SeedProductionSectionWidget(
-                        key: _seedProductionKey,
-                        initialAnswers: _answers,
-                        isReadOnly: _isReadOnly,
-                        onDataChanged: (updated) {
-                          setState(() {
-                            _answers.addAll(updated);
-                          });
-                        },
+                      child: _wrapWithExtraSectionQuestions(
+                        SeedProductionSectionWidget(
+                          key: _seedProductionKey,
+                          initialAnswers: _answers,
+                          isReadOnly: _isReadOnly,
+                          onDataChanged: (updated) {
+                            setState(() {
+                              _answers.addAll(updated);
+                            });
+                          },
+                        ),
+                        _mSectionId,
                       ),
                     )
                   : SingleChildScrollView(
@@ -8598,6 +8719,64 @@ class _SurveyScreenState extends State<SurveyScreen> {
     );
   }
 
+  static final RegExp _kSeededHyphenCodeRegex = RegExp(
+    r'^(?:[A-Z]+\d*-(?:SD-)?\d+(?:\.\d+)?|F-LIVESTOCK-[A-Z0-9-]+|Q-(?:BASIC|B-SKILL|G)-\d+)$',
+    caseSensitive: false,
+  );
+  static final RegExp _kSeededSectionACodeRegex = RegExp(
+    r'^A-?0?[1-9]$|^A-?10$',
+    caseSensitive: false,
+  );
+
+  /// True when [q] is an admin-added dynamic question inside a custom section
+  /// (not one of the built-in seeded questions already rendered by the widget).
+  bool _isExtraDynamicQuestion(SurveyQuestion q) {
+    if (q.id.startsWith('B1_')) return false;
+    final code = q.questionCode?.trim() ?? '';
+    if (code.isEmpty) return true;
+    if (_kSeededHyphenCodeRegex.hasMatch(code)) return false;
+    if (q.sectionId == _aSectionId && _kSeededSectionACodeRegex.hasMatch(code)) {
+      return false;
+    }
+    return true;
+  }
+
+  /// Wraps a custom section widget with any admin-added dynamic questions
+  /// belonging to [sectionId] so they render below the built-in form.
+  Widget _wrapWithExtraSectionQuestions(
+    Widget sectionWidget,
+    String? sectionId,
+  ) {
+    if (sectionId == null) return sectionWidget;
+    final extras = _questions
+        .where(
+          (q) =>
+              q.sectionId == sectionId &&
+              _isQuestionVisible(q) &&
+              _isExtraDynamicQuestion(q),
+        )
+        .toList();
+    if (extras.isEmpty) return sectionWidget;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        sectionWidget,
+        ...extras.map(
+          (q) => Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: QuestionCardWidget(
+              question: q,
+              answer: _answers[q.id],
+              onAnswer: _isReadOnly
+                  ? (_) {}
+                  : (value) => _onAnswer(q.id, value),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   /// Builds the Section J grouped income distribution screen.
   Widget _buildKSectionWidget(ThemeData theme) {
     return HouseholdIncomeSectionWidget(
@@ -8690,7 +8869,17 @@ class _SurveyScreenState extends State<SurveyScreen> {
               ),
             ),
           ),
-          if (!_isReadOnly)
+          if (!_isReadOnly) ...[
+            IconButton(
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              tooltip: 'Refresh survey questions',
+              onPressed: _isLoadingQuestions
+                  ? null
+                  : () => _loadQuestionsFromDb(showFeedback: true),
+              color: AppTheme.primary,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            ),
             TextButton.icon(
               onPressed: _saveDraft,
               icon: const Icon(Icons.save_outlined, size: 16),
@@ -8705,7 +8894,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
                 foregroundColor: AppTheme.primary,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               ),
-            )
+            ),
+          ]
           else if (!widget.isHouseholdView)
             // Show a status chip for read-only modes (Field Agent only)
             Container(

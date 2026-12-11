@@ -21,7 +21,9 @@ void main() async {
   // Initialize Supabase
   try {
     await SupabaseService.initialize();
-    debugPrint('[Supabase] Initialized successfully with URL: ${SupabaseService.supabaseUrl}');
+    debugPrint(
+      '[Supabase] Initialized successfully with URL: ${SupabaseService.supabaseUrl}',
+    );
     // Always start fresh on the login screen
     await SupabaseService.instance.signOut();
   } catch (e) {
@@ -85,18 +87,14 @@ void main() async {
   runApp(
     MultiBlocProvider(
       providers: [
-        BlocProvider<AuthBloc>(
-          create: (context) => AuthBloc(),
-        ),
+        BlocProvider<AuthBloc>(create: (context) => AuthBloc()),
         BlocProvider<ConnectivityBloc>(
-          create: (context) => ConnectivityBloc()..add(const ConnectivitySubscriptionRequested()),
+          create: (context) =>
+              ConnectivityBloc()
+                ..add(const ConnectivitySubscriptionRequested()),
         ),
-        BlocProvider<SyncBloc>(
-          create: (context) => SyncBloc(),
-        ),
-        BlocProvider<HouseholdsBloc>(
-          create: (context) => HouseholdsBloc(),
-        ),
+        BlocProvider<SyncBloc>(create: (context) => SyncBloc()),
+        BlocProvider<HouseholdsBloc>(create: (context) => HouseholdsBloc()),
       ],
       child: const MyApp(),
     ),

@@ -53,7 +53,11 @@ class _AdminSurveyQuestionsScreenState
         _templates = List<Map<String, dynamic>>.from(data as List);
         _isLoading = false;
         if (_templates.isNotEmpty) {
-          _selectedTemplateId = _templates.first['id'] as String;
+          final active = _templates.firstWhere(
+            (t) => t['is_active'] == true,
+            orElse: () => _templates.first,
+          );
+          _selectedTemplateId = active['id'] as String;
           _loadSections(_selectedTemplateId!);
         }
       });
@@ -66,6 +70,32 @@ class _AdminSurveyQuestionsScreenState
     }
   }
 
+  static String _sectionSortKey(Map<String, dynamic> s) {
+    final rawCode = (s['section_code'] as String? ?? '').trim().toUpperCase();
+    final stripped = rawCode.startsWith('SEC-')
+        ? rawCode.substring(4)
+        : rawCode;
+    if (stripped.isNotEmpty) return stripped;
+    return (s['section_title'] as String? ?? '').trim().toUpperCase();
+  }
+
+  static String _formatSectionLabel(Map<String, dynamic> s) {
+    final active = s['is_active'] as bool? ?? true;
+    final rawCode = (s['section_code'] as String?)?.trim() ?? '';
+    final cleanCode = rawCode.toUpperCase().startsWith('SEC-')
+        ? rawCode.substring(4)
+        : rawCode;
+    final title = (s['section_title'] as String? ?? '').trim();
+    final alreadyPrefixed =
+        cleanCode.isNotEmpty &&
+        (title.toUpperCase().startsWith('$cleanCode:') ||
+            title.toUpperCase().startsWith('$cleanCode '));
+    final base = (cleanCode.isNotEmpty && !alreadyPrefixed)
+        ? '$cleanCode: $title'
+        : title;
+    return active ? base : '$base (Inactive)';
+  }
+
   Future<void> _loadSections(String templateId) async {
     try {
       final data = await SupabaseService.instance.client
@@ -74,8 +104,19 @@ class _AdminSurveyQuestionsScreenState
           .eq('template_id', templateId)
           .order('display_order');
       if (!mounted) return;
+      final loaded = List<Map<String, dynamic>>.from(data as List);
+      loaded.sort((a, b) {
+        final aActive = a['is_active'] as bool? ?? true;
+        final bActive = b['is_active'] as bool? ?? true;
+        if (aActive != bActive) return aActive ? -1 : 1;
+        final keyCmp = _sectionSortKey(a).compareTo(_sectionSortKey(b));
+        if (keyCmp != 0) return keyCmp;
+        return ((a['display_order'] as int?) ?? 0).compareTo(
+          (b['display_order'] as int?) ?? 0,
+        );
+      });
       setState(() {
-        _sections = List<Map<String, dynamic>>.from(data as List);
+        _sections = loaded;
         if (_sections.isNotEmpty) {
           _selectedSectionId = _sections.first['id'] as String;
           _loadQuestions(_selectedSectionId!);
@@ -86,6 +127,28 @@ class _AdminSurveyQuestionsScreenState
       });
     } catch (_) {}
   }
+
+  static final RegExp _kSeededHyphenCodeRegex = RegExp(
+    r'^(?:[A-Z]+\d*-(?:SD-)?\d+(?:\.\d+)?|F-LIVESTOCK-[A-Z0-9-]+|Q-(?:BASIC|B-SKILL|G)-\d+)$',
+    caseSensitive: false,
+  );
+  static final RegExp _kSeededSectionACodeRegex = RegExp(
+    r'^A-?0?[1-9]$|^A-?10$',
+    caseSensitive: false,
+  );
+
+  /// True for admin-added dynamic questions (excludes pre-seeded static-UI
+  /// questions like A-01, B2-01, B-SD-03, G-01 so only dynamic questions appear).
+  static bool _isDynamicAdminQuestion(Map<String, dynamic> q) {
+    final code = (q['question_code'] as String?)?.trim() ?? '';
+    if (code.isEmpty) return true;
+    if (_kSeededHyphenCodeRegex.hasMatch(code)) return false;
+    if (_kSeededSectionACodeRegex.hasMatch(code)) return false;
+    return true;
+  }
+
+  List<Map<String, dynamic>> get _dynamicQuestions =>
+      _questions.where(_isDynamicAdminQuestion).toList();
 
   Future<void> _loadQuestions(String sectionId) async {
     try {
@@ -246,18 +309,33 @@ class _AdminSurveyQuestionsScreenState
   // ── Question CRUD ─────────────────────────────────────────────────────────
 
   void _showAddQuestionDialog() {
-    if (_selectedSectionId == null) {
+    final activeSections = _sections
+        .where((s) => s['is_active'] as bool? ?? true)
+        .toList();
+    if (activeSections.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a section first')),
+        const SnackBar(
+          content: Text('No active sections found. Please activate a section first.'),
+        ),
       );
       return;
     }
+    final isSelectedActive =
+        _selectedSectionId != null &&
+        activeSections.any((s) => s['id'] == _selectedSectionId);
+    final initialSectionId = isSelectedActive
+        ? _selectedSectionId!
+        : (activeSections.first['id'] as String);
     showDialog(
       context: context,
       builder: (_) => _QuestionDialog(
-        sectionId: _selectedSectionId!,
+        sectionId: initialSectionId,
+        sections: activeSections,
         displayOrder: _questions.length + 1,
-        onSaved: () => _loadQuestions(_selectedSectionId!),
+        onSaved: (savedSectionId) {
+          setState(() => _selectedSectionId = savedSectionId);
+          _loadQuestions(savedSectionId);
+        },
       ),
     );
   }
@@ -269,10 +347,11 @@ class _AdminSurveyQuestionsScreenState
       context: context,
       builder: (_) => _QuestionDialog(
         sectionId: _selectedSectionId!,
+        sections: _sections,
         existing: q,
         displayOrder: q['display_order'] as int? ?? 1,
         hasExistingAnswers: hasAnswers,
-        onSaved: () => _loadQuestions(_selectedSectionId!),
+        onSaved: (savedSectionId) => _loadQuestions(savedSectionId),
       ),
     );
   }
@@ -303,17 +382,34 @@ class _AdminSurveyQuestionsScreenState
   }
 
   Future<void> _reorderQuestion(int oldIndex, int newIndex) async {
-    if (oldIndex == newIndex) return;
-    final questions = List<Map<String, dynamic>>.from(_questions);
-    final item = questions.removeAt(oldIndex);
-    questions.insert(newIndex, item);
-    setState(() => _questions = questions);
+    final visible = _dynamicQuestions;
+    if (oldIndex < 0 ||
+        oldIndex >= visible.length ||
+        newIndex < 0 ||
+        newIndex >= visible.length ||
+        oldIndex == newIndex) {
+      return;
+    }
+    final reorderedVisible = List<Map<String, dynamic>>.from(visible);
+    final moved = reorderedVisible.removeAt(oldIndex);
+    reorderedVisible.insert(newIndex, moved);
+
+    // Merge reordered dynamic questions back into _questions without altering
+    // pre-seeded static-UI rows.
+    final updatedAll = List<Map<String, dynamic>>.from(_questions);
+    int vIdx = 0;
+    for (int i = 0; i < updatedAll.length; i++) {
+      if (_isDynamicAdminQuestion(updatedAll[i])) {
+        updatedAll[i] = reorderedVisible[vIdx++];
+      }
+    }
+    setState(() => _questions = updatedAll);
     try {
-      for (int i = 0; i < questions.length; i++) {
+      for (int i = 0; i < updatedAll.length; i++) {
         await SupabaseService.instance.client
             .from('survey_questions')
             .update({'display_order': i + 1})
-            .eq('id', questions[i]['id'] as String);
+            .eq('id', updatedAll[i]['id'] as String);
       }
     } catch (_) {
       if (_selectedSectionId != null) _loadQuestions(_selectedSectionId!);
@@ -591,15 +687,79 @@ class _AdminSurveyQuestionsScreenState
           _NarrowDropdownRow(
             icon: Icons.layers_rounded,
             label: 'Section',
-            items: _sections,
-            value: _selectedSectionId,
+            items: _sections
+                .where((s) => s['is_active'] as bool? ?? true)
+                .toList(),
+            value: _sections.any(
+                  (s) =>
+                      s['id'] == _selectedSectionId &&
+                      (s['is_active'] as bool? ?? true),
+                )
+                ? _selectedSectionId
+                : null,
             displayKey: 'section_title',
-            trailing: _sections.isNotEmpty ? '${_questions.length} Q' : null,
+            trailing: _sections.isNotEmpty ? '${_dynamicQuestions.length} Q' : null,
             onChanged: (val) {
               setState(() => _selectedSectionId = val);
               _loadQuestions(val!);
             },
           ),
+          if (_selectedSectionId != null &&
+              _sections.any(
+                (s) =>
+                    s['id'] == _selectedSectionId &&
+                    (s['is_active'] as bool? ?? true) == false,
+              )) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF7ED),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFFFED7AA)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.visibility_off_outlined,
+                    size: 15,
+                    color: Color(0xFFD97706),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'This section is Inactive (hidden from Field Agents).',
+                      style: GoogleFonts.manrope(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF92400E),
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      final sec = _sections.firstWhere(
+                        (s) => s['id'] == _selectedSectionId,
+                      );
+                      _toggleSectionActive(sec);
+                    },
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppTheme.primary,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 28),
+                    ),
+                    child: Text(
+                      'Activate',
+                      style: GoogleFonts.manrope(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -761,83 +921,73 @@ class _AdminSurveyQuestionsScreenState
         subtitle: 'Select or create a section to manage questions',
       );
     }
-    if (_questions.isEmpty) {
+    final dynamicList = _dynamicQuestions;
+    if (dynamicList.isEmpty) {
       return EmptyStateWidget(
         icon: Icons.quiz_outlined,
-        title: 'No Questions',
-        subtitle: 'No questions in this section yet',
+        title: 'No Dynamic Questions',
+        subtitle:
+            'Add a custom question to include it in this section of the household survey',
         ctaLabel: 'Add Question',
         onCta: _showAddQuestionDialog,
       );
     }
     return ReorderableListView.builder(
       padding: const EdgeInsets.all(12),
-      itemCount: _questions.length,
+      itemCount: dynamicList.length,
       onReorderItem: _reorderQuestion,
-      itemBuilder: (_, i) => _buildQuestionCard(_questions[i], i),
+      itemBuilder: (_, i) => _buildQuestionCard(dynamicList[i], i),
     );
   }
 
   Widget _buildQuestionCard(Map<String, dynamic> q, int index) {
     final isActive = q['is_active'] as bool? ?? true;
     final qType = q['question_type'] as String? ?? 'text';
+    final qCode = (q['question_code'] as String?)?.trim() ?? '';
+    final isReq = q['required'] == true;
     final options = (q['survey_question_options'] as List? ?? [])
         .cast<Map<String, dynamic>>();
     final hasOptions = qType == 'single_choice' || qType == 'multiple_choice';
 
+    final codeLabel = qCode.isNotEmpty ? qCode : 'Q${index + 1}';
+    final metaLabel = '${_typeLabel(qType)} • ${isReq ? 'Required' : 'Optional'}';
+
     return Container(
       key: ValueKey(q['id']),
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: AppTheme.surfaceLight,
-        borderRadius: BorderRadius.circular(10),
+        color: isActive ? AppTheme.surfaceLight : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: isActive
               ? const Color(0xFFE2E8F0)
-              : const Color(0xFFE2E8F0).withAlpha(128),
+              : const Color(0xFFE2E8F0).withAlpha(150),
         ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withAlpha(8),
-            blurRadius: 4,
+            blurRadius: 8,
             offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // ── Header row ──────────────────────────────────────────────────
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 8, 0),
-            child: Row(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // ── Top row: Code, Status, Actions ────────────────────────────
+            Row(
               children: [
-                const Icon(
-                  Icons.drag_handle_rounded,
-                  size: 16,
-                  color: Color(0xFFCBD5E0),
-                ),
-                const SizedBox(width: 6),
-                _Badge(
-                  label: 'Q${index + 1}',
-                  bg: AppTheme.primaryContainer,
-                  fg: AppTheme.primary,
-                ),
-                const SizedBox(width: 6),
-                _Badge(
-                  label: _typeLabel(qType),
-                  bg: AppTheme.surfaceVariantLight,
-                  fg: const Color(0xFF6B7280),
-                ),
-                if (q['required'] == true) ...[
-                  const SizedBox(width: 4),
-                  _Badge(
-                    label: 'Req',
-                    bg: AppTheme.errorContainer,
-                    fg: AppTheme.error,
+                Text(
+                  codeLabel,
+                  style: GoogleFonts.manrope(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.primary,
                   ),
-                ],
-                const Spacer(),
+                ),
+                const SizedBox(width: 8),
                 _Badge(
                   label: isActive ? 'Active' : 'Inactive',
                   bg: isActive
@@ -845,117 +995,144 @@ class _AdminSurveyQuestionsScreenState
                       : AppTheme.statusDraftContainer,
                   fg: isActive ? AppTheme.success : AppTheme.statusDraft,
                 ),
-                const SizedBox(width: 4),
-                // Edit
+                const Spacer(),
                 _MiniIconButton(
-                  icon: Icons.edit_rounded,
+                  icon: Icons.edit_outlined,
                   tooltip: 'Edit question',
                   onTap: () => _showEditQuestionDialog(q),
                 ),
-                // Toggle active
                 _MiniIconButton(
                   icon: isActive
-                      ? Icons.visibility_off_rounded
-                      : Icons.visibility_rounded,
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
                   tooltip: isActive ? 'Deactivate' : 'Activate',
                   color: isActive ? AppTheme.error : AppTheme.success,
                   onTap: () => _toggleQuestionActive(q),
                 ),
               ],
             ),
-          ),
-          // ── Question text ────────────────────────────────────────────────
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: Text(
-              q['question_text'] as String? ?? '',
+            const SizedBox(height: 8),
+            // ── Question text ─────────────────────────────────────────────
+            Text.rich(
+              TextSpan(
+                text: q['question_text'] as String? ?? '',
+                children: [
+                  if (isReq)
+                    TextSpan(
+                      text: ' *',
+                      style: GoogleFonts.manrope(
+                        color: AppTheme.error,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                ],
+              ),
               style: GoogleFonts.manrope(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                height: 1.35,
                 color: isActive
-                    ? const Color(0xFF1A1A1A)
+                    ? const Color(0xFF111827)
                     : const Color(0xFF9CA3AF),
               ),
             ),
-          ),
-          // ── Help text ────────────────────────────────────────────────────
-          if ((q['help_text'] as String?)?.isNotEmpty == true)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-              child: Text(
-                q['help_text'] as String,
-                style: GoogleFonts.manrope(
-                  fontSize: 11,
-                  color: const Color(0xFF9CA3AF),
-                ),
+            const SizedBox(height: 4),
+            // ── Quiet metadata line ───────────────────────────────────────
+            Text(
+              metaLabel,
+              style: GoogleFonts.manrope(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: const Color(0xFF64748B),
               ),
             ),
-          // ── Options ──────────────────────────────────────────────────────
-          if (hasOptions) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-              child: options.isEmpty
-                  ? Text(
-                      'No options yet',
-                      style: GoogleFonts.manrope(
-                        fontSize: 11,
-                        color: const Color(0xFF9CA3AF),
+            // ── Help text ─────────────────────────────────────────────────
+            if ((q['help_text'] as String?)?.isNotEmpty == true) ...[
+              const SizedBox(height: 6),
+              Text(
+                q['help_text'] as String,
+                style: GoogleFonts.manrope(
+                  fontSize: 12,
+                  color: const Color(0xFF64748B),
+                  height: 1.3,
+                ),
+              ),
+            ],
+            // ── Options ───────────────────────────────────────────────────
+            if (hasOptions) ...[
+              const SizedBox(height: 10),
+              const Divider(height: 1, color: Color(0xFFF1F5F9)),
+              const SizedBox(height: 10),
+              if (options.isEmpty)
+                Text(
+                  'No options configured yet',
+                  style: GoogleFonts.manrope(
+                    fontSize: 12,
+                    color: const Color(0xFF9CA3AF),
+                  ),
+                )
+              else
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: options.map((o) {
+                    final optActive = o['is_active'] as bool? ?? true;
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
                       ),
-                    )
-                  : Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: options.map((o) {
-                        final optActive = o['is_active'] as bool? ?? true;
-                        return Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: optActive
-                                ? AppTheme.surfaceVariantLight
-                                : const Color(0xFFF1F5F9),
-                            borderRadius: BorderRadius.circular(20),
-                            border: optActive
-                                ? null
-                                : Border.all(color: const Color(0xFFCBD5E0)),
-                          ),
-                          child: Text(
-                            '${o['option_text'] ?? ''}${optActive ? '' : ' (inactive)'}',
-                            style: GoogleFonts.manrope(
-                              fontSize: 11,
-                              color: optActive
-                                  ? const Color(0xFF374151)
-                                  : const Color(0xFF9CA3AF),
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
-              child: TextButton.icon(
+                      decoration: BoxDecoration(
+                        color: optActive
+                            ? const Color(0xFFF8FAFC)
+                            : const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: optActive
+                              ? const Color(0xFFE2E8F0)
+                              : const Color(0xFFCBD5E0),
+                        ),
+                      ),
+                      child: Text(
+                        '${o['option_text'] ?? ''}${optActive ? '' : ' (inactive)'}',
+                        style: GoogleFonts.manrope(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          color: optActive
+                              ? const Color(0xFF374151)
+                              : const Color(0xFF9CA3AF),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
                 onPressed: () => _showManageOptionsDialog(q),
                 icon: const Icon(Icons.tune_rounded, size: 14),
                 label: Text(
                   'Manage Options',
-                  style: GoogleFonts.manrope(fontSize: 12),
-                ),
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
+                  style: GoogleFonts.manrope(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.primary,
+                  side: BorderSide(color: AppTheme.primary.withAlpha(77)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  minimumSize: const Size(0, 32),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
               ),
-            ),
+            ],
           ],
-          const SizedBox(height: 10),
-        ],
+        ),
       ),
     );
   }
@@ -1172,12 +1349,21 @@ class _NarrowDropdownRow extends StatelessWidget {
                       color: const Color(0xFF1A1A1A),
                     ),
                     items: items.map((item) {
+                      final active = item['is_active'] as bool? ?? true;
+                      final label = displayKey == 'section_title'
+                          ? _AdminSurveyQuestionsScreenState._formatSectionLabel(item)
+                          : '${item[displayKey] as String? ?? ''}${active ? '' : ' (Inactive)'}';
                       return DropdownMenuItem<String>(
                         value: item['id'] as String,
                         child: Text(
-                          item[displayKey] as String? ?? '',
+                          label,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.manrope(fontSize: 13),
+                          style: GoogleFonts.manrope(
+                            fontSize: 13,
+                            color: active
+                                ? const Color(0xFF1A1A1A)
+                                : const Color(0xFF9CA3AF),
+                          ),
                         ),
                       );
                     }).toList(),
@@ -1468,12 +1654,14 @@ class _SectionDialogState extends State<_SectionDialog> {
 
 class _QuestionDialog extends StatefulWidget {
   final String sectionId;
+  final List<Map<String, dynamic>> sections;
   final Map<String, dynamic>? existing;
   final int displayOrder;
   final bool hasExistingAnswers;
-  final VoidCallback onSaved;
+  final ValueChanged<String> onSaved;
   const _QuestionDialog({
     required this.sectionId,
+    required this.sections,
     this.existing,
     required this.displayOrder,
     this.hasExistingAnswers = false,
@@ -1489,6 +1677,7 @@ class _QuestionDialogState extends State<_QuestionDialog> {
   late final TextEditingController _textCtrl;
   late final TextEditingController _codeCtrl;
   late final TextEditingController _helpCtrl;
+  late String _targetSectionId;
   late String _type;
   late bool _required;
   bool _isLoading = false;
@@ -1527,6 +1716,7 @@ class _QuestionDialogState extends State<_QuestionDialog> {
     _helpCtrl = TextEditingController(
       text: widget.existing?['help_text'] as String? ?? '',
     );
+    _targetSectionId = widget.sectionId;
     _type = widget.existing?['question_type'] as String? ?? 'text';
     _required = widget.existing?['required'] as bool? ?? false;
   }
@@ -1560,16 +1750,24 @@ class _QuestionDialogState extends State<_QuestionDialog> {
             .update(payload)
             .eq('id', widget.existing!['id'] as String);
       } else {
+        var nextOrder = widget.displayOrder;
+        if (_targetSectionId != widget.sectionId) {
+          final existingRows = await SupabaseService.instance.client
+              .from('survey_questions')
+              .select('id')
+              .eq('section_id', _targetSectionId);
+          nextOrder = (existingRows as List).length + 1;
+        }
         await SupabaseService.instance.client.from('survey_questions').insert({
           ...payload,
-          'section_id': widget.sectionId,
-          'display_order': widget.displayOrder,
+          'section_id': _targetSectionId,
+          'display_order': nextOrder,
           'is_active': true,
         });
       }
       if (mounted) {
         Navigator.pop(context);
-        widget.onSaved();
+        widget.onSaved(_targetSectionId);
       }
     } catch (e) {
       if (mounted) {
@@ -1636,6 +1834,57 @@ class _QuestionDialogState extends State<_QuestionDialog> {
                   ),
                 ],
                 const SizedBox(height: 16),
+                if (!isEdit && widget.sections.isNotEmpty) ...[
+                  DropdownButtonFormField<String>(
+                    value: _targetSectionId,
+                    isExpanded: true,
+                    decoration: _inputDec('Target Survey Section *'),
+                    items: widget.sections.map((s) {
+                      final active = s['is_active'] as bool? ?? true;
+                      final label =
+                          _AdminSurveyQuestionsScreenState._formatSectionLabel(s);
+                      return DropdownMenuItem<String>(
+                        value: s['id'] as String,
+                        child: Text(
+                          label,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.manrope(
+                            fontSize: 13,
+                            color: active
+                                ? const Color(0xFF1A1A1A)
+                                : const Color(0xFF9CA3AF),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (v) {
+                      if (v != null) setState(() => _targetSectionId = v);
+                    },
+                  ),
+                  if (widget.sections.any(
+                    (s) =>
+                        s['id'] == _targetSectionId &&
+                        (s['is_active'] as bool? ?? true) == false,
+                  )) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF7ED),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFFED7AA)),
+                      ),
+                      child: Text(
+                        'Warning: This section is Inactive, so Field Agents will not see questions added here until it is activated.',
+                        style: GoogleFonts.manrope(
+                          fontSize: 11,
+                          color: const Color(0xFF92400E),
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                ],
                 TextFormField(
                   controller: _textCtrl,
                   decoration: _inputDec('Question Text *'),
