@@ -19,9 +19,9 @@ ARG SUPABASE_URL=""
 ARG SUPABASE_ANON_KEY=""
 
 RUN if [ -f env.json ]; then \
-      flutter build web --release --dart-define-from-file=env.json; \
+      flutter build web --release --pwa-strategy=none --dart-define-from-file=env.json; \
     else \
-      flutter build web --release \
+      flutter build web --release --pwa-strategy=none \
         --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
         --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"; \
     fi
@@ -35,6 +35,6 @@ COPY --from=builder /app/build/web /usr/share/nginx/html
 EXPOSE 80
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD wget -qO- http://localhost/ >/dev/null 2>&1 || exit 1
+  CMD wget -qO- http://127.0.0.1/ >/dev/null 2>&1 || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]
