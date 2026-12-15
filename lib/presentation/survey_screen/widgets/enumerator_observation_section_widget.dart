@@ -40,7 +40,7 @@ const List<String> _kObservedNeedCategories = [
   'Digital connectivity',
   'Health / education',
   'Livelihood diversification',
-  'Other (specify)',
+  'Others (Specify)',
 ];
 
 class _EnumeratorObservationSectionWidgetState
@@ -121,8 +121,8 @@ class _EnumeratorObservationSectionWidgetState
   String? _matchCategory(String raw) {
     if (raw.isEmpty) return null;
     if (_kObservedNeedCategories.contains(raw)) return raw;
-    if (raw == 'Other') return 'Other (specify)';
-    return 'Other (specify)';
+    if (raw == 'Other') return 'Others (Specify)';
+    return 'Others (Specify)';
   }
 
   @override
@@ -183,13 +183,13 @@ class _EnumeratorObservationSectionWidgetState
 
   void _emitAnswer() {
     widget.onAnswer({
-      'rank1': _selected1 != null && _selected1 != 'Other (specify)'
+      'rank1': _selected1 != null && _selected1 != 'Others (Specify)'
           ? _selected1
           : _rank1Controller.text,
-      'rank2': _selected2 != null && _selected2 != 'Other (specify)'
+      'rank2': _selected2 != null && _selected2 != 'Others (Specify)'
           ? _selected2
           : _rank2Controller.text,
-      'rank3': _selected3 != null && _selected3 != 'Other (specify)'
+      'rank3': _selected3 != null && _selected3 != 'Others (Specify)'
           ? _selected3
           : _rank3Controller.text,
       'rank1_category': _selected1,
@@ -335,9 +335,9 @@ class _EnumeratorObservationSectionWidgetState
           onCategoryChanged: (v) {
             setState(() {
               _selected1 = v;
-              if (v != null && v != 'Other (specify)') {
+              if (v != null && v != 'Others (Specify)') {
                 _rank1Controller.text = v;
-              } else if (v == 'Other (specify)') {
+              } else if (v == 'Others (Specify)') {
                 _rank1Controller.clear();
               }
             });
@@ -357,7 +357,7 @@ class _EnumeratorObservationSectionWidgetState
           onCategoryChanged: (v) {
             setState(() {
               _selected2 = v;
-              if (v != null && v != 'Other (specify)') {
+              if (v != null && v != 'Others (Specify)') {
                 _rank2Controller.text = v;
               } else {
                 _rank2Controller.clear();
@@ -379,7 +379,7 @@ class _EnumeratorObservationSectionWidgetState
           onCategoryChanged: (v) {
             setState(() {
               _selected3 = v;
-              if (v != null && v != 'Other (specify)') {
+              if (v != null && v != 'Others (Specify)') {
                 _rank3Controller.text = v;
               } else {
                 _rank3Controller.clear();
@@ -927,7 +927,7 @@ class _EnumeratorObservationSectionWidgetState
               ),
             ..._kObservedNeedCategories.map((cat) {
               final isDuplicate =
-                  cat != 'Other (specify)' && otherValues.contains(cat);
+                  cat != 'Others (Specify)' && otherValues.contains(cat);
               return DropdownMenuItem<String>(
                 value: cat,
                 enabled: !isDuplicate,
@@ -944,7 +944,7 @@ class _EnumeratorObservationSectionWidgetState
           ],
           onChanged: widget.isReadOnly ? null : onCategoryChanged,
         ),
-        if (selectedValue == 'Other (specify)') ...[
+        if (selectedValue == 'Others (Specify)') ...[
           const SizedBox(height: 8),
           _buildRankField(
             theme: theme,

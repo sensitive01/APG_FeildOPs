@@ -11,9 +11,11 @@ class HouseholdMemberRecord {
   int age;
   String gender; // Male | Female | Transgender
   String relationToHead;
+  String? relationOther;
 
   // Education
   String educationLevel;
+  String? educationLevelOther;
   String presentEducationStatus; // Pursuing | Not pursuing
   bool isDropout;
   String? ageAtDropout; // <15 | 15–20 | 20–25 | 25 and above
@@ -35,8 +37,10 @@ class HouseholdMemberRecord {
   String? placeOfMigration;
   String? destinationText;
   String? migrationReason;
+  String? migrationReasonOther;
   String? durationAway;
   String? returnFrequency;
+  String? returnFrequencyOther;
   bool? contributesIncome;
   String? annualContribution;
 
@@ -55,7 +59,9 @@ class HouseholdMemberRecord {
     this.age = 0,
     this.gender = 'Male',
     this.relationToHead = 'Head',
+    this.relationOther,
     this.educationLevel = 'No formal education',
+    this.educationLevelOther,
     this.presentEducationStatus = 'Not pursuing',
     this.isDropout = false,
     this.ageAtDropout,
@@ -71,8 +77,10 @@ class HouseholdMemberRecord {
     this.placeOfMigration,
     this.destinationText,
     this.migrationReason,
+    this.migrationReasonOther,
     this.durationAway,
     this.returnFrequency,
+    this.returnFrequencyOther,
     this.contributesIncome,
     this.annualContribution,
     List<String>? secondarySkills,
@@ -96,7 +104,11 @@ class HouseholdMemberRecord {
     'age': age,
     'gender': gender,
     'relation_to_head': relationToHead,
+    if (relationOther != null && relationOther!.isNotEmpty)
+      'relation_other': relationOther,
     'education_level': educationLevel,
+    if (educationLevelOther != null && educationLevelOther!.isNotEmpty)
+      'education_level_other': educationLevelOther,
     'present_education_status': presentEducationStatus,
     'is_dropout': isDropout,
     'age_at_dropout': ageAtDropout,
@@ -112,8 +124,12 @@ class HouseholdMemberRecord {
     'place_of_migration': placeOfMigration,
     'destination_text': destinationText,
     'migration_reason': migrationReason,
+    if (migrationReasonOther != null && migrationReasonOther!.isNotEmpty)
+      'migration_reason_other': migrationReasonOther,
     'duration_away': durationAway,
     'return_frequency': returnFrequency,
+    if (returnFrequencyOther != null && returnFrequencyOther!.isNotEmpty)
+      'return_frequency_other': returnFrequencyOther,
     'contributes_income': contributesIncome,
     'annual_contribution': annualContribution,
     'secondary_skills': secondarySkills,
@@ -133,8 +149,10 @@ class HouseholdMemberRecord {
           : int.tryParse(json['age']?.toString() ?? '0') ?? 0,
       gender: json['gender'] as String? ?? 'Male',
       relationToHead: json['relation_to_head'] as String? ?? 'Head',
+      relationOther: json['relation_other'] as String?,
       educationLevel:
           json['education_level'] as String? ?? 'No formal education',
+      educationLevelOther: json['education_level_other'] as String?,
       presentEducationStatus:
           json['present_education_status'] as String? ?? 'Not pursuing',
       isDropout: json['is_dropout'] as bool? ?? false,
@@ -155,8 +173,10 @@ class HouseholdMemberRecord {
       placeOfMigration: json['place_of_migration'] as String?,
       destinationText: json['destination_text'] as String?,
       migrationReason: json['migration_reason'] as String?,
+      migrationReasonOther: json['migration_reason_other'] as String?,
       durationAway: json['duration_away'] as String?,
       returnFrequency: json['return_frequency'] as String?,
+      returnFrequencyOther: json['return_frequency_other'] as String?,
       contributesIncome: json['contributes_income'] as bool?,
       annualContribution: json['annual_contribution'] as String?,
       secondarySkills:
@@ -204,12 +224,7 @@ class HouseholdProfileSectionWidgetState
 
   // B1: Household Type
   String? _householdType;
-  final List<String> _householdTypes = [
-    'Nuclear',
-    'Joint',
-    'Single-person',
-    
-  ];
+  final List<String> _householdTypes = ['Nuclear', 'Joint', 'Single-person'];
 
   // B2: Household Head Status
   String? _headStatus;
@@ -243,7 +258,7 @@ class HouseholdProfileSectionWidgetState
     'General',
     'SC',
     'ST',
-    'Other (specify)',
+    'Others (Specify)',
     'Prefer not to answer',
   ];
   late TextEditingController _socialCategoryOtherController;
@@ -280,7 +295,10 @@ class HouseholdProfileSectionWidgetState
       text: ans['B4_religion_other'] as String? ?? '',
     );
 
-    _socialCategory = ans['B5_social_category'] as String? ?? 'ST';
+    final rawSocial = ans['B5_social_category'] as String? ?? 'ST';
+    _socialCategory = rawSocial.toLowerCase().startsWith('other')
+        ? 'Others (Specify)'
+        : rawSocial;
     _socialCategoryOtherController = TextEditingController(
       text: ans['B5_social_category_other'] as String? ?? '',
     );
@@ -360,7 +378,7 @@ class HouseholdProfileSectionWidgetState
           ? _religionOtherController.text.trim()
           : null,
       'B5_social_category': _socialCategory,
-      'B5_social_category_other': _socialCategory == 'Other (specify)'
+      'B5_social_category_other': _socialCategory == 'Others (Specify)'
           ? _socialCategoryOtherController.text.trim()
           : null,
       'B6_tribe': _tribeController.text.trim(),
@@ -667,7 +685,7 @@ class HouseholdProfileSectionWidgetState
                     _notifyParent();
                   },
           ),
-          if (_socialCategory == 'Other (specify)') ...[
+          if (_socialCategory == 'Others (Specify)') ...[
             const SizedBox(height: 8),
             TextFormField(
               controller: _socialCategoryOtherController,
@@ -889,7 +907,8 @@ class HouseholdProfileSectionWidgetState
     final b7AdultF = int.tryParse(_adultFemaleController.text.trim()) ?? 0;
     final b7ChildM = int.tryParse(_childMaleController.text.trim()) ?? 0;
     final b7ChildF = int.tryParse(_childFemaleController.text.trim()) ?? 0;
-    final hasBreakdownMismatch = _members.isNotEmpty &&
+    final hasBreakdownMismatch =
+        _members.isNotEmpty &&
         (adultMales != b7AdultM ||
             adultFemales != b7AdultF ||
             childMales != b7ChildM ||
@@ -936,8 +955,11 @@ class HouseholdProfileSectionWidgetState
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.warning_amber_rounded,
-                      size: 18, color: Colors.orange.shade800),
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 18,
+                    color: Colors.orange.shade800,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -1155,26 +1177,25 @@ class HouseholdProfileSectionWidgetState
                 );
               },
             ),
-            if (_expandedMemberIndex != null &&
-                _expandedMemberIndex! < _members.length &&
-                !widget.isReadOnly) ...[
-              const SizedBox(height: 12),
-              _MemberFormDialog(
-                key: ValueKey('inline_member_$_expandedMemberIndex'),
-                member: _members[_expandedMemberIndex!],
-                householdId: widget.householdId,
-                inline: true,
-                onCancelInline: () =>
-                    setState(() => _expandedMemberIndex = null),
-                onSave: (savedMember) {
-                  setState(() {
-                    _members[_expandedMemberIndex!] = savedMember;
-                    _expandedMemberIndex = null;
-                  });
-                  _notifyParent();
-                },
-              ),
-            ],
+          if (_expandedMemberIndex != null &&
+              _expandedMemberIndex! < _members.length &&
+              !widget.isReadOnly) ...[
+            const SizedBox(height: 12),
+            _MemberFormDialog(
+              key: ValueKey('inline_member_$_expandedMemberIndex'),
+              member: _members[_expandedMemberIndex!],
+              householdId: widget.householdId,
+              inline: true,
+              onCancelInline: () => setState(() => _expandedMemberIndex = null),
+              onSave: (savedMember) {
+                setState(() {
+                  _members[_expandedMemberIndex!] = savedMember;
+                  _expandedMemberIndex = null;
+                });
+                _notifyParent();
+              },
+            ),
+          ],
         ],
       ),
     );
@@ -1230,9 +1251,11 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
   late TextEditingController _ageController;
   late String _gender;
   late String _relation;
+  late TextEditingController _relationOtherController;
 
   // Education
   late String _educationLevel;
+  late TextEditingController _educationOtherController;
   late String _presentEducationStatus;
   late bool _isDropout;
   String? _ageAtDropout;
@@ -1252,8 +1275,10 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
   String? _placeOfMigration;
   late TextEditingController _destinationController;
   String? _migrationReason;
+  late TextEditingController _migrationReasonOtherController;
   String? _durationAway;
   String? _returnFrequency;
+  late TextEditingController _returnFrequencyOtherController;
   bool? _contributesIncome;
   late TextEditingController _annualContributionController;
 
@@ -1275,7 +1300,7 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     'In laws',
     'Blood Relatives',
     'Guardian',
-    'Others',
+    'Others (Specify)',
   ];
   final List<String> _educationLevels = [
     'No formal education',
@@ -1288,7 +1313,7 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     'Graduate',
     'Postgraduate',
     'PhD',
-    'Other',
+    'Others (Specify)',
   ];
   final List<String> _dropoutAgeBands = [
     '<15',
@@ -1305,13 +1330,13 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     'Family migration',
     'Marriage',
     'Poor academic performance',
-    'Other',
+    'Others (Specify)',
   ];
   final List<String> _allSupportOptions = [
     'Admission support',
     'Transport',
     'Hostel',
-    'Other specify',
+    'Others (Specify)',
   ];
   final List<String> _allOccupations = [
     'Farming',
@@ -1351,7 +1376,7 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     'Family reasons',
     'Marriage',
     'Lack of local livelihood',
-    'Other',
+    'Others (Specify)',
   ];
   final List<String> _allDurations = [
     '<1 month',
@@ -1367,7 +1392,7 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     'Annually',
     'Irregular',
     'Never during period',
-    'Other',
+    'Others (Specify)',
   ];
   final List<String> _allSkills = [
     'Beekeeping',
@@ -1388,7 +1413,7 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     'NTFP/MAP collection',
     'Tourism/homestay',
     'Electrician',
-    'Others',
+    'Others (Specify)',
     'None / Not Known',
   ];
   final List<String> _allSkillFrequencies = [
@@ -1399,6 +1424,7 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     'Only when required',
   ];
   final List<String> _allSkillMonths = [
+    'Year Round',
     'Jan–Mar',
     'Apr–Jun',
     'Jul–Sep',
@@ -1423,7 +1449,7 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     'Digital marketing',
     'Business planning',
     'Credit/loan',
-    'Other',
+    'Others (Specify)',
   ];
 
   @override
@@ -1435,18 +1461,36 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
       text: m.age > 0 ? m.age.toString() : '',
     );
     _gender = m.gender;
-    _relation = m.relationToHead;
+    _relation = m.relationToHead.toLowerCase().startsWith('other')
+        ? 'Others (Specify)'
+        : m.relationToHead;
+    _relationOtherController = TextEditingController(
+      text: m.relationOther ?? '',
+    );
 
-    _educationLevel = m.educationLevel;
+    _educationLevel = m.educationLevel.toLowerCase().startsWith('other')
+        ? 'Others (Specify)'
+        : m.educationLevel;
+    _educationOtherController = TextEditingController(
+      text: m.educationLevelOther ?? '',
+    );
     _presentEducationStatus = m.presentEducationStatus;
     _isDropout = m.isDropout;
     _ageAtDropout = m.ageAtDropout;
-    _dropoutReasons = List.from(m.dropoutReasons);
+    _dropoutReasons = m.dropoutReasons
+        .map(
+          (r) => r.toLowerCase().startsWith('other') ? 'Others (Specify)' : r,
+        )
+        .toList();
     _dropoutReasonOtherController = TextEditingController(
       text: m.dropoutReasonOther ?? '',
     );
     _willingToContinue = m.willingToContinue;
-    _supportNeeded = List.from(m.supportNeeded);
+    _supportNeeded = m.supportNeeded
+        .map(
+          (s) => s.toLowerCase().startsWith('other') ? 'Others (Specify)' : s,
+        )
+        .toList();
     _supportOtherController = TextEditingController(
       text: m.supportNeededOther ?? '',
     );
@@ -1460,31 +1504,70 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     _destinationController = TextEditingController(
       text: m.destinationText ?? '',
     );
-    _migrationReason = m.migrationReason;
+    _migrationReason =
+        (m.migrationReason != null &&
+            m.migrationReason!.toLowerCase().startsWith('other'))
+        ? 'Others (Specify)'
+        : m.migrationReason;
+    _migrationReasonOtherController = TextEditingController(
+      text: m.migrationReasonOther ?? '',
+    );
     _durationAway = m.durationAway;
-    _returnFrequency = m.returnFrequency;
+    _returnFrequency =
+        (m.returnFrequency != null &&
+            m.returnFrequency!.toLowerCase().startsWith('other'))
+        ? 'Others (Specify)'
+        : m.returnFrequency;
+    _returnFrequencyOtherController = TextEditingController(
+      text: m.returnFrequencyOther ?? '',
+    );
     _contributesIncome = m.contributesIncome;
     _annualContributionController = TextEditingController(
       text: formatIndianCommas(m.annualContribution ?? ''),
     );
 
-    _secondarySkills = List.from(m.secondarySkills);
+    _secondarySkills = m.secondarySkills
+        .map(
+          (s) => s.toLowerCase().startsWith('other') ? 'Others (Specify)' : s,
+        )
+        .toList();
     _skillFrequency = m.skillFrequency;
     _skillMonths = List.from(m.skillMonths);
     _skillProficiency = m.skillProficiency;
-    _commercialSupport = List.from(m.commercialSupportNeeded);
-    _skillDetails = m.skillDetails.map(
-      (k, v) => MapEntry(k, Map<String, dynamic>.from(v)),
-    );
+    _commercialSupport = m.commercialSupportNeeded
+        .map(
+          (s) => s.toLowerCase().startsWith('other') ? 'Others (Specify)' : s,
+        )
+        .toList();
+    _skillDetails = m.skillDetails.map((k, v) {
+      final normKey = k.toLowerCase().startsWith('other')
+          ? 'Others (Specify)'
+          : k;
+      final copy = Map<String, dynamic>.from(v);
+      if (copy['support'] is List) {
+        copy['support'] = (copy['support'] as List)
+            .map(
+              (e) => e.toString().toLowerCase().startsWith('other')
+                  ? 'Others (Specify)'
+                  : e.toString(),
+            )
+            .toList();
+      }
+      return MapEntry(normKey, copy);
+    });
   }
 
   @override
   void dispose() {
     _nameController.dispose();
     _ageController.dispose();
+    _relationOtherController.dispose();
+    _educationOtherController.dispose();
     _dropoutReasonOtherController.dispose();
     _supportOtherController.dispose();
     _destinationController.dispose();
+    _migrationReasonOtherController.dispose();
+    _returnFrequencyOtherController.dispose();
     _annualContributionController.dispose();
     super.dispose();
   }
@@ -1503,7 +1586,13 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
       age: parsedAge,
       gender: _gender,
       relationToHead: _relation,
+      relationOther: _relation == 'Others (Specify)'
+          ? _relationOtherController.text.trim()
+          : null,
       educationLevel: isUnder5 ? 'No formal education' : _educationLevel,
+      educationLevelOther: (!isUnder5 && _educationLevel == 'Others (Specify)')
+          ? _educationOtherController.text.trim()
+          : null,
       presentEducationStatus: isUnder5
           ? 'Not pursuing'
           : _presentEducationStatus,
@@ -1539,8 +1628,16 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
           ? _destinationController.text.trim()
           : null,
       migrationReason: (!isUnder5 && _isMigrant) ? _migrationReason : null,
+      migrationReasonOther:
+          (!isUnder5 && _isMigrant && _migrationReason == 'Others (Specify)')
+          ? _migrationReasonOtherController.text.trim()
+          : null,
       durationAway: (!isUnder5 && _isMigrant) ? _durationAway : null,
       returnFrequency: (!isUnder5 && _isMigrant) ? _returnFrequency : null,
+      returnFrequencyOther:
+          (!isUnder5 && _isMigrant && _returnFrequency == 'Others (Specify)')
+          ? _returnFrequencyOtherController.text.trim()
+          : null,
       contributesIncome: (!isUnder5 && _isMigrant) ? _contributesIncome : null,
       annualContribution:
           (!isUnder5 && _isMigrant && _contributesIncome == true)
@@ -1573,136 +1670,545 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     final theme = Theme.of(context);
 
     final content = Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Header
-            Container(
-              padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
-              decoration: const BoxDecoration(
-                color: AppTheme.primary,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.person_outline,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Header
+        Container(
+          padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
+          decoration: const BoxDecoration(
+            color: AppTheme.primary,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.person_outline, color: Colors.white, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Household Member Details (${widget.member.memberId})',
+                  style: GoogleFonts.manrope(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
                     color: Colors.white,
-                    size: 22,
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Household Member Details (${widget.member.memberId})',
-                      style: GoogleFonts.manrope(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close, color: Colors.white),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ],
+          ),
+        ),
+
+        // Form Body
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _sectionHeader('1. Basic Demographics'),
+                  const SizedBox(height: 12),
+
+                  // Name
+                  _label('Full Name (CAPS ONLY) *', theme),
+                  TextFormField(
+                    controller: _nameController,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: _dialogInputDecoration('ENTER FULL NAME'),
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) {
+                        return 'Member name is required';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Age & Gender
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _label('Age *', theme),
+                            TextFormField(
+                              controller: _ageController,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              decoration: _dialogInputDecoration(
+                                'Age in years',
+                              ),
+                              validator: (v) {
+                                if (v == null || v.trim().isEmpty) {
+                                  return 'Age is required';
+                                }
+                                return null;
+                              },
+                              onChanged: (_) => setState(() {}),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _label('Gender *', theme),
+                            DropdownButtonFormField<String>(
+                              isExpanded: true,
+                              initialValue: _gender,
+                              decoration: _dialogInputDecoration('Gender'),
+                              items: _genders
+                                  .map(
+                                    (g) => DropdownMenuItem(
+                                      value: g,
+                                      child: Text(
+                                        g,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (val) =>
+                                  setState(() => _gender = val!),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Relation to Head
+                  _label('Relationship to Household Head *', theme),
+                  DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    initialValue: _relation,
+                    decoration: _dialogInputDecoration('Select Relationship'),
+                    items: _relations
+                        .map(
+                          (r) => DropdownMenuItem(
+                            value: r,
+                            child: Text(r, overflow: TextOverflow.ellipsis),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (val) => setState(() => _relation = val!),
+                  ),
+                  if (_relation == 'Others (Specify)') ...[
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: _relationOtherController,
+                      decoration: _dialogInputDecoration(
+                        'Specify relationship',
                       ),
                     ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
-              ),
-            ),
-
-            // Form Body
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _sectionHeader('1. Basic Demographics'),
-                      const SizedBox(height: 12),
-
-                      // Name
-                      _label('Full Name (CAPS ONLY) *', theme),
-                      TextFormField(
-                        controller: _nameController,
-                        textCapitalization: TextCapitalization.characters,
-                        decoration: _dialogInputDecoration('ENTER FULL NAME'),
-                        validator: (v) {
-                          if (v == null || v.trim().isEmpty) {
-                            return 'Member name is required';
-                          }
-                          return null;
-                        },
+                  ],
+                  if (_parsedMemberAge != null &&
+                      _parsedMemberAge! > 0 &&
+                      _parsedMemberAge! < 5) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.amber.shade300),
                       ),
-                      const SizedBox(height: 12),
-
-                      // Age & Gender
-                      Row(
+                      child: Row(
                         children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _label('Age *', theme),
-                                TextFormField(
-                                  controller: _ageController,
-                                  keyboardType: TextInputType.number,
-                                  inputFormatters: [
-                                    FilteringTextInputFormatter.digitsOnly,
-                                  ],
-                                  decoration: _dialogInputDecoration(
-                                    'Age in years',
-                                  ),
-                                  validator: (v) {
-                                    if (v == null || v.trim().isEmpty) {
-                                      return 'Age is required';
-                                    }
-                                    return null;
-                                  },
-                                  onChanged: (_) => setState(() {}),
-                                ),
-                              ],
-                            ),
+                          Icon(
+                            Icons.child_friendly,
+                            color: Colors.amber.shade900,
+                            size: 22,
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 10),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _label('Gender *', theme),
-                                DropdownButtonFormField<String>(
-                                  isExpanded: true,
-                                  initialValue: _gender,
-                                  decoration: _dialogInputDecoration('Gender'),
-                                  items: _genders
-                                      .map(
-                                        (g) => DropdownMenuItem(
-                                          value: g,
-                                          child: Text(
-                                            g,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                      )
-                                      .toList(),
-                                  onChanged: (val) =>
-                                      setState(() => _gender = val!),
-                                ),
-                              ],
+                            child: Text(
+                              'Member is under 5 years of age (Early Childhood). Formal education, employment, and migration questions are not applicable and are skipped.',
+                              style: GoogleFonts.manrope(
+                                fontSize: 12,
+                                color: Colors.amber.shade900,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ],
                       ),
+                    ),
+                  ] else ...[
+                    const SizedBox(height: 20),
+
+                    _sectionHeader('2. Education & Status'),
+                    const SizedBox(height: 12),
+
+                    _label('Highest Education Level *', theme),
+                    DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      initialValue: _educationLevel,
+                      decoration: _dialogInputDecoration('Select Level'),
+                      items: _educationLevels
+                          .map(
+                            (e) => DropdownMenuItem(
+                              value: e,
+                              child: Text(e, overflow: TextOverflow.ellipsis),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (val) =>
+                          setState(() => _educationLevel = val!),
+                    ),
+                    if (_educationLevel == 'Others (Specify)') ...[
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: _educationOtherController,
+                        decoration: _dialogInputDecoration(
+                          'Specify education level',
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+
+                    _label('Present Status of Education *', theme),
+                    Row(
+                      children: [
+                        _choiceChip(
+                          'Pursuing',
+                          _presentEducationStatus == 'Pursuing',
+                          () {
+                            setState(
+                              () => _presentEducationStatus = 'Pursuing',
+                            );
+                          },
+                        ),
+                        const SizedBox(width: 12),
+                        _choiceChip(
+                          'Not pursuing',
+                          _presentEducationStatus == 'Not pursuing',
+                          () {
+                            setState(
+                              () => _presentEducationStatus = 'Not pursuing',
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+
+                    if (_isPursuing) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.shade50,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.blue.shade200),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.info_outline,
+                              color: Colors.blue.shade700,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Member is currently pursuing education. Dropout & occupation questions (8.1.5–8.1.9) are skipped; migration (8.1.10) remains available below.',
+                                style: GoogleFonts.manrope(
+                                  fontSize: 12,
+                                  color: Colors.blue.shade900,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ] else ...[
+                      const SizedBox(height: 16),
+                      _label(
+                        'School / College Dropout or Not Attended? *',
+                        theme,
+                      ),
+                      Row(
+                        children: [
+                          _choiceChip(
+                            'Yes',
+                            _isDropout,
+                            () => setState(() => _isDropout = true),
+                          ),
+                          const SizedBox(width: 12),
+                          _choiceChip(
+                            'No',
+                            !_isDropout,
+                            () => setState(() => _isDropout = false),
+                          ),
+                        ],
+                      ),
+
+                      if (_isDropout) ...[
+                        const SizedBox(height: 12),
+                        _label('Age at Dropout', theme),
+                        DropdownButtonFormField<String>(
+                          isExpanded: true,
+                          initialValue: _ageAtDropout,
+                          decoration: _dialogInputDecoration('Select Age Band'),
+                          items: _dropoutAgeBands
+                              .map(
+                                (b) => DropdownMenuItem(
+                                  value: b,
+                                  child: Text(
+                                    b,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (val) =>
+                              setState(() => _ageAtDropout = val),
+                        ),
+                        const SizedBox(height: 12),
+
+                        _label(
+                          'Main Reason for Dropping (Select up to 2)',
+                          theme,
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: _allDropoutReasons.map((reason) {
+                            final selected = _dropoutReasons.contains(reason);
+                            return _filterChip(
+                              label: reason,
+                              selected: selected,
+                              onSelected: (sel) {
+                                setState(() {
+                                  if (sel) {
+                                    if (_dropoutReasons.length < 2) {
+                                      _dropoutReasons.add(reason);
+                                    }
+                                  } else {
+                                    _dropoutReasons.remove(reason);
+                                  }
+                                });
+                              },
+                            );
+                          }).toList(),
+                        ),
+                        if (_dropoutReasons.contains('Others (Specify)')) ...[
+                          const SizedBox(height: 8),
+                          TextFormField(
+                            controller: _dropoutReasonOtherController,
+                            decoration: _dialogInputDecoration(
+                              'Specify dropout reason',
+                            ),
+                          ),
+                        ],
+
+                        // Willing to continue if age 10-25
+                        if ((int.tryParse(_ageController.text.trim()) ?? 0) >=
+                                10 &&
+                            (int.tryParse(_ageController.text.trim()) ?? 0) <=
+                                25) ...[
+                          const SizedBox(height: 12),
+                          _label(
+                            'Willing to continue education if support is given?',
+                            theme,
+                          ),
+                          Row(
+                            children: [
+                              _choiceChip(
+                                'Yes',
+                                _willingToContinue == true,
+                                () => setState(() => _willingToContinue = true),
+                              ),
+                              const SizedBox(width: 12),
+                              _choiceChip(
+                                'No',
+                                _willingToContinue == false,
+                                () =>
+                                    setState(() => _willingToContinue = false),
+                              ),
+                            ],
+                          ),
+                          if (_willingToContinue == true) ...[
+                            const SizedBox(height: 8),
+                            _label('Type of Support Desired', theme),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: _allSupportOptions.map((opt) {
+                                final sel = _supportNeeded.contains(opt);
+                                return _filterChip(
+                                  label: opt,
+                                  selected: sel,
+                                  onSelected: (val) {
+                                    setState(() {
+                                      if (val) {
+                                        _supportNeeded.add(opt);
+                                      } else {
+                                        _supportNeeded.remove(opt);
+                                      }
+                                    });
+                                  },
+                                );
+                              }).toList(),
+                            ),
+                            if (_supportNeeded.contains(
+                              'Others (Specify)',
+                            )) ...[
+                              const SizedBox(height: 8),
+                              TextFormField(
+                                controller: _supportOtherController,
+                                decoration: _dialogInputDecoration(
+                                  'Specify support needed',
+                                ),
+                              ),
+                            ],
+                          ],
+                        ],
+                      ],
+
+                      const SizedBox(height: 20),
+                      _sectionHeader('3. Primary Occupation'),
                       const SizedBox(height: 12),
 
-                      // Relation to Head
-                      _label('Relationship to Household Head *', theme),
+                      _label('Current / Primary Occupation *', theme),
                       DropdownButtonFormField<String>(
                         isExpanded: true,
-                        initialValue: _relation,
-                        decoration: _dialogInputDecoration(
-                          'Select Relationship',
+                        initialValue: _primaryOccupation,
+                        decoration: _dialogInputDecoration('Select Occupation'),
+                        items: _allOccupations
+                            .map(
+                              (o) => DropdownMenuItem(
+                                value: o,
+                                child: Text(o, overflow: TextOverflow.ellipsis),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (val) =>
+                            setState(() => _primaryOccupation = val!),
+                      ),
+
+                      if (_primaryOccupation == 'Farming') ...[
+                        const SizedBox(height: 10),
+                        _label(
+                          'Farming Activities Practiced (Select all that apply)',
+                          theme,
                         ),
-                        items: _relations
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: _allFarmingActivities.map((act) {
+                            final sel = _farmingActivities.contains(act);
+                            return _filterChip(
+                              label: act,
+                              selected: sel,
+                              onSelected: (val) {
+                                setState(() {
+                                  if (val) {
+                                    _farmingActivities.add(act);
+                                  } else {
+                                    _farmingActivities.remove(act);
+                                  }
+                                });
+                              },
+                            );
+                          }).toList(),
+                        ),
+                      ],
+
+                      if (_primaryOccupation == 'Not working') ...[
+                        const SizedBox(height: 10),
+                        _label(
+                          'Reason Not Working (Select all that apply)',
+                          theme,
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: _allNotWorkingReasons.map((r) {
+                            final sel = _notWorkingReasons.contains(r);
+                            return _filterChip(
+                              label: r,
+                              selected: sel,
+                              onSelected: (val) {
+                                setState(() {
+                                  if (val) {
+                                    _notWorkingReasons.add(r);
+                                  } else {
+                                    _notWorkingReasons.remove(r);
+                                  }
+                                });
+                              },
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ],
+
+                    const SizedBox(height: 20),
+                    _sectionHeader('4. Migration Profile'),
+                    const SizedBox(height: 12),
+
+                    _label('Migration Status *', theme),
+                    DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      initialValue: _migrationStatus,
+                      decoration: _dialogInputDecoration('Select Status'),
+                      items: _allMigrationStatuses
+                          .map(
+                            (s) => DropdownMenuItem(
+                              value: s,
+                              child: Text(s, overflow: TextOverflow.ellipsis),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (val) =>
+                          setState(() => _migrationStatus = val!),
+                    ),
+
+                    if (_isMigrant) ...[
+                      const SizedBox(height: 12),
+                      _label('Place of Migration', theme),
+                      DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: _placeOfMigration,
+                        decoration: _dialogInputDecoration('Select Place'),
+                        items: _allMigrationPlaces
+                            .map(
+                              (p) => DropdownMenuItem(
+                                value: p,
+                                child: Text(p, overflow: TextOverflow.ellipsis),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (val) =>
+                            setState(() => _placeOfMigration = val),
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: _destinationController,
+                        decoration: _dialogInputDecoration(
+                          'Destination City / State / Country',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      _label('Main Reason for family Migration', theme),
+                      DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: _migrationReason,
+                        decoration: _dialogInputDecoration('Select Reason'),
+                        items: _allMigrationReasons
                             .map(
                               (r) => DropdownMenuItem(
                                 value: r,
@@ -1710,723 +2216,346 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
                               ),
                             )
                             .toList(),
-                        onChanged: (val) => setState(() => _relation = val!),
+                        onChanged: (val) =>
+                            setState(() => _migrationReason = val),
                       ),
-                      if (_parsedMemberAge != null &&
-                          _parsedMemberAge! > 0 &&
-                          _parsedMemberAge! < 5) ...[
-                        const SizedBox(height: 16),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.amber.shade50,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.amber.shade300),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.child_friendly,
-                                color: Colors.amber.shade900,
-                                size: 22,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  'Member is under 5 years of age (Early Childhood). Formal education, employment, and migration questions are not applicable and are skipped.',
-                                  style: GoogleFonts.manrope(
-                                    fontSize: 12,
-                                    color: Colors.amber.shade900,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
+                      if (_migrationReason == 'Others (Specify)') ...[
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: _migrationReasonOtherController,
+                          decoration: _dialogInputDecoration(
+                            'Specify migration reason',
                           ),
                         ),
-                      ] else ...[
-                        const SizedBox(height: 20),
+                      ],
+                      const SizedBox(height: 12),
 
-                        _sectionHeader('2. Education & Status'),
-                        const SizedBox(height: 12),
-
-                        _label('Highest Education Level *', theme),
-                        DropdownButtonFormField<String>(
-                          isExpanded: true,
-                          initialValue: _educationLevel,
-                          decoration: _dialogInputDecoration('Select Level'),
-                          items: _educationLevels
-                              .map(
-                                (e) => DropdownMenuItem(
-                                  value: e,
-                                  child: Text(
-                                    e,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (val) =>
-                              setState(() => _educationLevel = val!),
+                      _label('Typical Duration Away', theme),
+                      DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: _durationAway,
+                        decoration: _dialogInputDecoration(
+                          'Select Duration Away',
                         ),
-                        const SizedBox(height: 12),
+                        items: _allDurations
+                            .map(
+                              (d) => DropdownMenuItem(
+                                value: d,
+                                child: Text(d, overflow: TextOverflow.ellipsis),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (val) => setState(() => _durationAway = val),
+                      ),
+                      const SizedBox(height: 12),
 
-                        _label('Present Status of Education *', theme),
-                        Row(
-                          children: [
-                            _choiceChip(
-                              'Pursuing',
-                              _presentEducationStatus == 'Pursuing',
-                              () {
-                                setState(
-                                  () => _presentEducationStatus = 'Pursuing',
-                                );
-                              },
-                            ),
-                            const SizedBox(width: 12),
-                            _choiceChip(
-                              'Not pursuing',
-                              _presentEducationStatus == 'Not pursuing',
-                              () {
-                                setState(
-                                  () =>
-                                      _presentEducationStatus = 'Not pursuing',
-                                );
-                              },
-                            ),
-                          ],
+                      _label('Return Frequency', theme),
+                      DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: _returnFrequency,
+                        decoration: _dialogInputDecoration(
+                          'Select Return Frequency',
                         ),
-
-                        if (_isPursuing) ...[
-                          const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Colors.blue.shade50,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: Colors.blue.shade200),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.info_outline,
-                                  color: Colors.blue.shade700,
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    'Member is currently pursuing education. Dropout & occupation questions (8.1.5–8.1.9) are skipped; migration (8.1.10) remains available below.',
-                                    style: GoogleFonts.manrope(
-                                      fontSize: 12,
-                                      color: Colors.blue.shade900,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
+                        items: _allFrequencies
+                            .map(
+                              (f) => DropdownMenuItem(
+                                value: f,
+                                child: Text(f, overflow: TextOverflow.ellipsis),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (val) =>
+                            setState(() => _returnFrequency = val),
+                      ),
+                      if (_returnFrequency == 'Others (Specify)') ...[
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: _returnFrequencyOtherController,
+                          decoration: _dialogInputDecoration(
+                            'Specify return frequency',
                           ),
-                        ] else ...[
-                          const SizedBox(height: 16),
-                          _label(
-                            'School / College Dropout or Not Attended? *',
-                            theme,
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+
+                      _label('Contributes to Household Income?', theme),
+                      Row(
+                        children: [
+                          _choiceChip(
+                            'Yes',
+                            _contributesIncome == true,
+                            () => setState(() => _contributesIncome = true),
                           ),
-                          Row(
-                            children: [
-                              _choiceChip(
-                                'Yes',
-                                _isDropout,
-                                () => setState(() => _isDropout = true),
-                              ),
-                              const SizedBox(width: 12),
-                              _choiceChip(
-                                'No',
-                                !_isDropout,
-                                () => setState(() => _isDropout = false),
-                              ),
-                            ],
+                          const SizedBox(width: 12),
+                          _choiceChip(
+                            'No',
+                            _contributesIncome == false,
+                            () => setState(() => _contributesIncome = false),
                           ),
-
-                          if (_isDropout) ...[
-                            const SizedBox(height: 12),
-                            _label('Age at Dropout', theme),
-                            DropdownButtonFormField<String>(
-                              isExpanded: true,
-                              initialValue: _ageAtDropout,
-                              decoration: _dialogInputDecoration(
-                                'Select Age Band',
-                              ),
-                              items: _dropoutAgeBands
-                                  .map(
-                                    (b) => DropdownMenuItem(
-                                      value: b,
-                                      child: Text(
-                                        b,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: (val) =>
-                                  setState(() => _ageAtDropout = val),
-                            ),
-                            const SizedBox(height: 12),
-
-                            _label(
-                              'Main Reason for Dropping (Select up to 2)',
-                              theme,
-                            ),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: _allDropoutReasons.map((reason) {
-                                final selected = _dropoutReasons.contains(
-                                  reason,
-                                );
-                                return _filterChip(
-                                  label: reason,
-                                  selected: selected,
-                                  onSelected: (sel) {
-                                    setState(() {
-                                      if (sel) {
-                                        if (_dropoutReasons.length < 2) {
-                                          _dropoutReasons.add(reason);
-                                        }
-                                      } else {
-                                        _dropoutReasons.remove(reason);
-                                      }
-                                    });
-                                  },
-                                );
-                              }).toList(),
-                            ),
-                            if (_dropoutReasons.contains('Other')) ...[
-                              const SizedBox(height: 8),
-                              TextFormField(
-                                controller: _dropoutReasonOtherController,
-                                decoration: _dialogInputDecoration(
-                                  'Specify dropout reason',
-                                ),
-                              ),
-                            ],
-
-                            // Willing to continue if age 10-25
-                            if ((int.tryParse(_ageController.text.trim()) ??
-                                        0) >=
-                                    10 &&
-                                (int.tryParse(_ageController.text.trim()) ??
-                                        0) <=
-                                    25) ...[
-                              const SizedBox(height: 12),
-                              _label(
-                                'Willing to continue education if support is given?',
-                                theme,
-                              ),
-                              Row(
-                                children: [
-                                  _choiceChip(
-                                    'Yes',
-                                    _willingToContinue == true,
-                                    () => setState(
-                                      () => _willingToContinue = true,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  _choiceChip(
-                                    'No',
-                                    _willingToContinue == false,
-                                    () => setState(
-                                      () => _willingToContinue = false,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              if (_willingToContinue == true) ...[
-                                const SizedBox(height: 8),
-                                _label('Type of Support Desired', theme),
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: _allSupportOptions.map((opt) {
-                                    final sel = _supportNeeded.contains(opt);
-                                    return _filterChip(
-                                      label: opt,
-                                      selected: sel,
-                                      onSelected: (val) {
-                                        setState(() {
-                                          if (val) {
-                                            _supportNeeded.add(opt);
-                                          } else {
-                                            _supportNeeded.remove(opt);
-                                          }
-                                        });
-                                      },
-                                    );
-                                  }).toList(),
-                                ),
-                                if (_supportNeeded.contains(
-                                  'Other specify',
-                                )) ...[
-                                  const SizedBox(height: 8),
-                                  TextFormField(
-                                    controller: _supportOtherController,
-                                    decoration: _dialogInputDecoration(
-                                      'Specify support needed',
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ],
-                          ],
-
-                          const SizedBox(height: 20),
-                          _sectionHeader('3. Primary Occupation'),
-                          const SizedBox(height: 12),
-
-                          _label('Current / Primary Occupation *', theme),
-                          DropdownButtonFormField<String>(
-                            isExpanded: true,
-                            initialValue: _primaryOccupation,
-                            decoration: _dialogInputDecoration(
-                              'Select Occupation',
-                            ),
-                            items: _allOccupations
-                                .map(
-                                  (o) => DropdownMenuItem(
-                                    value: o,
-                                    child: Text(
-                                      o,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (val) =>
-                                setState(() => _primaryOccupation = val!),
-                          ),
-
-                          if (_primaryOccupation == 'Farming') ...[
-                            const SizedBox(height: 10),
-                            _label(
-                              'Farming Activities Practiced (Select all that apply)',
-                              theme,
-                            ),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: _allFarmingActivities.map((act) {
-                                final sel = _farmingActivities.contains(act);
-                                return _filterChip(
-                                  label: act,
-                                  selected: sel,
-                                  onSelected: (val) {
-                                    setState(() {
-                                      if (val) {
-                                        _farmingActivities.add(act);
-                                      } else {
-                                        _farmingActivities.remove(act);
-                                      }
-                                    });
-                                  },
-                                );
-                              }).toList(),
-                            ),
-                          ],
-
-                          if (_primaryOccupation == 'Not working') ...[
-                            const SizedBox(height: 10),
-                            _label(
-                              'Reason Not Working (Select all that apply)',
-                              theme,
-                            ),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: _allNotWorkingReasons.map((r) {
-                                final sel = _notWorkingReasons.contains(r);
-                                return _filterChip(
-                                  label: r,
-                                  selected: sel,
-                                  onSelected: (val) {
-                                    setState(() {
-                                      if (val) {
-                                        _notWorkingReasons.add(r);
-                                      } else {
-                                        _notWorkingReasons.remove(r);
-                                      }
-                                    });
-                                  },
-                                );
-                              }).toList(),
-                            ),
-                          ],
                         ],
-
-                          const SizedBox(height: 20),
-                          _sectionHeader('4. Migration Profile'),
-                          const SizedBox(height: 12),
-
-                          _label('Migration Status *', theme),
-                          DropdownButtonFormField<String>(
-                            isExpanded: true,
-                            initialValue: _migrationStatus,
-                            decoration: _dialogInputDecoration('Select Status'),
-                            items: _allMigrationStatuses
-                                .map(
-                                  (s) => DropdownMenuItem(
-                                    value: s,
-                                    child: Text(
-                                      s,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (val) =>
-                                setState(() => _migrationStatus = val!),
+                      ),
+                      if (_contributesIncome == true) ...[
+                        const SizedBox(height: 8),
+                        _label('Approximate Annual Contribution (₹)', theme),
+                        TextFormField(
+                          controller: _annualContributionController,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [IndianCommaInputFormatter()],
+                          decoration: _dialogInputDecoration(
+                            '₹ Amount per year',
                           ),
-
-                          if (_isMigrant) ...[
-                            const SizedBox(height: 12),
-                            _label('Place of Migration', theme),
-                            DropdownButtonFormField<String>(
-                              isExpanded: true,
-                              initialValue: _placeOfMigration,
-                              decoration: _dialogInputDecoration(
-                                'Select Place',
-                              ),
-                              items: _allMigrationPlaces
-                                  .map(
-                                    (p) => DropdownMenuItem(
-                                      value: p,
-                                      child: Text(
-                                        p,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: (val) =>
-                                  setState(() => _placeOfMigration = val),
-                            ),
-                            const SizedBox(height: 8),
-                            TextFormField(
-                              controller: _destinationController,
-                              decoration: _dialogInputDecoration(
-                                'Destination City / State / Country',
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-
-                            _label('Main Reason for family Migration', theme),
-                            DropdownButtonFormField<String>(
-                              isExpanded: true,
-                              initialValue: _migrationReason,
-                              decoration: _dialogInputDecoration(
-                                'Select Reason',
-                              ),
-                              items: _allMigrationReasons
-                                  .map(
-                                    (r) => DropdownMenuItem(
-                                      value: r,
-                                      child: Text(
-                                        r,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: (val) =>
-                                  setState(() => _migrationReason = val),
-                            ),
-                            const SizedBox(height: 12),
-
-                            _label('Typical Duration Away', theme),
-                            DropdownButtonFormField<String>(
-                              isExpanded: true,
-                              initialValue: _durationAway,
-                              decoration: _dialogInputDecoration(
-                                'Select Duration Away',
-                              ),
-                              items: _allDurations
-                                  .map(
-                                    (d) => DropdownMenuItem(
-                                      value: d,
-                                      child: Text(
-                                        d,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: (val) =>
-                                  setState(() => _durationAway = val),
-                            ),
-                            const SizedBox(height: 12),
-
-                            _label('Return Frequency', theme),
-                            DropdownButtonFormField<String>(
-                              isExpanded: true,
-                              initialValue: _returnFrequency,
-                              decoration: _dialogInputDecoration(
-                                'Select Return Frequency',
-                              ),
-                              items: _allFrequencies
-                                  .map(
-                                    (f) => DropdownMenuItem(
-                                      value: f,
-                                      child: Text(
-                                        f,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: (val) =>
-                                  setState(() => _returnFrequency = val),
-                            ),
-                            const SizedBox(height: 12),
-
-                            _label('Contributes to Household Income?', theme),
-                            Row(
-                              children: [
-                                _choiceChip(
-                                  'Yes',
-                                  _contributesIncome == true,
-                                  () =>
-                                      setState(() => _contributesIncome = true),
-                                ),
-                                const SizedBox(width: 12),
-                                _choiceChip(
-                                  'No',
-                                  _contributesIncome == false,
-                                  () => setState(
-                                    () => _contributesIncome = false,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            if (_contributesIncome == true) ...[
-                              const SizedBox(height: 8),
-                              _label(
-                                'Approximate Annual Contribution (₹)',
-                                theme,
-                              ),
-                              TextFormField(
-                                controller: _annualContributionController,
-                                keyboardType: TextInputType.number,
-                                inputFormatters: [
-                                  IndianCommaInputFormatter(),
-                                ],
-                                decoration: _dialogInputDecoration(
-                                  '₹ Amount per year',
-                                ),
-                              ),
-                            ],
-                          ],
-
-                          const SizedBox(height: 20),
-                          _sectionHeader('5. Secondary Occupation & Skills'),
-                          const SizedBox(height: 12),
-
-                          _label(
-                            'Secondary Occupations / Skills Known (Multi-select)',
-                            theme,
-                          ),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: _allSkills.map((sk) {
-                              final sel = _secondarySkills.contains(sk);
-                              return _filterChip(
-                                label: sk,
-                                selected: sel,
-                                onSelected: (val) {
-                                  setState(() {
-                                    if (sk == 'None / Not Known') {
-                                      _secondarySkills.clear();
-                                      if (val) {
-                                        _secondarySkills.add(
-                                          'None / Not Known',
-                                        );
-                                      }
-                                    } else {
-                                      _secondarySkills.remove(
-                                        'None / Not Known',
-                                      );
-                                      if (val) {
-                                        _secondarySkills.add(sk);
-                                      } else {
-                                        _secondarySkills.remove(sk);
-                                      }
-                                    }
-                                  });
-                                },
-                              );
-                            }).toList(),
-                          ),
-
-                          if (_hasSkills) ...[
-                            const SizedBox(height: 14),
-                            ..._secondarySkills
-                                .where((s) => s != "Don't Know")
-                                .map((skill) {
-                              final det = _skillDetails.putIfAbsent(
-                                skill,
-                                () => <String, dynamic>{
-                                  'frequency': _skillFrequency,
-                                  'months': List<String>.from(_skillMonths),
-                                  'proficiency': _skillProficiency,
-                                  'support': List<String>.from(_commercialSupport),
-                                },
-                              );
-                              final sFreq = det['frequency'] as String?;
-                              final sMonths = (det['months'] as List?)?.cast<String>() ?? <String>[];
-                              final sProf = det['proficiency'] as String?;
-                              final sSup = (det['support'] as List?)?.cast<String>() ?? <String>[];
-                              return Container(
-                                margin: const EdgeInsets.only(bottom: 12),
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.shade50,
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: Colors.grey.shade300),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Skill: $skill',
-                                      style: GoogleFonts.manrope(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppTheme.primary,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    _label('8.1.16 Frequency', theme),
-                                    DropdownButtonFormField<String>(
-                                      isExpanded: true,
-                                      initialValue: sFreq,
-                                      decoration: _dialogInputDecoration('Select Frequency'),
-                                      items: _allSkillFrequencies
-                                          .map((f) => DropdownMenuItem(value: f, child: Text(f, overflow: TextOverflow.ellipsis)))
-                                          .toList(),
-                                      onChanged: (val) => setState(() {
-                                        det['frequency'] = val;
-                                        _skillFrequency = val;
-                                      }),
-                                    ),
-                                    const SizedBox(height: 10),
-                                    _label('8.1.17 Months / Season', theme),
-                                    Wrap(
-                                      spacing: 6,
-                                      runSpacing: 6,
-                                      children: _allSkillMonths.map((m) {
-                                        final sel = sMonths.contains(m);
-                                        return _filterChip(
-                                          label: m,
-                                          selected: sel,
-                                          onSelected: (val) => setState(() {
-                                            if (val) {
-                                              if (!sMonths.contains(m)) sMonths.add(m);
-                                            } else {
-                                              sMonths.remove(m);
-                                            }
-                                            det['months'] = sMonths;
-                                          }),
-                                        );
-                                      }).toList(),
-                                    ),
-                                    const SizedBox(height: 10),
-                                    _label('8.1.18 Skill Proficiency', theme),
-                                    DropdownButtonFormField<String>(
-                                      isExpanded: true,
-                                      initialValue: sProf,
-                                      decoration: _dialogInputDecoration('Select Proficiency'),
-                                      items: _allProficiencies
-                                          .map((p) => DropdownMenuItem(value: p, child: Text(p, overflow: TextOverflow.ellipsis)))
-                                          .toList(),
-                                      onChanged: (val) => setState(() {
-                                        det['proficiency'] = val;
-                                        _skillProficiency = val;
-                                      }),
-                                    ),
-                                    const SizedBox(height: 10),
-                                    _label('8.1.19 Support Needed to Commercialise', theme),
-                                    Wrap(
-                                      spacing: 6,
-                                      runSpacing: 6,
-                                      children: _allCommercialSupports.map((cs) {
-                                        final sel = sSup.contains(cs);
-                                        return _filterChip(
-                                          label: cs,
-                                          selected: sel,
-                                          onSelected: (val) => setState(() {
-                                            if (val) {
-                                              if (!sSup.contains(cs)) sSup.add(cs);
-                                            } else {
-                                              sSup.remove(cs);
-                                            }
-                                            det['support'] = sSup;
-                                          }),
-                                        );
-                                      }).toList(),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }),
-                          ],
+                        ),
                       ],
                     ],
-                  ),
-                ),
-              ),
-            ),
 
-            // Footer actions
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                border: Border(
-                  top: BorderSide(
-                    color: theme.colorScheme.outline.withAlpha(50),
-                  ),
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  OutlinedButton(
-                    onPressed: widget.inline
-                        ? widget.onCancelInline
-                        : () => Navigator.of(context).pop(),
-                    child: Text(widget.inline ? 'Collapse' : 'Cancel'),
-                  ),
-                  const SizedBox(width: 12),
-                  FilledButton(
-                    onPressed: _onSavePressed,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppTheme.primary,
+                    const SizedBox(height: 20),
+                    _sectionHeader('5. Secondary Occupation & Skills'),
+                    const SizedBox(height: 12),
+
+                    _label(
+                      'Secondary Occupations / Skills Known (Multi-select)',
+                      theme,
                     ),
-                    child: const Text('Save Member'),
-                  ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _allSkills.map((sk) {
+                        final sel = _secondarySkills.contains(sk);
+                        return _filterChip(
+                          label: sk,
+                          selected: sel,
+                          onSelected: (val) {
+                            setState(() {
+                              if (sk == 'None / Not Known') {
+                                _secondarySkills.clear();
+                                if (val) {
+                                  _secondarySkills.add('None / Not Known');
+                                }
+                              } else {
+                                _secondarySkills.remove('None / Not Known');
+                                if (val) {
+                                  _secondarySkills.add(sk);
+                                } else {
+                                  _secondarySkills.remove(sk);
+                                }
+                              }
+                            });
+                          },
+                        );
+                      }).toList(),
+                    ),
+
+                    if (_hasSkills) ...[
+                      const SizedBox(height: 14),
+                      ..._secondarySkills.where((s) => s != "Don't Know").map((
+                        skill,
+                      ) {
+                        final det = _skillDetails.putIfAbsent(
+                          skill,
+                          () => <String, dynamic>{
+                            'frequency': _skillFrequency,
+                            'months': List<String>.from(_skillMonths),
+                            'proficiency': _skillProficiency,
+                            'support': List<String>.from(_commercialSupport),
+                          },
+                        );
+                        final sFreq = det['frequency'] as String?;
+                        final sMonths =
+                            (det['months'] as List?)?.cast<String>() ??
+                            <String>[];
+                        final sProf = det['proficiency'] as String?;
+                        final sSup =
+                            (det['support'] as List?)?.cast<String>() ??
+                            <String>[];
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade50,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: Colors.grey.shade300),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Skill: $skill',
+                                style: GoogleFonts.manrope(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.primary,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              _label('8.1.16 Frequency', theme),
+                              DropdownButtonFormField<String>(
+                                isExpanded: true,
+                                initialValue: sFreq,
+                                decoration: _dialogInputDecoration(
+                                  'Select Frequency',
+                                ),
+                                items: _allSkillFrequencies
+                                    .map(
+                                      (f) => DropdownMenuItem(
+                                        value: f,
+                                        child: Text(
+                                          f,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: (val) => setState(() {
+                                  det['frequency'] = val;
+                                  _skillFrequency = val;
+                                }),
+                              ),
+                              const SizedBox(height: 10),
+                              _label('8.1.17 Months / Season', theme),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: _allSkillMonths.map((m) {
+                                  final sel = sMonths.contains(m);
+                                  return _filterChip(
+                                    label: m,
+                                    selected: sel,
+                                    onSelected: (val) => setState(() {
+                                      if (val) {
+                                        if (!sMonths.contains(m)) {
+                                          sMonths.add(m);
+                                        }
+                                      } else {
+                                        sMonths.remove(m);
+                                      }
+                                      det['months'] = sMonths;
+                                    }),
+                                  );
+                                }).toList(),
+                              ),
+                              const SizedBox(height: 10),
+                              _label('8.1.18 Skill Proficiency', theme),
+                              DropdownButtonFormField<String>(
+                                isExpanded: true,
+                                initialValue: sProf,
+                                decoration: _dialogInputDecoration(
+                                  'Select Proficiency',
+                                ),
+                                items: _allProficiencies
+                                    .map(
+                                      (p) => DropdownMenuItem(
+                                        value: p,
+                                        child: Text(
+                                          p,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: (val) => setState(() {
+                                  det['proficiency'] = val;
+                                  _skillProficiency = val;
+                                }),
+                              ),
+                              const SizedBox(height: 10),
+                              _label(
+                                '8.1.19 Support Needed to Commercialise',
+                                theme,
+                              ),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: _allCommercialSupports.map((cs) {
+                                  final sel = sSup.contains(cs);
+                                  return _filterChip(
+                                    label: cs,
+                                    selected: sel,
+                                    onSelected: (val) => setState(() {
+                                      if (val) {
+                                        if (!sSup.contains(cs)) sSup.add(cs);
+                                      } else {
+                                        sSup.remove(cs);
+                                      }
+                                      det['support'] = sSup;
+                                    }),
+                                  );
+                                }).toList(),
+                              ),
+                              if (sSup.contains('Others (Specify)')) ...[
+                                const SizedBox(height: 8),
+                                TextFormField(
+                                  initialValue:
+                                      det['support_other']?.toString() ?? '',
+                                  decoration: _dialogInputDecoration(
+                                    'Specify other support needed',
+                                  ),
+                                  onChanged: (v) => det['support_other'] = v,
+                                ),
+                              ],
+                              if (skill == 'Others (Specify)') ...[
+                                const SizedBox(height: 8),
+                                TextFormField(
+                                  initialValue:
+                                      det['skill_other']?.toString() ?? '',
+                                  decoration: _dialogInputDecoration(
+                                    'Specify other skill',
+                                  ),
+                                  onChanged: (v) => det['skill_other'] = v,
+                                ),
+                              ],
+                            ],
+                          ),
+                        );
+                      }),
+                    ],
+                  ],
                 ],
               ),
             ),
-          ],
-        );
+          ),
+        ),
+
+        // Footer actions
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            border: Border(
+              top: BorderSide(color: theme.colorScheme.outline.withAlpha(50)),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              OutlinedButton(
+                onPressed: widget.inline
+                    ? widget.onCancelInline
+                    : () => Navigator.of(context).pop(),
+                child: Text(widget.inline ? 'Collapse' : 'Cancel'),
+              ),
+              const SizedBox(width: 12),
+              FilledButton(
+                onPressed: _onSavePressed,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppTheme.primary,
+                ),
+                child: const Text('Save Member'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
 
     if (widget.inline) {
       return Container(
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppTheme.primary.withAlpha(110), width: 1.5),
+          border: Border.all(
+            color: AppTheme.primary.withAlpha(110),
+            width: 1.5,
+          ),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withAlpha(12),

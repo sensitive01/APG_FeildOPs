@@ -40,7 +40,7 @@ const List<String> _kPriorityNeedCategories = [
   'Health facilities',
   'Education facilities',
   'Employment / livelihood opportunities',
-  'Other (specify)',
+  'Others (Specify)',
 ];
 
 const Map<String, String> _kLegacyCategoryMap = {
@@ -54,7 +54,7 @@ const Map<String, String> _kLegacyCategoryMap = {
   'Road & transport connectivity': 'Roads / transport',
   'Electricity & digital connectivity': 'Digital connectivity / communication',
   'Housing / drinking water / health': 'Health facilities',
-  'Other': 'Other (specify)',
+  'Other': 'Others (Specify)',
 };
 
 class _HouseholdPriorityNeedsSectionWidgetState
@@ -89,7 +89,7 @@ class _HouseholdPriorityNeedsSectionWidgetState
     if (raw.isEmpty) return null;
     if (_kPriorityNeedCategories.contains(raw)) return raw;
     if (_kLegacyCategoryMap.containsKey(raw)) return _kLegacyCategoryMap[raw];
-    return 'Other (specify)';
+    return 'Others (Specify)';
   }
 
   @override
@@ -132,9 +132,9 @@ class _HouseholdPriorityNeedsSectionWidgetState
 
   void _emitAnswer() {
     widget.onAnswer({
-      'rank1': _selected1 != null && _selected1 != 'Other (specify)' ? _selected1 : _rank1Controller.text,
-      'rank2': _selected2 != null && _selected2 != 'Other (specify)' ? _selected2 : _rank2Controller.text,
-      'rank3': _selected3 != null && _selected3 != 'Other (specify)' ? _selected3 : _rank3Controller.text,
+      'rank1': _selected1 != null && _selected1 != 'Others (Specify)' ? _selected1 : _rank1Controller.text,
+      'rank2': _selected2 != null && _selected2 != 'Others (Specify)' ? _selected2 : _rank2Controller.text,
+      'rank3': _selected3 != null && _selected3 != 'Others (Specify)' ? _selected3 : _rank3Controller.text,
       'rank1_category': _selected1,
       'rank2_category': _selected2,
       'rank3_category': _selected3,
@@ -262,9 +262,9 @@ class _HouseholdPriorityNeedsSectionWidgetState
           onCategoryChanged: (v) {
             setState(() {
               _selected1 = v;
-              if (v != null && v != 'Other (specify)') {
+              if (v != null && v != 'Others (Specify)') {
                 _rank1Controller.text = v;
-              } else if (v == 'Other (specify)') {
+              } else if (v == 'Others (Specify)') {
                 _rank1Controller.clear();
               }
             });
@@ -284,9 +284,9 @@ class _HouseholdPriorityNeedsSectionWidgetState
           onCategoryChanged: (v) {
             setState(() {
               _selected2 = v;
-              if (v != null && v != 'Other (specify)') {
+              if (v != null && v != 'Others (Specify)') {
                 _rank2Controller.text = v;
-              } else if (v == 'Other (specify)') {
+              } else if (v == 'Others (Specify)') {
                 _rank2Controller.clear();
               }
             });
@@ -306,9 +306,9 @@ class _HouseholdPriorityNeedsSectionWidgetState
           onCategoryChanged: (v) {
             setState(() {
               _selected3 = v;
-              if (v != null && v != 'Other (specify)') {
+              if (v != null && v != 'Others (Specify)') {
                 _rank3Controller.text = v;
-              } else if (v == 'Other (specify)') {
+              } else if (v == 'Others (Specify)') {
                 _rank3Controller.clear();
               }
             });
@@ -365,7 +365,7 @@ class _HouseholdPriorityNeedsSectionWidgetState
               ),
             ..._kPriorityNeedCategories.map((cat) {
               final isDuplicate =
-                  cat != 'Other (specify)' && otherValues.contains(cat);
+                  cat != 'Others (Specify)' && otherValues.contains(cat);
               return DropdownMenuItem<String>(
                 value: cat,
                 enabled: !isDuplicate,
@@ -382,7 +382,7 @@ class _HouseholdPriorityNeedsSectionWidgetState
           ],
           onChanged: widget.isReadOnly ? null : onCategoryChanged,
         ),
-        if (selectedValue == 'Other (specify)') ...[
+        if (selectedValue == 'Others (Specify)') ...[
           const SizedBox(height: 8),
           _buildRankField(
             theme: theme,

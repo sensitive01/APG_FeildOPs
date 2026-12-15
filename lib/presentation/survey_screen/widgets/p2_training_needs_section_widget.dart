@@ -259,7 +259,7 @@ const List<Map<String, dynamic>> _kFixedEnterprises = [
   },
   {
     'code': 'other',
-    'name': 'Other (specify)',
+    'name': 'Others (Specify)',
     'training_areas': <Map<String, dynamic>>[],
   },
 ];
@@ -480,24 +480,26 @@ class _P2TrainingNeedsSectionWidgetState
       'training_barriers': _trainingBarrier != null
           ? [_trainingBarrier!]
           : <String>[],
-      'training_barrier_other': _trainingBarrier == 'Other'
+      'training_barrier_other': _trainingBarrier == 'Others (Specify)'
           ? _trainingBarrierOther
           : '',
       'household_willing_to_train': _householdWillingToTrain,
       'willing_member_ids': _willingMemberIds.toList(),
       'interested_in_startup': _interestedInStartup,
       'preferred_startup_activities': _preferredStartupActivities.toList(),
-      'preferred_startup_other': _preferredStartupActivities.contains('Other')
-          ? _preferredStartupOther
-          : '',
+      'preferred_startup_other':
+          _preferredStartupActivities.contains('Others (Specify)')
+              ? _preferredStartupOther
+              : '',
       'ownership_models': _ownershipModels.toList(),
-      'ownership_other': _ownershipModels.contains('Other')
+      'ownership_other': _ownershipModels.contains('Others (Specify)')
           ? _ownershipOther
           : '',
       'startup_support_required': _startupSupportRequired.toList(),
-      'startup_support_other': _startupSupportRequired.contains('Other')
-          ? _startupSupportOther
-          : '',
+      'startup_support_other':
+          _startupSupportRequired.contains('Others (Specify)')
+              ? _startupSupportOther
+              : '',
       'willing_to_invest_own_funds': _willingToInvestOwnFunds,
       'investment_budget_bracket': _investmentBudgetBracket,
     };
@@ -1005,7 +1007,7 @@ class _P2TrainingNeedsSectionWidgetState
                       onChanged: (v) {
                         _updateItem(index, (it) {
                           it.enterpriseName = v.trim().isEmpty
-                              ? 'Other (specify)'
+                              ? 'Others (Specify)'
                               : v.trim();
                         });
                       },
@@ -1661,18 +1663,18 @@ class _P2TrainingNeedsSectionWidgetState
               'Financial issues',
               'Hopishold Responsiblities',
               'Language barrier',
-              'Other',
+              'Others (Specify)',
             ],
             _trainingBarrier,
             (val) {
               _trainingBarrier = val;
-              if (val != 'Other') {
+              if (val != 'Others (Specify)') {
                 _trainingBarrierOther = '';
                 _trainingBarrierOtherCtrl.clear();
               }
             },
           ),
-          if (_trainingBarrier == 'Other') ...[
+          if (_trainingBarrier == 'Others (Specify)') ...[
             const SizedBox(height: 8),
             TextField(
               controller: _trainingBarrierOtherCtrl,
@@ -1776,9 +1778,9 @@ class _P2TrainingNeedsSectionWidgetState
               'Digital service',
               'Machinery/custom hiring',
               'Transport',
-              'Other',
+              'Others (Specify)',
             ], _preferredStartupActivities),
-            if (_preferredStartupActivities.contains('Other')) ...[
+            if (_preferredStartupActivities.contains('Others (Specify)')) ...[
               const SizedBox(height: 8),
               TextField(
                 controller: _preferredStartupOtherCtrl,
@@ -1802,9 +1804,9 @@ class _P2TrainingNeedsSectionWidgetState
               'Youth group',
               'FPO',
               'Cooperative',
-              'Other',
+              'Others (Specify)',
             ], _ownershipModels),
-            if (_ownershipModels.contains('Other')) ...[
+            if (_ownershipModels.contains('Others (Specify)')) ...[
               const SizedBox(height: 8),
               TextField(
                 controller: _ownershipOtherCtrl,
@@ -1834,9 +1836,9 @@ class _P2TrainingNeedsSectionWidgetState
               'Digital marketing',
               'Business plan',
               'Loan/credit',
-              'Other',
+              'Others (Specify)',
             ], _startupSupportRequired),
-            if (_startupSupportRequired.contains('Other')) ...[
+            if (_startupSupportRequired.contains('Others (Specify)')) ...[
               const SizedBox(height: 8),
               TextField(
                 controller: _startupSupportOtherCtrl,

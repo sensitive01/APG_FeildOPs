@@ -509,7 +509,7 @@ class _GenderDecisionMakingSectionWidgetState
             _buildCompactRadio(
               theme: theme,
               value: 'other',
-              label: 'Other',
+              label: 'Others (Specify)',
               groupValue: row.decision,
               onChanged: widget.isReadOnly
                   ? null

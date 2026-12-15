@@ -68,7 +68,7 @@ const List<Map<String, String>> _kExpenditureCategories = [
   {
     'uuid': 'e1a00008-s001-4000-8000-000000000008',
     'code': 'other',
-    'label': 'Other',
+    'label': 'Others (Specify)',
   },
 ];
 
@@ -97,7 +97,7 @@ const List<Map<String, String>> _kManageOptions = [
   {'value': 'using_savings', 'label': 'Using savings'},
   {'value': 'selling_assets', 'label': 'Selling assets'},
   {'value': 'reducing_consumption', 'label': 'Reducing consumption'},
-  {'value': 'other', 'label': 'Other'},
+  {'value': 'other', 'label': 'Others (Specify)'},
 ];
 
 const List<Map<String, String>> _kBorrowingSources = [

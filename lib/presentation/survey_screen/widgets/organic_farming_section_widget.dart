@@ -16,7 +16,7 @@ const List<String> _kG2Options = [
   'Use of natural inputs',
   'Traditional farming',
   'Not sure',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kG3Options = [
@@ -29,7 +29,7 @@ const List<String> _kG3Options = [
   'Mulching',
   'Crop rotation',
   'Agroforestry',
-  'Other',
+  'Others (Specify)',
   'None',
 ];
 
@@ -91,12 +91,18 @@ class OrganicFarmingSectionWidgetState
         : widget.initialAnswers;
 
     _g1HeardAbout = map['G1_heard_about']?.toString();
-    _g2Understanding = map['G2_understanding']?.toString();
+    final rawG2 = map['G2_understanding']?.toString();
+    _g2Understanding = (rawG2 != null && rawG2.toLowerCase().startsWith('other'))
+        ? 'Others (Specify)'
+        : rawG2;
     _g2OtherCtrl.text = map['G2_other']?.toString() ?? '';
 
     if (map['G3_inputs_used'] is List) {
       _g3Inputs.addAll(
-        (map['G3_inputs_used'] as List).map((e) => e.toString()),
+        (map['G3_inputs_used'] as List).map((e) {
+          final s = e.toString();
+          return s.toLowerCase().startsWith('other') ? 'Others (Specify)' : s;
+        }),
       );
     }
     _g3OtherCtrl.text = map['G3_other']?.toString() ?? '';
@@ -121,11 +127,11 @@ class OrganicFarmingSectionWidgetState
     final gData = <String, dynamic>{
       'G1_heard_about': _g1HeardAbout,
       'G2_understanding': _showG2 ? _g2Understanding : null,
-      'G2_other': _showG2 && _g2Understanding == 'Other'
+      'G2_other': _showG2 && _g2Understanding == 'Others (Specify)'
           ? _g2OtherCtrl.text.trim()
           : '',
       'G3_inputs_used': _showG3 ? _g3Inputs.toList() : <String>[],
-      'G3_other': _showG3 && _g3Inputs.contains('Other')
+      'G3_other': _showG3 && _g3Inputs.contains('Others (Specify)')
           ? _g3OtherCtrl.text.trim()
           : '',
       'G4_certification_aware': _g4CertificationAware,
@@ -255,7 +261,7 @@ class OrganicFarmingSectionWidgetState
                     );
                   }).toList(),
                 ),
-                if (_g2Understanding == 'Other') ...[
+                if (_g2Understanding == 'Others (Specify)') ...[
                   const SizedBox(height: 10),
                   TextFormField(
                     controller: _g2OtherCtrl,
@@ -304,7 +310,7 @@ class OrganicFarmingSectionWidgetState
                     });
                   }).toList(),
                 ),
-                if (_g3Inputs.contains('Other')) ...[
+                if (_g3Inputs.contains('Others (Specify)')) ...[
                   const SizedBox(height: 10),
                   TextFormField(
                     controller: _g3OtherCtrl,

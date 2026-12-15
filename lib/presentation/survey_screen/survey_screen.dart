@@ -1302,6 +1302,16 @@ class _SurveyScreenState extends State<SurveyScreen> {
     return null;
   }
 
+  /// True when the questionnaire is showing Section N (Government Schemes &
+  /// Services) as a single consolidated page (N-01, N-02, and the Scheme Matrix).
+  bool get _isNSchemeSectionMode =>
+      _isOSectionMode ||
+      (!_isReviewMode &&
+          !_isAnySpecializedModeActive &&
+          _questions.isNotEmpty &&
+          _oSectionId != null &&
+          _currentSectionId == _oSectionId);
+
   /// The display_order of Section N / O (Government Schemes), or -1 if not found.
   int get _oSectionDisplayOrder {
     for (final s in _orderedSections) {
@@ -1842,93 +1852,6 @@ class _SurveyScreenState extends State<SurveyScreen> {
   //   onPrev            – what to do when Prev is pressed while this screen is active
   //
   List<_SpecializedNavEntry> get _specializedScreenRegistry => [
-    // ── O-SCHEME-MATRIX: appears after O-02 ──────────────────────────────
-    _SpecializedNavEntry(
-      triggerQuestionId: _kO02QuestionId,
-      key: _kOSchemeMatrixKey,
-      isActive: () => _isOSectionMode,
-      activate: () => setState(() => _isOSectionMode = true),
-      deactivate: () => setState(() => _isOSectionMode = false),
-      onNext: () {
-        // Advance to the first question of the section after O (or P questions,
-        // or the next registered specialized screen, or review).
-        final afterOId = _sectionAfterO;
-        if (afterOId != null) {
-          final firstIdx = _questions.indexWhere(
-            (q) => q.sectionId == afterOId,
-          );
-          if (firstIdx >= 0) {
-            setState(() {
-              _isOSectionMode = false;
-              _currentQuestionIndex = firstIdx;
-            });
-            return;
-          }
-        }
-        // No normal questions after O — check if P section has questions
-        if (_hasPSection) {
-          final pId = _pSectionId;
-          if (pId != null) {
-            final firstPIdx = _questions.indexWhere((q) => q.sectionId == pId);
-            if (firstPIdx >= 0) {
-              setState(() {
-                _isOSectionMode = false;
-                _currentQuestionIndex = firstPIdx;
-              });
-              return;
-            }
-          }
-        }
-        // Check if R comes after O
-        if (_hasRSection) {
-          final oOrder = _oSectionDisplayOrder;
-          final rOrder = _rSectionDisplayOrder;
-          if (rOrder > oOrder) {
-            setState(() {
-              _isOSectionMode = false;
-              _isRSectionMode = true;
-            });
-            return;
-          }
-        }
-        setState(() {
-          _isOSectionMode = false;
-          _isReviewMode = true;
-        });
-      },
-      onPrev: () {
-        // Return to O-02
-        final o02Idx = _questions.indexWhere((q) => q.id == _kO02QuestionId);
-        if (o02Idx >= 0) {
-          setState(() {
-            _isOSectionMode = false;
-            _currentQuestionIndex = o02Idx;
-          });
-          return;
-        }
-        // Fallback: last visible O question
-        final oId = _oSectionId;
-        if (oId != null) {
-          int lastOIdx = -1;
-          for (int i = _questions.length - 1; i >= 0; i--) {
-            if (_questions[i].sectionId == oId &&
-                _isQuestionVisible(_questions[i])) {
-              lastOIdx = i;
-              break;
-            }
-          }
-          if (lastOIdx >= 0) {
-            setState(() {
-              _isOSectionMode = false;
-              _currentQuestionIndex = lastOIdx;
-            });
-            return;
-          }
-        }
-        setState(() => _isOSectionMode = false);
-      },
-    ),
-
     // ── P2-TRAINING-NEEDS: appears after the last P question (P-06) ───────
     _SpecializedNavEntry(
       triggerQuestionId: _kLastPQuestionId,
@@ -2115,9 +2038,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
     if (_isCSectionMode) {
       const subTitles = [
-        'C: Land Details (C1 – C10)',
-        'C: Water & Irrigation (C11 – C13)',
-        'C: Tools & Household Assets (C14)',
+        'C: Land Details (C1 – C8)',
+        'C: Water & Irrigation (C9 – C11)',
+        'C: Tools & Household Assets (C12)',
       ];
       final subTitle = _cSectionPageIndex < subTitles.length
           ? subTitles[_cSectionPageIndex]
@@ -2135,38 +2058,62 @@ class _SurveyScreenState extends State<SurveyScreen> {
     return 'Survey';
   }
 
+  int _resolveOrderForSectionId(String? sectionId) {
+    if (sectionId == null) return 1;
+    for (final s in _orderedSections) {
+      if (s['id'] == sectionId) {
+        final title = (s['title'] as String? ?? '').trim();
+        final code = (s['code'] as String? ?? '').trim();
+        return SurveySectionHelper.resolveSectionOrder(
+          title.isNotEmpty ? title : code,
+        );
+      }
+    }
+    return 1;
+  }
+
   int get _currentSectionNumber {
     if (_isASectionMode) return 1;
-    if (_isBSectionMode || _currentSectionId == _kB1SectionId) return 2;
+    if (_isBSectionMode ||
+        (_questions.isNotEmpty &&
+            _currentQuestionIndex < _questions.length &&
+            _currentSectionId == _kB1SectionId)) {
+      return 2;
+    }
     if (_isCSectionMode || _isAssetMatrixMode) return 3;
-    if (_isCroppingPatternMode || _isDSectionMode || _isPestSectionMode) return 4;
+    if (_isCroppingPatternMode || _isDSectionMode || _isPestSectionMode) {
+      return 4;
+    }
     if (_isLivestockSectionMode || _isFSectionMode) return 5;
     if (_isClimateSectionMode) return 6;
     if (_isOrganicSectionMode) return 7;
     if (_isItkSectionMode) return 8;
     if (_isProcessingSectionMode) return 9;
-    if (_isKSectionMode) return 10;
-    if (_isLSectionMode) return 11;
+    if (_isKSectionMode) return _resolveOrderForSectionId(_kSectionId);
+    if (_isLSectionMode) return _resolveOrderForSectionId(_lSectionId);
     if (_isMarketingSectionMode) return 12;
     if (_isSeedProductionSectionMode) return 13;
-    if (_isOSectionMode) return 14;
+    if (_isNSchemeSectionMode) return _resolveOrderForSectionId(_oSectionId);
+    if (_isExtSectionMode) return 15;
+    if (_isFinSectionMode) return 16;
     if (_isQSectionMode) return 17;
-    if (_isRSectionMode) return 18;
-    if (_isSSectionMode) return 19;
-    if (_isTSectionMode) return 20;
-    if (_isPSectionMode) return 21;
-    if (_isXSectionMode) return 22;
-    if (_isYSectionMode) return 23;
-    if (_isZSectionMode) return 24;
+    if (_isRSectionMode) return _resolveOrderForSectionId(_rSectionId);
+    if (_isOpGapSectionMode) return 19;
+    if (_isSSectionMode) return _resolveOrderForSectionId(_sSectionId);
+    if (_isTSectionMode) return _resolveOrderForSectionId(_tSectionId);
+    if (_isPSectionMode) return _resolveOrderForSectionId(_pSectionId);
+    if (_isXSectionMode) return _resolveOrderForSectionId(_xSectionId);
+    if (_isYSectionMode) return _resolveOrderForSectionId(_ySectionId);
+    if (_isZSectionMode) return _resolveOrderForSectionId(_zSectionId);
 
     if (_questions.isNotEmpty && _currentQuestionIndex < _questions.length) {
       final currentQ = _questions[_currentQuestionIndex];
       for (final s in _orderedSections) {
         if (s['id'] == currentQ.sectionId) {
-          final code = (s['code'] as String? ?? '').trim();
           final title = (s['title'] as String? ?? '').trim();
+          final code = (s['code'] as String? ?? '').trim();
           final resolved = SurveySectionHelper.resolveSectionOrder(
-            code.isNotEmpty ? code : title,
+            title.isNotEmpty ? title : code,
           );
           if (resolved > 0) return resolved;
         }
@@ -2194,144 +2141,173 @@ class _SurveyScreenState extends State<SurveyScreen> {
   }
 
   int get _answeredCount {
-    if (_questions.isEmpty) return 0;
+    final pages = _buildLogicalPages();
+    if (pages.isEmpty) return 0;
     int count = 0;
-    final Set<String> countedCollapsedSections = {};
-
-    // 1. Iterate through questions in _questions
-    for (final q in _questions) {
-      // Handle Section K collapse: all K questions collapse to 1 logical screen
-      if (_hasKSection && q.sectionId == _kSectionId) {
-        if (!countedCollapsedSections.contains('K')) {
-          countedCollapsedSections.add('K');
-          final hasAnyK = _questions
-              .where((item) => item.sectionId == _kSectionId)
-              .any((item) => _isAnswerFilled(_answers[item.id]));
-          if (hasAnyK) count++;
-        }
-        continue;
-      }
-
-      // Handle Section L collapse: all L questions collapse to 1 logical screen
-      if (_hasLSection && q.sectionId == _lSectionId) {
-        if (!countedCollapsedSections.contains('L')) {
-          countedCollapsedSections.add('L');
-          final hasAnyL = _questions
-              .where((item) => item.sectionId == _lSectionId)
-              .any((item) => _isAnswerFilled(_answers[item.id]));
-          if (hasAnyL) count++;
-        }
-        continue;
-      }
-
-      // Handle Section A consolidated unit
-      if (_hasASection && q.sectionId == _aSectionId) {
-        if (!countedCollapsedSections.contains('A')) {
-          countedCollapsedSections.add('A');
-          final aAnswered = _isAnswerFilled(_answers['A-01']) ||
-              _isAnswerFilled(_answers['respondent_name']) ||
-              _isAnswerFilled(_answers[q.id]);
-          if (aAnswered) count++;
-        }
-        continue;
-      }
-
-      // Handle Section B consolidated unit
-      if (_hasBSection &&
-          (q.sectionId == _bSectionId || q.sectionId == _kB1SectionId)) {
-        if (!countedCollapsedSections.contains('B')) {
-          countedCollapsedSections.add('B');
-          final bAnswered = _isAnswerFilled(_answers['b1_members']) ||
-              _isAnswerFilled(_answers['b1_family_size']) ||
-              (_familySizeQuestion != null &&
-                  _isAnswerFilled(_answers[_familySizeQuestion!.id])) ||
-              _isAnswerFilled(_answers[q.id]);
-          if (bAnswered) count++;
-        }
-        continue;
-      }
-
-      // Handle Section C consolidated unit
-      if (_hasCSection && q.sectionId == _cSectionId) {
-        if (!countedCollapsedSections.contains('C')) {
-          countedCollapsedSections.add('C');
-          final cAnswered = _answers.keys.any((k) =>
-                  (k.startsWith('c_') || k.startsWith('C_')) &&
-                  _isAnswerFilled(_answers[k])) ||
-              _isAnswerFilled(_answers[q.id]);
-          if (cAnswered) count++;
-        }
-        continue;
-      }
-
-      // Handle Section D consolidated unit
-      if (_hasDSection && q.sectionId == _dSectionId) {
-        if (!countedCollapsedSections.contains('D')) {
-          countedCollapsedSections.add('D');
-          final dAnswered = _answers.keys.any((k) =>
-                  (k.startsWith('d_') || k.startsWith('D_')) &&
-                  _isAnswerFilled(_answers[k])) ||
-              _isAnswerFilled(_answers[q.id]);
-          if (dAnswered) count++;
-        }
-        continue;
-      }
-
-      // Handle Section E consolidated unit
-      if (_eSectionId != null && q.sectionId == _eSectionId) {
-        if (!countedCollapsedSections.contains('E')) {
-          countedCollapsedSections.add('E');
-          final eAnswered = _answers.keys.any((k) =>
-                  (k.startsWith('e_') ||
-                      k.startsWith('E_') ||
-                      k.contains('livestock')) &&
-                  _isAnswerFilled(_answers[k])) ||
-              _isAnswerFilled(_answers[q.id]);
-          if (eAnswered) count++;
-        }
-        continue;
-      }
-
-      // Normal individual question
-      if (_isAnswerFilled(_answers[q.id])) {
+    for (final page in pages) {
+      if (_isLogicalPageAnswered(page)) {
         count++;
       }
     }
-
-    // 2. Check registered specialized screens (e.g. Section O Scheme Matrix, Section P Training Needs)
-    for (final entry in _specializedScreenRegistry) {
-      final triggerExists =
-          _questions.any((q) => q.id == entry.triggerQuestionId);
-      if (triggerExists) {
-        if (entry.triggerQuestionId == _kO02QuestionId) {
-          if (_isAnswerFilled(_answers[_kOSchemeMatrixKey])) count++;
-        } else if (entry.triggerQuestionId == _kLastPQuestionId) {
-          if (_isAnswerFilled(_answers[_kP2TrainingNeedsKey])) count++;
-        }
-      }
-    }
-
-    // 3. Check standalone specialized sections without questions in _questions
-    if (_hasRSection && !_questions.any((q) => q.sectionId == _rSectionId)) {
-      if (_isAnswerFilled(_answers[_kRGenderDecisionMakingKey])) count++;
-    }
-    if (_hasSSSection && !_questions.any((q) => q.sectionId == _sSectionId)) {
-      if (_isAnswerFilled(_answers[_kSHouseholdExpenditureKey])) count++;
-    }
-    if (_hasTSection && !_questions.any((q) => q.sectionId == _tSectionId)) {
-      if (_isAnswerFilled(_answers[_kTGenderWorkDistributionKey])) count++;
-    }
-    if (_hasXSection && !_questions.any((q) => q.sectionId == _xSectionId)) {
-      if (_isAnswerFilled(_answers[_kXBorderSpecificConstraintsKey])) count++;
-    }
-    if (_hasYSection && !_questions.any((q) => q.sectionId == _ySectionId)) {
-      if (_isAnswerFilled(_answers[_kYHouseholdPriorityNeedsKey])) count++;
-    }
-    if (_hasZSection && !_questions.any((q) => q.sectionId == _zSectionId)) {
-      if (_isAnswerFilled(_answers[_kZEnumeratorObservationKey])) count++;
-    }
-
     return count;
+  }
+
+  bool _isLogicalPageAnswered(_SurveyLogicalPage page) {
+    final key = page.key;
+    if (key == 'sec:A') {
+      return _isAnswerFilled(_answers['A-01']) ||
+          _isAnswerFilled(_answers['respondent_name']) ||
+          _questions
+              .where((q) => q.sectionId == _aSectionId)
+              .any((q) => _isAnswerFilled(_answers[q.id]));
+    }
+    if (key == 'sec:B') {
+      return _isAnswerFilled(_answers['b1_members']) ||
+          _isAnswerFilled(_answers['b1_family_size']) ||
+          (_familySizeQuestion != null &&
+              _isAnswerFilled(_answers[_familySizeQuestion!.id])) ||
+          _questions
+              .where((q) => q.sectionId == _bSectionId || q.sectionId == _kB1SectionId)
+              .any((q) => _isAnswerFilled(_answers[q.id]));
+    }
+    if (key.startsWith('sec:C:')) {
+      return _answers.keys.any(
+            (k) => (k.startsWith('c_') || k.startsWith('C_')) &&
+                _isAnswerFilled(_answers[k]),
+          ) ||
+          _questions
+              .where((q) => q.sectionId == _cSectionId)
+              .any((q) => _isAnswerFilled(_answers[q.id]));
+    }
+    if (key.startsWith('sec:D:') || key == 'sec:PEST') {
+      return _answers.keys.any(
+            (k) => (k.startsWith('d_') || k.startsWith('D_')) &&
+                _isAnswerFilled(_answers[k]),
+          ) ||
+          _questions
+              .where((q) => q.sectionId == _dSectionId)
+              .any((q) => _isAnswerFilled(_answers[q.id]));
+    }
+    if (key.startsWith('sec:E:')) {
+      return _answers.keys.any(
+            (k) => (k.startsWith('e_') ||
+                    k.startsWith('E_') ||
+                    k.contains('livestock')) &&
+                _isAnswerFilled(_answers[k]),
+          ) ||
+          _questions
+              .where((q) => q.sectionId == _eSectionId)
+              .any((q) => _isAnswerFilled(_answers[q.id]));
+    }
+    if (key == 'sec:F') {
+      return _answers.keys.any(
+            (k) => (k.startsWith('f_') || k.startsWith('F_')) &&
+                _isAnswerFilled(_answers[k]),
+          ) ||
+          _questions
+              .where((q) => q.sectionId == _fSectionId)
+              .any((q) => _isAnswerFilled(_answers[q.id]));
+    }
+    if (key == 'sec:G') {
+      return _answers.keys.any(
+            (k) => (k.startsWith('g_') || k.startsWith('G_')) &&
+                _isAnswerFilled(_answers[k]),
+          ) ||
+          _questions
+              .where((q) => q.sectionId == _gSectionId)
+              .any((q) => _isAnswerFilled(_answers[q.id]));
+    }
+    if (key == 'sec:H') {
+      return _answers.keys.any(
+            (k) => (k.startsWith('h_') || k.startsWith('H_') || k.contains('itk')) &&
+                _isAnswerFilled(_answers[k]),
+          ) ||
+          _questions
+              .where((q) => q.sectionId == _hSectionId)
+              .any((q) => _isAnswerFilled(_answers[q.id]));
+    }
+    if (key == 'sec:I') {
+      return _answers.keys.any(
+            (k) => (k.startsWith('i_') || k.startsWith('I_')) &&
+                _isAnswerFilled(_answers[k]),
+          ) ||
+          _questions
+              .where((q) => q.sectionId == _iSectionId)
+              .any((q) => _isAnswerFilled(_answers[q.id]));
+    }
+    if (key == 'sec:K') {
+      return _questions
+          .where((q) => q.sectionId == _kSectionId)
+          .any((q) => _isAnswerFilled(_answers[q.id]));
+    }
+    if (key == 'sec:L') {
+      return _questions
+          .where((q) => q.sectionId == _lSectionId)
+          .any((q) => _isAnswerFilled(_answers[q.id]));
+    }
+    if (key == 'sec:MARKETING') {
+      return _isAnswerFilled(_answers[kProduceMarketingKey]) ||
+          _isAnswerFilled(_answers['L-PRODUCE-MARKETING']) ||
+          _questions
+              .where((q) => q.sectionId == _marketingSectionId)
+              .any((q) => _isAnswerFilled(_answers[q.id]));
+    }
+    if (key == 'sec:M') {
+      return _questions
+          .where((q) => q.sectionId == _mSectionId)
+          .any((q) => _isAnswerFilled(_answers[q.id]));
+    }
+    if (key == 'sec:EXT') {
+      return _isAnswerFilled(_answers[kExtensionServicesKey]);
+    }
+    if (key == 'sec:FIN') {
+      return _isAnswerFilled(_answers[kFinancialInclusionKey]);
+    }
+    if (key == 'sec:OP_GAP') {
+      return _isAnswerFilled(_answers[kOperationalGapKey]);
+    }
+    if (key.startsWith('sec:Q:')) {
+      return _answers.keys.any(
+            (k) => (k.startsWith('q_') || k.startsWith('Q_')) &&
+                _isAnswerFilled(_answers[k]),
+          ) ||
+          _questions
+              .where((q) => q.sectionId == _qSectionId)
+              .any((q) => _isAnswerFilled(_answers[q.id]));
+    }
+    if (key == 'sec:R') {
+      return _isAnswerFilled(_answers[_kRGenderDecisionMakingKey]) ||
+          _isAnswerFilled(_answers[_kSHouseholdExpenditureKey]);
+    }
+    if (key == 'sec:S') {
+      return _isAnswerFilled(_answers[_kSHouseholdExpenditureKey]);
+    }
+    if (key == 'sec:T') {
+      return _isAnswerFilled(_answers[_kTGenderWorkDistributionKey]) ||
+          _isAnswerFilled(_answers[kFoodSecurityKey]) ||
+          _isAnswerFilled(_answers['T-FOOD-SECURITY']);
+    }
+    if (key == 'sec:X') {
+      return _isAnswerFilled(_answers[_kXBorderSpecificConstraintsKey]);
+    }
+    if (key == 'sec:Y') {
+      return _isAnswerFilled(_answers[_kYHouseholdPriorityNeedsKey]);
+    }
+    if (key == 'sec:Z') {
+      return _isAnswerFilled(_answers[_kZEnumeratorObservationKey]);
+    }
+    if (key == 'sec:N' || key == 'spec:$_kO02QuestionId') {
+      return _isAnswerFilled(_answers[_kO01QuestionId]) ||
+          _isAnswerFilled(_answers[_kO02QuestionId]) ||
+          _isAnswerFilled(_answers[_kOSchemeMatrixKey]);
+    }
+    if (key == 'spec:$_kLastPQuestionId') {
+      return _isAnswerFilled(_answers[_kP2TrainingNeedsKey]);
+    }
+    if (page.questionId != null) {
+      return _isAnswerFilled(_answers[page.questionId]);
+    }
+    return false;
   }
 
   bool get _canGoNext {
@@ -2436,6 +2412,14 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
   bool get _isTSectionComplete {
     if (_isReadOnly) return true;
+    final titleLower = _currentSectionTitle.toLowerCase();
+    final isLegacyGenderWork =
+        titleLower.contains('gender') ||
+        titleLower.contains('work distribution');
+    if (!isLegacyGenderWork) {
+      // Section T: Food Security & Nutrition (FoodSecuritySectionWidget)
+      return true;
+    }
     final raw = _answers[_kTGenderWorkDistributionKey];
     if (raw is! Map) return false;
     final activities = raw['activities'];
@@ -2453,274 +2437,258 @@ class _SurveyScreenState extends State<SurveyScreen> {
     return true;
   }
 
-  /// Logical total questions for the nav bar counter.
-  /// Section K, L, and O each count as 1 logical screen.
-  int get _logicalTotalQuestions {
-    int total = _questions.length;
+  /// Builds the ordered list of logical pages that the field agent visits
+  /// sequentially when stepping through the survey with Next / Previous.
+  List<_SurveyLogicalPage> _buildLogicalPages() {
+    if (_orderedSections.isEmpty && _questions.isEmpty) {
+      return const [];
+    }
 
-    // K section: all K questions are one logical screen.
-    if (_hasKSection) {
-      final kId = _kSectionId;
-      if (kId != null) {
-        final kCount = _questions.where((q) => q.sectionId == kId).length;
-        if (kCount > 0) {
-          total = total - kCount + 1;
+    final pages = <_SurveyLogicalPage>[];
+    final seenKeys = <String>{};
+
+    void addPage(_SurveyLogicalPage page) {
+      if (seenKeys.add(page.key)) {
+        pages.add(page);
+      }
+    }
+
+    for (final sec in _orderedSections) {
+      final secId = sec['id'] as String?;
+      if (secId == null) continue;
+
+      if (_hasASection && secId == _aSectionId) {
+        addPage(_SurveyLogicalPage(key: 'sec:A', sectionId: secId));
+        continue;
+      }
+      if (_hasBSection && secId == _bSectionId) {
+        addPage(_SurveyLogicalPage(key: 'sec:B', sectionId: secId));
+        continue;
+      }
+      if (_hasCSection && secId == _cSectionId) {
+        for (int p = 0; p < 3; p++) {
+          addPage(
+            _SurveyLogicalPage(key: 'sec:C:$p', sectionId: secId, subPage: p),
+          );
+        }
+        continue;
+      }
+      if (_hasDSection && secId == _dSectionId) {
+        for (int p = 0; p < 3; p++) {
+          addPage(
+            _SurveyLogicalPage(key: 'sec:D:$p', sectionId: secId, subPage: p),
+          );
+        }
+        if (_currentSurveyId != null) {
+          addPage(_SurveyLogicalPage(key: 'sec:PEST', sectionId: secId));
+        }
+        continue;
+      }
+      if (_eSectionId != null && secId == _eSectionId) {
+        for (int p = 0; p < 2; p++) {
+          addPage(
+            _SurveyLogicalPage(key: 'sec:E:$p', sectionId: secId, subPage: p),
+          );
+        }
+        continue;
+      }
+      if (_fSectionId != null && secId == _fSectionId) {
+        addPage(_SurveyLogicalPage(key: 'sec:F', sectionId: secId));
+        continue;
+      }
+      if (_gSectionId != null && secId == _gSectionId) {
+        addPage(_SurveyLogicalPage(key: 'sec:G', sectionId: secId));
+        continue;
+      }
+      if (_hSectionId != null && secId == _hSectionId) {
+        addPage(_SurveyLogicalPage(key: 'sec:H', sectionId: secId));
+        continue;
+      }
+      if (_iSectionId != null && secId == _iSectionId) {
+        addPage(_SurveyLogicalPage(key: 'sec:I', sectionId: secId));
+        continue;
+      }
+      if (_hasKSection && secId == _kSectionId) {
+        addPage(_SurveyLogicalPage(key: 'sec:K', sectionId: secId));
+        continue;
+      }
+      if (_hasLSection && secId == _lSectionId) {
+        addPage(_SurveyLogicalPage(key: 'sec:L', sectionId: secId));
+        continue;
+      }
+      if (_marketingSectionId != null && secId == _marketingSectionId) {
+        addPage(_SurveyLogicalPage(key: 'sec:MARKETING', sectionId: secId));
+        continue;
+      }
+      if (_mSectionId != null && secId == _mSectionId) {
+        addPage(_SurveyLogicalPage(key: 'sec:M', sectionId: secId));
+        continue;
+      }
+      if (_hasOSection && secId == _oSectionId) {
+        addPage(_SurveyLogicalPage(key: 'sec:N', sectionId: secId));
+        continue;
+      }
+      if (_extSectionId != null && secId == _extSectionId) {
+        addPage(_SurveyLogicalPage(key: 'sec:EXT', sectionId: secId));
+        continue;
+      }
+      if (_finSectionId != null && secId == _finSectionId) {
+        addPage(_SurveyLogicalPage(key: 'sec:FIN', sectionId: secId));
+        continue;
+      }
+      if (_opGapSectionId != null && secId == _opGapSectionId) {
+        addPage(_SurveyLogicalPage(key: 'sec:OP_GAP', sectionId: secId));
+        continue;
+      }
+      if (_qSectionId != null && secId == _qSectionId) {
+        for (int p = 0; p < 3; p++) {
+          addPage(
+            _SurveyLogicalPage(key: 'sec:Q:$p', sectionId: secId, subPage: p),
+          );
+        }
+        continue;
+      }
+      if (_hasRSection && secId == _rSectionId) {
+        addPage(_SurveyLogicalPage(key: 'sec:R', sectionId: secId));
+        continue;
+      }
+      if (_hasSSSection && secId == _sSectionId) {
+        addPage(_SurveyLogicalPage(key: 'sec:S', sectionId: secId));
+        continue;
+      }
+      if (_hasTSection && secId == _tSectionId) {
+        addPage(_SurveyLogicalPage(key: 'sec:T', sectionId: secId));
+        continue;
+      }
+      if (_hasXSection && secId == _xSectionId) {
+        addPage(_SurveyLogicalPage(key: 'sec:X', sectionId: secId));
+        continue;
+      }
+      if (_hasYSection && secId == _ySectionId) {
+        addPage(_SurveyLogicalPage(key: 'sec:Y', sectionId: secId));
+        continue;
+      }
+      if (_hasZSection &&
+          secId == _zSectionId &&
+          !_questions.any((q) => q.sectionId == secId)) {
+        addPage(_SurveyLogicalPage(key: 'sec:Z', sectionId: secId));
+        continue;
+      }
+
+      // Non-consolidated section: each visible question is 1 page, plus any
+      // specialized screen triggered after a specific question.
+      for (final q in _questions) {
+        if (q.sectionId == secId && _isQuestionVisible(q)) {
+          addPage(
+            _SurveyLogicalPage(
+              key: 'q:${q.id}',
+              sectionId: secId,
+              questionId: q.id,
+            ),
+          );
+          for (final entry in _specializedScreenRegistry) {
+            if (entry.triggerQuestionId == q.id) {
+              addPage(
+                _SurveyLogicalPage(
+                  key: 'spec:${entry.triggerQuestionId}',
+                  sectionId: secId,
+                  questionId: q.id,
+                ),
+              );
+            }
+          }
         }
       }
     }
 
-    // L section: all L questions are one logical screen.
-    if (_hasLSection) {
-      final lId = _lSectionId;
-      if (lId != null) {
-        final lCount = _questions.where((q) => q.sectionId == lId).length;
-        if (lCount > 0) {
-          total = total - lCount + 1;
-        }
-      }
-    }
-
-    // Each registered specialized screen is one additional logical item.
-    for (final entry in _specializedScreenRegistry) {
-      final triggerExists = _questions.any(
-        (q) => q.id == entry.triggerQuestionId,
-      );
-      if (triggerExists) {
-        total += 1;
-      }
-    }
-
-    // Section R has no survey_questions but is one logical screen.
-    if (_hasRSection) {
-      total += 1;
-    }
-
-    // Section S has no survey_questions but is one logical screen.
-    if (_hasSSSection) {
-      total += 1;
-    }
-
-    // Section T has no survey_questions but is one logical screen.
-    if (_hasTSection) {
-      total += 1;
-    }
-
-    // Section X has no survey_questions but is one logical screen.
-    if (_hasXSection) {
-      total += 1;
-    }
-
-    // Section Y has no survey_questions but is one logical screen.
-    if (_hasYSection) {
-      total += 1;
-    }
-
-    // Section Z has no survey_questions by default, so count 1 logical screen
-    // only when no dynamic survey_questions exist for it.
-    if (_hasZSection && !_questions.any((q) => q.sectionId == _zSectionId)) {
-      total += 1;
-    }
-
-    return total;
+    return pages;
   }
 
-  /// Helper: subtract collapsed-section offsets for questions before [rawIndex].
-  int _adjustedIndex(int rawIndex) {
-    int offset = 0;
-    // K section: all K questions collapse to 1
-    if (_hasKSection) {
-      final kId = _kSectionId;
-      if (kId != null) {
-        final kCount = _questions.where((q) => q.sectionId == kId).length;
-        final firstKIdx = _questions.indexWhere((q) => q.sectionId == kId);
-        if (firstKIdx >= 0 && rawIndex > firstKIdx) {
-          offset += kCount - 1;
-        }
-      }
-    }
-    // L section: all L questions collapse to 1
-    if (_hasLSection) {
-      final lId = _lSectionId;
-      if (lId != null) {
-        final lCount = _questions.where((q) => q.sectionId == lId).length;
-        final firstLIdx = _questions.indexWhere((q) => q.sectionId == lId);
-        if (firstLIdx >= 0 && rawIndex > firstLIdx) {
-          offset += lCount - 1;
-        }
-      }
-    }
+  /// Logical total pages for the header and nav bar counters.
+  int get _logicalTotalQuestions => _buildLogicalPages().length;
 
-    // Add one logical position for every registered specialized screen
-    // whose trigger question occurs before this normal question.
-    int specializedBefore = 0;
-
-    for (final entry in _specializedScreenRegistry) {
-      final triggerIdx = _questions.indexWhere(
-        (q) => q.id == entry.triggerQuestionId,
-      );
-
-      if (triggerIdx >= 0 && triggerIdx < rawIndex) {
-        specializedBefore++;
-      }
-    }
-
-    return rawIndex - offset + specializedBefore + 1; // 1-based
-  }
-
-  /// Computes the logical 1-based display position for a specialized section
-  /// (R, S, T, X, Y, Z) that has no survey_questions, using only
-  /// [_orderedSections] and [_questions] — never calls indexWhere on a
-  /// zero-question section.
-  ///
-  /// [targetDisplayOrder] is the display_order of the specialized section.
-  int _logicalPositionOfSection(int targetDisplayOrder) {
-    if (targetDisplayOrder < 0) return 1;
-
-    // Count normal questions in sections whose display_order < targetDisplayOrder.
-    int questionsBeforeTarget = 0;
-    for (final q in _questions) {
-      final secOrder =
-          (_orderedSections.firstWhere(
-                (s) => s['id'] == q.sectionId,
-                orElse: () => {'displayOrder': -1},
-              )['displayOrder']
-              as int?) ??
-          -1;
-      if (secOrder >= 0 && secOrder < targetDisplayOrder) {
-        questionsBeforeTarget++;
-      }
-    }
-
-    // Subtract K/L collapse offsets for sections before target.
-    int collapseOffset = 0;
-    if (_hasKSection) {
-      final kId = _kSectionId;
-      if (kId != null) {
-        final kOrder = _kSectionDisplayOrder;
-        if (kOrder >= 0 && kOrder < targetDisplayOrder) {
-          final kCount = _questions.where((q) => q.sectionId == kId).length;
-          if (kCount > 0) collapseOffset += kCount - 1;
-        }
-      }
-    }
-    if (_hasLSection) {
-      final lId = _lSectionId;
-      if (lId != null) {
-        final lOrder = _lSectionDisplayOrder;
-        if (lOrder >= 0 && lOrder < targetDisplayOrder) {
-          final lCount = _questions.where((q) => q.sectionId == lId).length;
-          if (lCount > 0) collapseOffset += lCount - 1;
-        }
-      }
-    }
-
-    // Count registry specialized screens whose trigger question belongs to a
-    // section with display_order < targetDisplayOrder.
-    int specializedBefore = 0;
-    for (final entry in _specializedScreenRegistry) {
-      final triggerIdx = _questions.indexWhere(
-        (q) => q.id == entry.triggerQuestionId,
-      );
-      if (triggerIdx >= 0) {
-        final triggerSecOrder =
-            (_orderedSections.firstWhere(
-                  (s) => s['id'] == _questions[triggerIdx].sectionId,
-                  orElse: () => {'displayOrder': -1},
-                )['displayOrder']
-                as int?) ??
-            -1;
-        if (triggerSecOrder >= 0 && triggerSecOrder < targetDisplayOrder) {
-          specializedBefore++;
-        }
-      }
-    }
-
-    // Count non-registry specialized sections (R, S, T, X, Y, Z) that come
-    // before targetDisplayOrder.
-    int nonRegistryBefore = 0;
-    if (_hasRSection) {
-      final rOrder = _rSectionDisplayOrder;
-      if (rOrder >= 0 && rOrder < targetDisplayOrder) nonRegistryBefore++;
-    }
-    if (_hasSSSection) {
-      final sOrder = _sSectionDisplayOrder;
-      if (sOrder >= 0 && sOrder < targetDisplayOrder) nonRegistryBefore++;
-    }
-    if (_hasTSection) {
-      final tOrder = _tSectionDisplayOrder;
-      if (tOrder >= 0 && tOrder < targetDisplayOrder) nonRegistryBefore++;
-    }
-    if (_hasXSection) {
-      final xOrder = _xSectionDisplayOrder;
-      if (xOrder >= 0 && xOrder < targetDisplayOrder) nonRegistryBefore++;
-    }
-    if (_hasYSection) {
-      final yOrder = _ySectionDisplayOrder;
-      if (yOrder >= 0 && yOrder < targetDisplayOrder) nonRegistryBefore++;
-    }
-    if (_hasZSection) {
-      final zOrder = _zSectionDisplayOrder;
-      if (zOrder >= 0 && zOrder < targetDisplayOrder) nonRegistryBefore++;
-    }
-
-    return questionsBeforeTarget -
-        collapseOffset +
-        specializedBefore +
-        nonRegistryBefore +
-        1;
-  }
-
-  /// Logical index for the nav bar counter (1-based display).
+  /// Logical 1-based page index for the currently visible screen/sub-page.
   int get _logicalDisplayIndex {
-    // Section R has no trigger question in the registry — handle it directly.
-    if (_isRSectionMode) {
-      return _logicalPositionOfSection(_rSectionDisplayOrder);
-    }
-    // Section S has no trigger question in the registry — handle it directly.
-    if (_isSSectionMode) {
-      return _logicalPositionOfSection(_sSectionDisplayOrder);
-    }
-    // Section T has no trigger question in the registry — handle it directly.
-    if (_isTSectionMode) {
-      return _logicalPositionOfSection(_tSectionDisplayOrder);
-    }
-    // Section X has no trigger question in the registry — handle it directly.
-    if (_isXSectionMode) {
-      return _logicalPositionOfSection(_xSectionDisplayOrder);
-    }
-    // Section Y has no trigger question in the registry — handle it directly.
-    if (_isYSectionMode) {
-      return _logicalPositionOfSection(_ySectionDisplayOrder);
-    }
-    // Section Z has no trigger question in the registry — handle it directly.
-    if (_isZSectionMode) {
-      return _logicalPositionOfSection(_zSectionDisplayOrder);
-    }
-    // Generic: if any registered specialized screen is active, show its position
-    // as one step after its trigger question.
-    for (final entry in _specializedScreenRegistry) {
-      if (entry.isActive()) {
-        final triggerIdx = _questions.indexWhere(
-          (q) => q.id == entry.triggerQuestionId,
-        );
-        if (triggerIdx >= 0) return _adjustedIndex(triggerIdx) + 1;
+    final pages = _buildLogicalPages();
+    if (pages.isEmpty) return 1;
+
+    String? activeKey;
+    if (_isPestSectionMode) {
+      activeKey = 'sec:PEST';
+    } else if (_isAssetMatrixMode) {
+      activeKey = 'sec:C:2';
+    } else if (_isLivestockSectionMode) {
+      activeKey = 'sec:E:${_eSectionPageIndex.clamp(0, 1)}';
+    } else if (_isFSectionMode) {
+      activeKey = 'sec:F';
+    } else if (_isKSectionMode) {
+      activeKey = 'sec:K';
+    } else if (_isLSectionMode) {
+      activeKey = 'sec:L';
+    } else if (_isRSectionMode) {
+      activeKey = 'sec:R';
+    } else if (_isSSectionMode) {
+      activeKey = 'sec:S';
+    } else if (_isTSectionMode) {
+      activeKey = 'sec:T';
+    } else if (_isXSectionMode) {
+      activeKey = 'sec:X';
+    } else if (_isYSectionMode) {
+      activeKey = 'sec:Y';
+    } else if (_isZSectionMode) {
+      activeKey = 'sec:Z';
+    } else {
+      for (final entry in _specializedScreenRegistry) {
+        if (entry.isActive()) {
+          activeKey = 'spec:${entry.triggerQuestionId}';
+          break;
+        }
       }
     }
-    if (_isKSectionMode) {
-      final kId = _kSectionId;
-      if (kId != null) {
-        final firstKIdx = _questions.indexWhere((q) => q.sectionId == kId);
-        if (firstKIdx >= 0) return _adjustedIndex(firstKIdx);
+
+    if (activeKey == null) {
+      if (_isASectionMode) {
+        activeKey = 'sec:A';
+      } else if (_isBSectionMode) {
+        activeKey = 'sec:B';
+      } else if (_isCSectionMode) {
+        activeKey = 'sec:C:${_cSectionPageIndex.clamp(0, 2)}';
+      } else if (_isDSectionMode) {
+        activeKey = 'sec:D:${_dSectionPageIndex.clamp(0, 2)}';
+      } else if (_isClimateSectionMode) {
+        activeKey = 'sec:F';
+      } else if (_isOrganicSectionMode) {
+        activeKey = 'sec:G';
+      } else if (_isItkSectionMode) {
+        activeKey = 'sec:H';
+      } else if (_isProcessingSectionMode) {
+        activeKey = 'sec:I';
+      } else if (_isMarketingSectionMode) {
+        activeKey = 'sec:MARKETING';
+      } else if (_isSeedProductionSectionMode) {
+        activeKey = 'sec:M';
+      } else if (_isNSchemeSectionMode) {
+        activeKey = 'sec:N';
+      } else if (_isExtSectionMode) {
+        activeKey = 'sec:EXT';
+      } else if (_isFinSectionMode) {
+        activeKey = 'sec:FIN';
+      } else if (_isOpGapSectionMode) {
+        activeKey = 'sec:OP_GAP';
+      } else if (_isQSectionMode) {
+        activeKey = 'sec:Q:${_qSectionPageIndex.clamp(0, 2)}';
+      } else if (_questions.isNotEmpty &&
+          _currentQuestionIndex < _questions.length) {
+        activeKey = 'q:${_questions[_currentQuestionIndex].id}';
       }
     }
-    if (_isLSectionMode) {
-      final lId = _lSectionId;
-      if (lId != null) {
-        final firstLIdx = _questions.indexWhere((q) => q.sectionId == lId);
-        if (firstLIdx >= 0) return _adjustedIndex(firstLIdx);
-      }
+
+    if (activeKey != null) {
+      final idx = pages.indexWhere((p) => p.key == activeKey);
+      if (idx >= 0) return idx + 1;
     }
-    return _adjustedIndex(_currentQuestionIndex);
+
+    return 1;
   }
 
   /// Builds the list of B.1 virtual questions for [familySize] members.
@@ -3857,6 +3825,46 @@ class _SurveyScreenState extends State<SurveyScreen> {
       }
       setState(() {
         _isQSectionModeFlag = false;
+        _isReviewMode = true;
+      });
+      return;
+    }
+
+    // ── Section N (Government Schemes & Services) consolidated mode ────────
+    if (_isNSchemeSectionMode) {
+      final afterOId = _sectionAfterO;
+      if (afterOId != null) {
+        final firstIdx = _questions.indexWhere((q) => q.sectionId == afterOId);
+        if (firstIdx >= 0) {
+          setState(() {
+            _isOSectionMode = false;
+            _currentQuestionIndex = firstIdx;
+          });
+          return;
+        }
+      }
+      if (_hasPSection) {
+        final pId = _pSectionId;
+        if (pId != null) {
+          final firstPIdx = _questions.indexWhere((q) => q.sectionId == pId);
+          if (firstPIdx >= 0) {
+            setState(() {
+              _isOSectionMode = false;
+              _currentQuestionIndex = firstPIdx;
+            });
+            return;
+          }
+        }
+      }
+      if (_hasRSection && _rSectionDisplayOrder > _oSectionDisplayOrder) {
+        setState(() {
+          _isOSectionMode = false;
+          _isRSectionMode = true;
+        });
+        return;
+      }
+      setState(() {
+        _isOSectionMode = false;
         _isReviewMode = true;
       });
       return;
@@ -5234,6 +5242,31 @@ class _SurveyScreenState extends State<SurveyScreen> {
       setState(() {
         _isQSectionModeFlag = false;
         _currentQuestionIndex = 0;
+      });
+      return;
+    }
+
+    // ── In Section N (Government Schemes) consolidated mode ────────────────
+    if (_isNSchemeSectionMode) {
+      final oId = _oSectionId;
+      final oOrder = _oSectionDisplayOrder;
+      int prevIdx = -1;
+      for (int i = _questions.length - 1; i >= 0; i--) {
+        final q = _questions[i];
+        if (q.sectionId != oId &&
+            _sectionDisplayOrder(q.sectionId) < oOrder &&
+            _isQuestionVisible(q)) {
+          prevIdx = i;
+          break;
+        }
+      }
+      setState(() {
+        _isOSectionMode = false;
+        if (prevIdx >= 0) {
+          _currentQuestionIndex = prevIdx;
+        } else if (_currentQuestionIndex > 0) {
+          _currentQuestionIndex = 0;
+        }
       });
       return;
     }
@@ -7236,7 +7269,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         _isSeedProductionSectionMode ||
                         _isKSectionMode ||
                         _isLSectionMode ||
-                        _isOSectionMode ||
+                        _isNSchemeSectionMode ||
                         _isPSectionMode ||
                         _isRSectionMode ||
                         _isAssetMatrixMode ||
@@ -7619,7 +7652,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         _lSectionId,
                       ),
                     )
-                  : _isOSectionMode
+                  : _isNSchemeSectionMode
                   ? SingleChildScrollView(
                       controller: _bodyScrollController,
                       padding: EdgeInsets.symmetric(
@@ -8331,7 +8364,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                     _isSeedProductionSectionMode ||
                     _isKSectionMode ||
                     _isLSectionMode ||
-                    _isOSectionMode ||
+                    _isNSchemeSectionMode ||
                     _isPSectionMode ||
                     _isRSectionMode ||
                     _isSSectionMode ||
@@ -8359,7 +8392,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         _isSeedProductionSectionMode ||
                         _isKSectionMode ||
                         _isLSectionMode ||
-                        _isOSectionMode ||
+                        _isNSchemeSectionMode ||
                         _isPSectionMode ||
                         _isRSectionMode ||
                         _isSSectionMode ||
@@ -8926,4 +8959,18 @@ class _SurveyScreenState extends State<SurveyScreen> {
       ),
     );
   }
+}
+
+class _SurveyLogicalPage {
+  final String key;
+  final String? sectionId;
+  final String? questionId;
+  final int subPage;
+
+  const _SurveyLogicalPage({
+    required this.key,
+    this.sectionId,
+    this.questionId,
+    this.subPage = 0,
+  });
 }

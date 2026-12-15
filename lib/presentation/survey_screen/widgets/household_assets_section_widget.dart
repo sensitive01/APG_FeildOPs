@@ -119,7 +119,7 @@ const List<String> _kFallowReasons = [
   'Lack of seed/input',
   'Migration',
   'Land dispute/documentation',
-  'Others (specify)',
+  'Others (Specify)',
 ];
 
 const List<String> _kTerrainTypes = [
@@ -138,7 +138,7 @@ const List<String> _kIrrigationSources = [
   'Spring and small stream',
   'Jalkund or farm pond',
   'Tube well / borewell',
-  'Other (specify)',
+  'Others (Specify)',
 ];
 
 const List<String> _kWaterAvailabilityOptions = ['Year-round', 'Seasonal'];
@@ -147,7 +147,7 @@ const List<String> _kWaterConstraints = [
   'Low discharge or Runoff Loss',
   'Seasonal drying',
   'Source is distant',
-  'Other (specify)',
+  'Others (Specify)',
 ];
 
 const List<String> _kHiringSourcesAsset = [
@@ -156,7 +156,7 @@ const List<String> _kHiringSourcesAsset = [
   'FPO or Cooperative',
   'Private agency or individual',
   'Neighbour or farmer',
-  'Other (specify)',
+  'Others (Specify)',
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -278,7 +278,12 @@ class HouseholdAssetsSectionWidgetState
         (landWaterData['C5_fallow_reasons'] ??
         widget.initialAnswers['C5_fallow_reasons']);
     if (fallowReasons is List) {
-      _selectedFallowReasons.addAll(fallowReasons.map((e) => e.toString()));
+      _selectedFallowReasons.addAll(
+        fallowReasons.map((e) {
+          final s = e.toString();
+          return s.toLowerCase().startsWith('other') ? 'Others (Specify)' : s;
+        }),
+      );
     }
     _fallowReasonOtherCtrl.text =
         (landWaterData['C5_fallow_other'] ??
@@ -427,26 +432,26 @@ class HouseholdAssetsSectionWidgetState
         _showToast('Please specify C1: Land Availability');
         return false;
       }
-      if (_selectedFallowReasons.contains('Others (specify)') &&
+      if (_selectedFallowReasons.contains('Others (Specify)') &&
           _fallowReasonOtherCtrl.text.trim().isEmpty) {
         _showToast('Please specify C5: Fallow land reason');
         return false;
       }
     } else if (_currentPage == 1) {
-      if (_selectedIrrigationSources.contains('Other (specify)') &&
+      if (_selectedIrrigationSources.contains('Others (Specify)') &&
           _irrigationOtherCtrl.text.trim().isEmpty) {
-        _showToast('Please specify C11: Irrigation source');
+        _showToast('Please specify C9: Irrigation source');
         return false;
       }
-      if (_selectedWaterConstraints.contains('Other (specify)') &&
+      if (_selectedWaterConstraints.contains('Others (Specify)') &&
           _waterConstraintOtherCtrl.text.trim().isEmpty) {
-        _showToast('Please specify C13: Water constraint');
+        _showToast('Please specify C11: Water constraint');
         return false;
       }
     } else if (_currentPage == 2) {
       for (final asset in _assets) {
         if (asset.isHired &&
-            asset.hiringSource == 'Other (specify)' &&
+            asset.hiringSource == 'Others (Specify)' &&
             asset.hiringSourceOther.trim().isEmpty) {
           _showToast('Please specify hiring source for ${asset.name}');
           return false;
@@ -724,7 +729,7 @@ class HouseholdAssetsSectionWidgetState
   }
 
   // ─────────────────────────────────────────────────────────────────────────
-  // PAGE 1: Land Details (C1 – C10)
+  // PAGE 1: Land Details (C1 – C8)
   // ─────────────────────────────────────────────────────────────────────────
   Widget _buildLandPage(ThemeData theme) {
     final ownedAcres = double.tryParse(_totalLandOwnedCtrl.text.trim()) ?? 0.0;
@@ -796,7 +801,7 @@ class HouseholdAssetsSectionWidgetState
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'No owned land reported. Questions C2 to C6 are skipped. Please fill C7 (Leased-in land) and C10 (Terrain-wise Area) if applicable.',
+                          'No owned land reported. Questions C2 to C6 are skipped. Please fill C7 (Leased-in land) and C8 (Terrain-wise Area) if applicable.',
                           style: GoogleFonts.manrope(
                             fontSize: 13,
                             color: Colors.amber.shade900,
@@ -929,7 +934,7 @@ class HouseholdAssetsSectionWidgetState
                       );
                     }).toList(),
                   ),
-                  if (_selectedFallowReasons.contains('Others (specify)')) ...[
+                  if (_selectedFallowReasons.contains('Others (Specify)')) ...[
                     const SizedBox(height: 8),
                     TextFormField(
                       controller: _fallowReasonOtherCtrl,
@@ -1079,7 +1084,7 @@ class HouseholdAssetsSectionWidgetState
 
           const SizedBox(height: 14),
           _card(
-            title: 'C10. Land Type / Terrain-wise Area',
+            title: 'C8. Land Type / Terrain-wise Area',
             icon: Icons.terrain_outlined,
             theme: theme,
             child: Column(
@@ -1221,7 +1226,7 @@ class HouseholdAssetsSectionWidgetState
   }
 
   // ─────────────────────────────────────────────────────────────────────────
-  // PAGE 2: Water & Irrigation (C11 – C13)
+  // PAGE 2: Water & Irrigation (C9 – C11)
   // ─────────────────────────────────────────────────────────────────────────
   Widget _buildWaterPage(ThemeData theme) {
     return Column(
@@ -1229,7 +1234,7 @@ class HouseholdAssetsSectionWidgetState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _card(
-          title: 'C11. Source of Irrigation *',
+          title: 'C9. Source of Irrigation *',
           icon: Icons.water_drop_outlined,
           theme: theme,
           child: Column(
@@ -1286,7 +1291,7 @@ class HouseholdAssetsSectionWidgetState
                   );
                 }).toList(),
               ),
-              if (_selectedIrrigationSources.contains('Other (specify)')) ...[
+              if (_selectedIrrigationSources.contains('Others (Specify)')) ...[
                 const SizedBox(height: 10),
                 TextFormField(
                   controller: _irrigationOtherCtrl,
@@ -1303,7 +1308,7 @@ class HouseholdAssetsSectionWidgetState
 
         const SizedBox(height: 14),
         _card(
-          title: 'C12. Frequency of Water Availability *',
+          title: 'C10. Frequency of Water Availability *',
           icon: Icons.access_time_outlined,
           theme: theme,
           child: Column(
@@ -1364,7 +1369,7 @@ class HouseholdAssetsSectionWidgetState
 
         const SizedBox(height: 14),
         _card(
-          title: 'C13. Main Water-related Constraints',
+          title: 'C11. Main Water-related Constraints',
           icon: Icons.warning_amber_outlined,
           theme: theme,
           child: Column(
@@ -1421,7 +1426,7 @@ class HouseholdAssetsSectionWidgetState
                   );
                 }).toList(),
               ),
-              if (_selectedWaterConstraints.contains('Other (specify)')) ...[
+              if (_selectedWaterConstraints.contains('Others (Specify)')) ...[
                 const SizedBox(height: 10),
                 TextFormField(
                   controller: _waterConstraintOtherCtrl,
@@ -1455,7 +1460,7 @@ class HouseholdAssetsSectionWidgetState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _card(
-          title: 'C14. Agricultural Tools & Household Assets',
+          title: 'C12. Agricultural Tools & Household Assets',
           icon: Icons.construction_outlined,
           theme: theme,
           child: Column(
@@ -1728,7 +1733,7 @@ class HouseholdAssetsSectionWidgetState
                       initialValue:
                           _kHiringSourcesAsset.contains(asset.hiringSource)
                           ? asset.hiringSource
-                          : 'Other (specify)',
+                          : 'Others (Specify)',
                       dropdownColor: Colors.white,
                       style: GoogleFonts.manrope(
                         fontSize: 13.5,
@@ -1755,7 +1760,7 @@ class HouseholdAssetsSectionWidgetState
                               () => asset.hiringSource = val!,
                             ),
                     ),
-                    if (asset.hiringSource == 'Other (specify)') ...[
+                    if (asset.hiringSource == 'Others (Specify)') ...[
                       const SizedBox(height: 8),
                       TextFormField(
                         initialValue: asset.hiringSourceOther,

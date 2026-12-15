@@ -55,7 +55,7 @@ class _ExtensionServicesSectionWidgetState
     'Agricultural University',
     'Department officials',
     'TV / Radio',
-    'Other',
+    'Others (Specify)',
   ];
 
   static const _o51Options = [
@@ -65,7 +65,7 @@ class _ExtensionServicesSectionWidgetState
     'Pest / disease advice',
     'Government schemes',
     'Training',
-    'Other',
+    'Others (Specify)',
   ];
 
   static const _o52Options = [
@@ -132,13 +132,23 @@ class _ExtensionServicesSectionWidgetState
     _o3Training = m['o3_training']?.toString() ?? '';
     _o4Sources
       ..clear()
-      ..addAll((m['o4_sources'] as List? ?? []).map((e) => e.toString()));
+      ..addAll(
+        (m['o4_sources'] as List? ?? []).map((e) {
+          final s = e.toString();
+          return s.toLowerCase().startsWith('other') ? 'Others (Specify)' : s;
+        }),
+      );
     _o4OtherText = m['o4_other']?.toString() ?? '';
     _o4OtherCtrl.text = _o4OtherText;
     _o5MobileUse = m['o5_mobile_use']?.toString() ?? '';
     _o51Purposes
       ..clear()
-      ..addAll((m['o5_1_purposes'] as List? ?? []).map((e) => e.toString()));
+      ..addAll(
+        (m['o5_1_purposes'] as List? ?? []).map((e) {
+          final s = e.toString();
+          return s.toLowerCase().startsWith('other') ? 'Others (Specify)' : s;
+        }),
+      );
     _o51OtherText = m['o5_1_other']?.toString() ?? '';
     _o51OtherCtrl.text = _o51OtherText;
     _o52SmartphoneUsers
@@ -161,10 +171,10 @@ class _ExtensionServicesSectionWidgetState
       'o2_frequency': _o1Access == 'No' ? 'Not applicable' : _o2Frequency,
       'o3_training': _o3Training,
       'o4_sources': List<String>.from(_o4Sources),
-      if (_o4Sources.contains('Other')) 'o4_other': _o4OtherText,
+      if (_o4Sources.contains('Others (Specify)')) 'o4_other': _o4OtherText,
       'o5_mobile_use': _o5MobileUse,
       if (_o5MobileUse == 'Yes') 'o5_1_purposes': List<String>.from(_o51Purposes),
-      if (_o5MobileUse == 'Yes' && _o51Purposes.contains('Other'))
+      if (_o5MobileUse == 'Yes' && _o51Purposes.contains('Others (Specify)'))
         'o5_1_other': _o51OtherText,
       'o5_2_smartphone_users': List<String>.from(_o52SmartphoneUsers),
       'o5_3_network_quality': _o53NetworkQuality,
@@ -392,7 +402,7 @@ class _ExtensionServicesSectionWidgetState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _multiChips(_o4Options, _o4Sources),
-              if (_o4Sources.contains('Other')) ...[
+              if (_o4Sources.contains('Others (Specify)')) ...[
                 const SizedBox(height: 10),
                 TextField(
                   controller: _o4OtherCtrl,
@@ -426,7 +436,7 @@ class _ExtensionServicesSectionWidgetState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _multiChips(_o51Options, _o51Purposes),
-                if (_o51Purposes.contains('Other')) ...[
+                if (_o51Purposes.contains('Others (Specify)')) ...[
                   const SizedBox(height: 10),
                   TextField(
                     controller: _o51OtherCtrl,

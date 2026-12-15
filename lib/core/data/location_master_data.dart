@@ -66,6 +66,24 @@ class LgdLocationItem {
   }
 }
 
+class LgdResolvedLocation {
+  final String state;
+  final String district;
+  final String cityOrBlock;
+  final String villageName;
+  final String lgdCode;
+  final VillageRecord? villageRecord;
+
+  const LgdResolvedLocation({
+    required this.state,
+    required this.district,
+    required this.cityOrBlock,
+    required this.villageName,
+    required this.lgdCode,
+    this.villageRecord,
+  });
+}
+
 class LocationMasterData {
   static const String baseUrl = 'https://india-lgd-index-api.vercel.app';
 
@@ -82,6 +100,7 @@ class LocationMasterData {
   static final Map<String, List<LgdLocationItem>> _districtsByStateCode = {};
   static final Map<String, List<LgdLocationItem>> _subdistrictsByDistrictCode = {};
   static final Map<String, List<LgdLocationItem>> _blocksByDistrictCode = {};
+  static final Map<String, List<LgdLocationItem>> _unitsByStateCode = {};
   static final Map<String, List<VillageRecord>> _villagesByBlockKey = {};
 
   // Standard fallback list of 36 States & UTs for instant display before network loads
@@ -436,5 +455,312 @@ class LocationMasterData {
       }
     }
     return null;
+  }
+
+  static Future<String?> _resolveStateNameByCode(String stateCode) async {
+    if (stateCode.isEmpty) return null;
+    if (_statesByName.isEmpty) {
+      await fetchStates();
+    }
+    for (final item in _statesByName.values) {
+      if (item.code == stateCode) return item.name;
+    }
+    return null;
+  }
+
+  static Future<String?> _resolveDistrictNameByCode(
+    String stateName,
+    String stateCode,
+    String districtCode,
+  ) async {
+    if (districtCode.isEmpty || stateName.isEmpty) return null;
+    if (!_districtsByStateCode.containsKey(stateCode)) {
+      await fetchDistricts(stateName);
+    }
+    for (final d in _districtsByStateCode[stateCode] ?? <LgdLocationItem>[]) {
+      if (d.code == districtCode) return d.name;
+    }
+    return null;
+  }
+
+  /// Resolves all matching State, District, City/Block, and Village entries
+  /// for a given LGD code across subdistricts and blocks.
+  static Future<List<LgdResolvedLocation>> resolveAllByLgdCode(
+    String rawCode, {
+    String? hintState,
+  }) async {
+    final code = rawCode.trim();
+    if (code.isEmpty) return [];
+
+    final results = <LgdResolvedLocation>[];
+    final seen = <String>{};
+
+    void addResult(LgdResolvedLocation loc) {
+      final k = '${loc.state}::${loc.district}::${loc.cityOrBlock}::${loc.lgdCode}';
+      if (seen.add(k)) results.add(loc);
+    }
+
+    // 1. Check cached villages first for exact LGD code match.
+    for (final entry in _villagesByBlockKey.entries) {
+      final parts = entry.key.split('::');
+      if (parts.length != 3) continue;
+      for (final v in entry.value) {
+        if (v.lgdCode == code) {
+          addResult(
+            LgdResolvedLocation(
+              state: parts[0],
+              district: parts[1],
+              cityOrBlock: parts[2],
+              villageName: v.villageName,
+              lgdCode: v.lgdCode,
+              villageRecord: v,
+            ),
+          );
+        }
+      }
+    }
+
+    // 2. Check cached subdistricts and blocks (exact code or village suffix 1/2/3).
+    final candidateCodes = <String>[
+      code,
+      if (code.length > 4 &&
+          (code.endsWith('1') || code.endsWith('2') || code.endsWith('3')))
+        code.substring(0, code.length - 1),
+    ];
+
+    Future<List<LgdLocationItem>> fetchUnitsForState(String stateCode) async {
+      if (_unitsByStateCode.containsKey(stateCode)) {
+        return _unitsByStateCode[stateCode]!;
+      }
+      final units = <LgdLocationItem>[];
+      try {
+        final responses = await Future.wait([
+          _dio.get('/v1/subdistricts', queryParameters: {'state': stateCode}),
+          _dio.get('/v1/blocks', queryParameters: {'state': stateCode}),
+        ]);
+        // Add subdistricts first (i == 0), then blocks (i == 1), so subdistrict
+        // LGD codes (e.g. 5498 Hosapete, 1557 Lumla Adc) always take priority.
+        for (int i = 0; i < responses.length; i++) {
+          final res = responses[i];
+          if (res.statusCode == 200 && res.data != null) {
+            final data = res.data['data'] as List<dynamic>? ?? [];
+            for (final raw in data) {
+              if (raw is Map) {
+                final item = LgdLocationItem.fromJson(
+                  Map<String, dynamic>.from(raw),
+                );
+                units.add(item);
+                final dCode = item.districtCode ?? '';
+                if (dCode.isNotEmpty) {
+                  final targetMap = i == 0
+                      ? _subdistrictsByDistrictCode
+                      : _blocksByDistrictCode;
+                  targetMap.putIfAbsent(dCode, () => []);
+                  if (!targetMap[dCode]!.any((e) => e.code == item.code)) {
+                    targetMap[dCode]!.add(item);
+                  }
+                }
+              }
+            }
+          }
+        }
+      } catch (_) {}
+      if (units.isNotEmpty) {
+        _unitsByStateCode[stateCode] = units;
+      }
+      return units;
+    }
+
+    Future<LgdResolvedLocation?> buildResolved(LgdLocationItem item) async {
+      final stateName = await _resolveStateNameByCode(item.stateCode ?? '');
+      if (stateName == null) return null;
+      final distName = await _resolveDistrictNameByCode(
+        stateName,
+        item.stateCode ?? '',
+        item.districtCode ?? '',
+      );
+      if (distName == null) return null;
+      final villages = await fetchVillages(stateName, distName, item.name);
+      final matchedVillage = villages.firstWhere(
+        (v) => v.lgdCode == code,
+        orElse: () => villages.isNotEmpty
+            ? villages.first
+            : VillageRecord(
+                villageName: item.name,
+                lgdCode: code,
+                gramPanchayat: '',
+                policeStationPostOffice: '',
+              ),
+      );
+      return LgdResolvedLocation(
+        state: stateName,
+        district: distName,
+        cityOrBlock: item.name,
+        villageName: matchedVillage.villageName,
+        lgdCode: code,
+        villageRecord: matchedVillage,
+      );
+    }
+
+    Future<void> collectMatchesInList(
+      List<LgdLocationItem> list, {
+      String? preferredStateCode,
+    }) async {
+      for (final candidate in candidateCodes) {
+        for (final item in list) {
+          if (item.code == candidate) {
+            final resolved = await buildResolved(item);
+            if (resolved != null) addResult(resolved);
+          }
+        }
+      }
+    }
+
+    // 3. Ensure states are loaded, then scan all states in parallel batches.
+    if (_statesByName.isEmpty) {
+      await fetchStates();
+    }
+
+    final allStateCodes = _statesByName.values
+        .map((s) => s.code)
+        .where((c) => c.isNotEmpty)
+        .toList();
+
+    for (int i = 0; i < allStateCodes.length; i += 6) {
+      final batch = allStateCodes.sublist(
+        i,
+        (i + 6).clamp(0, allStateCodes.length),
+      );
+      await Future.wait(batch.map(fetchUnitsForState));
+    }
+
+    // Check subdistricts first across all states, then blocks, so primary
+    // subdistrict LGD codes (e.g. 5498 Hosapete, 1557 Lumla Adc) always win.
+    final allSubdistricts = _subdistrictsByDistrictCode.values
+        .expand((e) => e)
+        .toList();
+    final allBlocks = _blocksByDistrictCode.values.expand((e) => e).toList();
+    await collectMatchesInList(allSubdistricts);
+    await collectMatchesInList(allBlocks);
+
+    return results;
+  }
+
+  /// Resolves the first matching location for a given LGD code.
+  static Future<LgdResolvedLocation?> resolveByLgdCode(
+    String rawCode, {
+    String? hintState,
+  }) async {
+    final all = await resolveAllByLgdCode(rawCode, hintState: hintState);
+    return all.isNotEmpty ? all.first : null;
+  }
+
+  /// Searches villages, blocks, and subdistricts by name or LGD code and
+  /// automatically resolves their State, District, and City/Block.
+  static Future<List<LgdResolvedLocation>> searchLocationsByQuery(
+    String rawQuery, {
+    String? hintState,
+  }) async {
+    final query = rawQuery.trim();
+    if (query.isEmpty) return [];
+
+    // Numeric input -> treat as LGD code lookup across all matching states.
+    if (RegExp(r'^\d+$').hasMatch(query)) {
+      return resolveAllByLgdCode(query, hintState: hintState);
+    }
+
+    final results = <LgdResolvedLocation>[];
+    final seen = <String>{};
+    final lowerQ = query.toLowerCase();
+
+    void addResult(LgdResolvedLocation loc) {
+      final k = '${loc.state}::${loc.district}::${loc.cityOrBlock}::${loc.villageName}';
+      if (seen.add(k)) results.add(loc);
+    }
+
+    // 1. Search cached villages first.
+    for (final entry in _villagesByBlockKey.entries) {
+      final parts = entry.key.split('::');
+      if (parts.length != 3) continue;
+      for (final v in entry.value) {
+        if (v.villageName.toLowerCase().contains(lowerQ) ||
+            v.lgdCode.toLowerCase() == lowerQ) {
+          addResult(
+            LgdResolvedLocation(
+              state: parts[0],
+              district: parts[1],
+              cityOrBlock: parts[2],
+              villageName: v.villageName,
+              lgdCode: v.lgdCode,
+              villageRecord: v,
+            ),
+          );
+        }
+      }
+    }
+
+    // 2. Query India LGD Index API /v1/search (stripping synthetic suffixes if typed).
+    var apiQuery = query;
+    for (final suffix in const [' central', ' rural', ' north', ' south']) {
+      if (apiQuery.toLowerCase().endsWith(suffix) &&
+          apiQuery.length > suffix.length) {
+        apiQuery = apiQuery.substring(0, apiQuery.length - suffix.length).trim();
+        break;
+      }
+    }
+
+    try {
+      final res = await _dio.get('/v1/search', queryParameters: {'q': apiQuery});
+      if (res.statusCode == 200 && res.data is Map) {
+        final data = res.data['data'] as Map<String, dynamic>?;
+        final resMap = data?['results'] as Map<String, dynamic>?;
+        if (resMap != null) {
+          final candidates = <LgdLocationItem>[];
+          for (final levelKey in const ['blocks', 'subdistricts']) {
+            final arr = resMap[levelKey] as List<dynamic>? ?? [];
+            for (final raw in arr.take(8)) {
+              if (raw is Map) {
+                candidates.add(
+                  LgdLocationItem.fromJson(Map<String, dynamic>.from(raw)),
+                );
+              }
+            }
+          }
+
+          for (final item in candidates) {
+            final stateName = await _resolveStateNameByCode(
+              item.stateCode ?? '',
+            );
+            if (stateName == null) continue;
+            final distName = await _resolveDistrictNameByCode(
+              stateName,
+              item.stateCode ?? '',
+              item.districtCode ?? '',
+            );
+            if (distName == null) continue;
+
+            final villages = await fetchVillages(stateName, distName, item.name);
+            for (final v in villages) {
+              if (v.villageName.toLowerCase().contains(lowerQ) ||
+                  item.name.toLowerCase().contains(lowerQ)) {
+                addResult(
+                  LgdResolvedLocation(
+                    state: stateName,
+                    district: distName,
+                    cityOrBlock: item.name,
+                    villageName: v.villageName,
+                    lgdCode: v.lgdCode,
+                    villageRecord: v,
+                  ),
+                );
+              }
+            }
+            if (results.length >= 12) break;
+          }
+        }
+      }
+    } catch (_) {}
+
+    return results;
   }
 }

@@ -260,7 +260,7 @@ const List<String> _kN8BenefitTypes = [
   'Insurance',
   'Service / Infrastructure',
   'Seed/planting material',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kN9ReasonOptions = [
@@ -276,7 +276,7 @@ const List<String> _kN9ReasonOptions = [
   'No official support',
   'Rejected',
   'Not available locally',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kN11AgencyOptions = [
@@ -291,7 +291,7 @@ const List<String> _kN11AgencyOptions = [
   'Village leader / Community member',
   'Family / Friend',
   'No one',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kN12AssistanceOptions = [
@@ -397,6 +397,8 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
   final List<_SchemeItem> _n13Items = [];
   bool? _n13HasOtherSchemes;
   int? _expandedIndex; // null = all collapsed
+  dynamic _o01LocalAnswer;
+  dynamic _o02LocalAnswer;
 
   // Text controllers for free-text fields (keyed by scheme_code + field)
   final Map<String, TextEditingController> _controllers = {};
@@ -404,6 +406,8 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
   @override
   void initState() {
     super.initState();
+    _o01LocalAnswer = widget.o01Answer;
+    _o02LocalAnswer = widget.o02Answer;
     _items = _buildInitialItems();
     _initControllers();
   }
@@ -411,6 +415,12 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
   @override
   void didUpdateWidget(SchemeMatrixSectionWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.o01Answer != widget.o01Answer) {
+      _o01LocalAnswer = widget.o01Answer;
+    }
+    if (oldWidget.o02Answer != widget.o02Answer) {
+      _o02LocalAnswer = widget.o02Answer;
+    }
     if (oldWidget.answer != widget.answer) {
       // Re-parse if the answer was loaded from DB after widget was created
       final newItems = _buildInitialItems();
@@ -936,7 +946,7 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
     final options = widget.o01Options.isNotEmpty
         ? widget.o01Options
         : ['Fully aware', 'Partially aware', 'Not aware'];
-    final currentAnswer = widget.o01Answer?.toString() ?? '';
+    final currentAnswer = (_o01LocalAnswer ?? widget.o01Answer)?.toString() ?? '';
 
     return Container(
       decoration: BoxDecoration(
@@ -993,7 +1003,12 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                   currentAnswer.trim().toLowerCase() ==
                   opt.trim().toLowerCase();
               return GestureDetector(
-                onTap: widget.isReadOnly ? null : () => widget.onO01Answer(opt),
+                onTap: widget.isReadOnly
+                    ? null
+                    : () {
+                        setState(() => _o01LocalAnswer = opt);
+                        widget.onO01Answer(opt);
+                      },
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 150),
                   padding: const EdgeInsets.symmetric(
@@ -1041,7 +1056,9 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
         : 'Have you availed any scheme?';
     // Normalise: stored as option_value from DB (e.g. "yes"/"no") or
     // display text ("Yes"/"No"). Compare case-insensitively.
-    final rawAnswer = widget.o02Answer?.toString().trim().toLowerCase() ?? '';
+    final rawAnswer =
+        (_o02LocalAnswer ?? widget.o02Answer)?.toString().trim().toLowerCase() ??
+        '';
     final isYes = rawAnswer == 'yes';
     final isNo = rawAnswer == 'no';
 
@@ -1100,7 +1117,10 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                   label: 'Yes',
                   isSelected: isYes,
                   selectedColor: AppTheme.success,
-                  onTap: () => widget.onO02Answer('yes'),
+                  onTap: () {
+                    setState(() => _o02LocalAnswer = 'yes');
+                    widget.onO02Answer('yes');
+                  },
                 ),
               ),
               const SizedBox(width: 10),
@@ -1110,7 +1130,10 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                   label: 'No',
                   isSelected: isNo,
                   selectedColor: AppTheme.error,
-                  onTap: () => widget.onO02Answer('no'),
+                  onTap: () {
+                    setState(() => _o02LocalAnswer = 'no');
+                    widget.onO02Answer('no');
+                  },
                 ),
               ),
             ],
@@ -1635,7 +1658,7 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                                       }
                                     } else {
                                       item.benefitTypes.remove(opt);
-                                      if (opt == 'Other') {
+                                      if (opt == 'Others (Specify)') {
                                         item.benefitOtherText = '';
                                         _controllers['${item.id}_benefit_other']
                                             ?.clear();
@@ -1647,7 +1670,7 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                         );
                       }).toList(),
                     ),
-                    if (item.benefitTypes.contains('Other')) ...[
+                    if (item.benefitTypes.contains('Others (Specify)')) ...[
                       const SizedBox(height: 8),
                       _buildTextField(
                         controller: _ctrl(
@@ -1840,7 +1863,7 @@ class _SchemeMatrixSectionWidgetState extends State<SchemeMatrixSectionWidget> {
                         );
                       }).toList(),
                     ),
-                    if (item.assistingAgencies.contains('Other')) ...[
+                    if (item.assistingAgencies.contains('Others (Specify)')) ...[
                       const SizedBox(height: 8),
                       _buildTextField(
                         controller: _ctrl(

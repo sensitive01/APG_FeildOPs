@@ -66,7 +66,7 @@ const List<String> _kKitchenGardenCrops = [
   'Vegetables',
   'Fruits',
   'Spices / Herbs',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kKitchenGardenConstraints = [
@@ -75,7 +75,7 @@ const List<String> _kKitchenGardenConstraints = [
   'Lack of knowledge',
   'Time constraints',
   'Lack of inputs',
-  'Other',
+  'Others (Specify)',
 ];
 
 class FoodSecuritySectionWidget extends StatefulWidget {
@@ -99,7 +99,7 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
   bool? _yearRoundFoodSufficiency;
   String _insufficiencySeason = '';
   String? _mealsPerDay;
-  final Map<String, String> _acquisitionMatrix = {};
+  final Map<String, List<String>> _acquisitionMatrix = {};
   String? _vegetableFrequency;
   String? _fruitFrequency;
   bool? _hasKitchenGarden;
@@ -156,17 +156,29 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
     }
     _mealsPerDay = raw['meals_per_day'] as String?;
 
-    _acquisitionMatrix.clear();
+    final parsedMatrix = <String, List<String>>{};
     final matrixRaw = raw['acquisition_matrix'];
     if (matrixRaw is Map) {
       matrixRaw.forEach((k, v) {
-        if (v != null) {
-          _acquisitionMatrix[k.toString()] = _normalizeAcquisitionSource(
-            v.toString(),
-          );
+        if (v is List) {
+          final items = v
+              .map((e) => _normalizeAcquisitionSource(e.toString()))
+              .where((s) => s.isNotEmpty)
+              .toSet()
+              .toList();
+          if (items.isNotEmpty) {
+            parsedMatrix[k.toString()] = items;
+          }
+        } else if (v != null && v.toString().trim().isNotEmpty) {
+          parsedMatrix[k.toString()] = [
+            _normalizeAcquisitionSource(v.toString()),
+          ];
         }
       });
     }
+    _acquisitionMatrix
+      ..clear()
+      ..addAll(parsedMatrix);
 
     _vegetableFrequency = raw['vegetable_frequency'] as String?;
     _fruitFrequency = raw['fruit_frequency'] as String?;
@@ -178,6 +190,8 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
         final s = item.toString();
         if (s == 'Both vegetables & fruits') {
           _kitchenGardenCrops.addAll(const ['Vegetables', 'Fruits']);
+        } else if (s.toLowerCase().startsWith('other')) {
+          _kitchenGardenCrops.add('Others (Specify)');
         } else {
           _kitchenGardenCrops.add(s);
         }
@@ -198,7 +212,11 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
     _gardenConstraints.clear();
     if (raw['garden_constraints'] is List) {
       _gardenConstraints.addAll(
-          (raw['garden_constraints'] as List).map((e) => e.toString()));
+        (raw['garden_constraints'] as List).map((e) {
+          final s = e.toString();
+          return s.toLowerCase().startsWith('other') ? 'Others (Specify)' : s;
+        }),
+      );
     }
     _gardenConstraintOther =
         (raw['garden_constraint_other'] as String?) ?? '';
@@ -214,19 +232,25 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
       'insufficiency_season':
           _yearRoundFoodSufficiency == false ? _insufficiencySeason : '',
       'meals_per_day': _mealsPerDay,
-      'acquisition_matrix': _acquisitionMatrix,
+      'acquisition_matrix': _acquisitionMatrix.map(
+        (k, v) => MapEntry(k, List<String>.from(v)),
+      ),
       'vegetable_frequency': _vegetableFrequency,
       'fruit_frequency': _fruitFrequency,
       'has_kitchen_garden': _hasKitchenGarden,
       'kitchen_garden_crops': _kitchenGardenCrops.toList(),
       'kitchen_garden_crop_other':
-          _kitchenGardenCrops.contains('Other') ? _kitchenGardenCropOther : '',
+          _kitchenGardenCrops.contains('Others (Specify)')
+              ? _kitchenGardenCropOther
+              : '',
       'uses_organic_itk': _usesOrganicItkInGarden,
       'organic_itk_practice':
           _usesOrganicItkInGarden == true ? _organicItkPractice : '',
       'garden_constraints': _gardenConstraints.toList(),
       'garden_constraint_other':
-          _gardenConstraints.contains('Other') ? _gardenConstraintOther : '',
+          _gardenConstraints.contains('Others (Specify)')
+              ? _gardenConstraintOther
+              : '',
     };
     widget.onAnswer(payload);
   }
@@ -588,7 +612,7 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
                                     _kitchenGardenCrops.add(c);
                                   } else {
                                     _kitchenGardenCrops.remove(c);
-                                    if (c == 'Other') {
+                                    if (c == 'Others (Specify)') {
                                       _kitchenGardenCropOther = '';
                                       _kitchenGardenCropOtherCtrl.clear();
                                     }
@@ -599,7 +623,7 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
                       );
                     }).toList(),
                   ),
-                  if (_kitchenGardenCrops.contains('Other')) ...[
+                  if (_kitchenGardenCrops.contains('Others (Specify)')) ...[
                     const SizedBox(height: 8),
                     TextField(
                       controller: _kitchenGardenCropOtherCtrl,
@@ -695,7 +719,7 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
                                     _gardenConstraints.add(con);
                                   } else {
                                     _gardenConstraints.remove(con);
-                                    if (con == 'Other') {
+                                    if (con == 'Others (Specify)') {
                                       _gardenConstraintOther = '';
                                       _gardenConstraintOtherCtrl.clear();
                                     }
@@ -706,7 +730,7 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
                       );
                     }).toList(),
                   ),
-                  if (_gardenConstraints.contains('Other')) ...[
+                  if (_gardenConstraints.contains('Others (Specify)')) ...[
                     const SizedBox(height: 8),
                     TextField(
                       controller: _gardenConstraintOtherCtrl,
@@ -786,7 +810,7 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
                   ),
                   ...List.generate(_kFoodCategories.length, (idx) {
                     final cat = _kFoodCategories[idx];
-                    final selected = _acquisitionMatrix[cat.key];
+                    final selectedList = _acquisitionMatrix[cat.key] ?? const [];
                     final isEven = idx.isEven;
                     return TableRow(
                       decoration: BoxDecoration(
@@ -826,16 +850,36 @@ class _FoodSecuritySectionWidgetState extends State<FoodSecuritySectionWidget> {
                           ),
                         ),
                         ..._kAcquisitionSources.map((source) {
-                          final isSelected = selected == source;
+                          final isSelected = selectedList.contains(source);
                           return InkWell(
                             onTap: widget.isReadOnly
                                 ? null
                                 : () {
                                     setState(() {
+                                      final updated = List<String>.from(
+                                        selectedList,
+                                      );
                                       if (isSelected) {
+                                        updated.remove(source);
+                                      } else {
+                                        if (source ==
+                                            'Not applicable / Not consumed') {
+                                          updated
+                                            ..clear()
+                                            ..add(source);
+                                        } else {
+                                          updated.remove(
+                                            'Not applicable / Not consumed',
+                                          );
+                                          if (!updated.contains(source)) {
+                                            updated.add(source);
+                                          }
+                                        }
+                                      }
+                                      if (updated.isEmpty) {
                                         _acquisitionMatrix.remove(cat.key);
                                       } else {
-                                        _acquisitionMatrix[cat.key] = source;
+                                        _acquisitionMatrix[cat.key] = updated;
                                       }
                                       _notifyChange();
                                     });

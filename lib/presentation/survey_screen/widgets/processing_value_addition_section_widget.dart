@@ -17,7 +17,7 @@ const List<String> _kI2ProductOptions = [
   'Spices',
   'Honey products',
   'Mushroom products',
-  'Other(Specify)',
+  'Others (Specify)',
 ];
 
 const List<String> _kI3FacilityOptions = [
@@ -37,7 +37,7 @@ const List<String> _kI4SupportOptions = [
   'Certification',
   'Market linkage',
   'Working capital',
-  'Other(Specify)',
+  'Others (Specify)',
 ];
 
 class ProcessingValueAdditionSectionWidget extends StatefulWidget {
@@ -75,7 +75,7 @@ class ProcessingValueAdditionSectionWidgetState
   void _normalizeOtherSet(Set<String> target) {
     if (_hasOther(target)) {
       target.removeWhere(_isOtherOption);
-      target.add('Other(Specify)');
+      target.add('Others (Specify)');
     }
   }
 

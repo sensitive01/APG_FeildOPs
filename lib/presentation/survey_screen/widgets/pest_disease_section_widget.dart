@@ -193,7 +193,7 @@ class _PestDiseaseSectionWidgetState extends State<PestDiseaseSectionWidget> {
     'Fellow farmer',
     'Traditional knowledge holder',
     'Self',
-    'Other',
+    'Others (Specify)',
   ];
 
   static const List<String> _kD35ConstraintOptions = [
@@ -204,7 +204,7 @@ class _PestDiseaseSectionWidgetState extends State<PestDiseaseSectionWidget> {
     'Lack of equipment',
     'Labour shortage',
     'Poor control/effectiveness',
-    'Other',
+    'Others (Specify)',
   ];
 
   @override
@@ -703,7 +703,7 @@ class _PestDiseaseSectionWidgetState extends State<PestDiseaseSectionWidget> {
               );
             }).toList(),
           ),
-          if (_d34Advisors.contains('Other')) ...[
+          if (_d34Advisors.contains('Others (Specify)')) ...[
             const SizedBox(height: 10),
             TextField(
               controller: _d34OtherCtrl,
@@ -762,7 +762,7 @@ class _PestDiseaseSectionWidgetState extends State<PestDiseaseSectionWidget> {
               );
             }).toList(),
           ),
-          if (_d35Constraints.contains('Other')) ...[
+          if (_d35Constraints.contains('Others (Specify)')) ...[
             const SizedBox(height: 10),
             TextField(
               controller: _d35OtherCtrl,
@@ -1087,7 +1087,7 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
   late final TextEditingController _insectTypeOtherCtrl;
 
   String? _selectedCropOption;
-  static const String _kOtherCropOption = 'Other (specify)';
+  static const String _kOtherCropOption = 'Others (Specify)';
 
   final Set<String> _selectedCropStages = {};
   final Set<String> _selectedInsectTypes = {};
@@ -1105,7 +1105,7 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
     'Flowering',
     'Fruiting',
   ];
-  static const _insectTypes = ['Larvae', 'Adult', 'Not Known', 'Other'];
+  static const _insectTypes = ['Larvae', 'Adult', 'Not Known', 'Others (Specify)'];
   static const _infestationLevels = ['Low', 'Medium', 'High'];
   static const _attackFrequencies = ['Rare', 'Seasonal', 'Frequent'];
   static const _severities = ['Mild', 'Moderate', 'Severe'];
@@ -1123,7 +1123,7 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
     'Chemical',
     'Integrated',
     'No control',
-    'Other',
+    'Others (Specify)',
   ];
   static const _effectivenessLevels = [
     'Very effective',
@@ -1157,7 +1157,7 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
     String insectOtherInit = '';
     for (final t in (e?.insectTypes ?? const <String>[])) {
       if (t.startsWith('Other:')) {
-        _selectedInsectTypes.add('Other');
+        _selectedInsectTypes.add('Others (Specify)');
         insectOtherInit = t.substring('Other:'.length).trim();
       } else {
         _selectedInsectTypes.add(t);
@@ -1173,12 +1173,12 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
     String controlOtherInit = '';
     if (rawCtrl.isNotEmpty) {
       if (rawCtrl.startsWith('Other:')) {
-        _selectedControlMethod = 'Other';
+        _selectedControlMethod = 'Others (Specify)';
         controlOtherInit = rawCtrl.substring('Other:'.length).trim();
       } else if (_controlMethods.contains(rawCtrl)) {
         _selectedControlMethod = rawCtrl;
       } else {
-        _selectedControlMethod = 'Other';
+        _selectedControlMethod = 'Others (Specify)';
         controlOtherInit = rawCtrl;
       }
     }
@@ -1205,13 +1205,13 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
     if (!_formKey.currentState!.validate()) return;
     final isPest = widget.incidentType == 'pest';
     final insectList = _selectedInsectTypes.map((t) {
-      if (t == 'Other' && _insectTypeOtherCtrl.text.trim().isNotEmpty) {
+      if (t == 'Others (Specify)' && _insectTypeOtherCtrl.text.trim().isNotEmpty) {
         return 'Other: ${_insectTypeOtherCtrl.text.trim()}';
       }
       return t;
     }).toList();
     String? finalControl = _selectedControlMethod;
-    if (finalControl == 'Other' &&
+    if (finalControl == 'Others (Specify)' &&
         _controlMethodOtherCtrl.text.trim().isNotEmpty) {
       finalControl = 'Other: ${_controlMethodOtherCtrl.text.trim()}';
     }
@@ -1400,7 +1400,7 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
                             );
                           }).toList(),
                         ),
-                        if (_selectedInsectTypes.contains('Other')) ...[
+                        if (_selectedInsectTypes.contains('Others (Specify)')) ...[
                           const SizedBox(height: 8),
                           _buildTextField(
                             controller: _insectTypeOtherCtrl,
@@ -1503,7 +1503,7 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
                         onChanged: (v) =>
                             setState(() => _selectedControlMethod = v),
                       ),
-                      if (_selectedControlMethod == 'Other') ...[
+                      if (_selectedControlMethod == 'Others (Specify)') ...[
                         const SizedBox(height: 8),
                         _buildTextField(
                           controller: _controlMethodOtherCtrl,
@@ -1909,7 +1909,7 @@ class _LivestockPestDiseaseSectionWidgetState
     'Veterinary medicines',
     'Traditional/ITK',
     'Shed sanitation',
-    'Other',
+    'Others (Specify)',
     'Not controlled',
   ];
   static const List<String> _kE6Options = [
@@ -1919,7 +1919,7 @@ class _LivestockPestDiseaseSectionWidgetState
     'Local healer/ITK',
     'Input/medicine seller',
     'Self',
-    'Other',
+    'Others (Specify)',
     'No advice received',
   ];
   static const List<String> _kE7Options = [
@@ -1937,7 +1937,7 @@ class _LivestockPestDiseaseSectionWidgetState
     'Purchased feed',
     'Tree leaves and forest fodder',
     'Combination',
-    'Other',
+    'Others (Specify)',
   ];
   static const List<String> _kE11Options = [
     'Shortage of green fodder',
@@ -1951,7 +1951,7 @@ class _LivestockPestDiseaseSectionWidgetState
     'Lack of improved breeds',
     'Marketing difficulties',
     'Lack of awareness',
-    'Other',
+    'Others (Specify)',
   ];
   static const List<String> _kE12Options = [
     'Natural mating',
@@ -1960,7 +1960,7 @@ class _LivestockPestDiseaseSectionWidgetState
     'Purchase of breeding animals',
     'Own-reared replacement',
     'Not followed',
-    'Other',
+    'Others (Specify)',
   ];
   static const List<String> _kE13Options = [
     'Improved breeds',
@@ -1974,7 +1974,7 @@ class _LivestockPestDiseaseSectionWidgetState
     'Processing and value addition',
     'Marketing and market linkages',
     'Credit or financial assistance',
-    'Other',
+    'Others (Specify)',
   ];
 
   @override
@@ -1983,7 +1983,12 @@ class _LivestockPestDiseaseSectionWidgetState
     final ans = widget.initialAnswers ?? const {};
     void loadSet(String k, Set<String> target) {
       if (ans[k] is List) {
-        target.addAll((ans[k] as List).map((e) => e.toString()));
+        target.addAll(
+          (ans[k] as List).map((e) {
+            final s = e.toString();
+            return s.toLowerCase().startsWith('other') ? 'Others (Specify)' : s;
+          }),
+        );
       }
     }
 
@@ -2549,7 +2554,7 @@ class _LivestockPestDiseaseSectionWidgetState
               );
             }).toList(),
           ),
-          if (otherCtrl != null && target.contains('Other')) ...[
+          if (otherCtrl != null && target.contains('Others (Specify)')) ...[
             const SizedBox(height: 8),
             TextFormField(
               controller: otherCtrl,
@@ -2614,7 +2619,7 @@ class _LivestockPestDiseaseSectionWidgetState
               );
             }).toList(),
           ),
-          if (otherCtrl != null && current == 'Other') ...[
+          if (otherCtrl != null && current == 'Others (Specify)') ...[
             const SizedBox(height: 8),
             TextFormField(
               controller: otherCtrl,
@@ -3017,7 +3022,7 @@ class _LivestockFormDialogState extends State<_LivestockFormDialog> {
   late final TextEditingController _controlMethodCtrl;
 
   String? _selectedLivestockOption;
-  static const String _kOtherLivestockOption = 'Other (specify)';
+  static const String _kOtherLivestockOption = 'Others (Specify)';
 
   final Set<String> _selectedAnimalStages = {};
   final Set<String> _selectedControlMethods = {};
@@ -3041,7 +3046,7 @@ class _LivestockFormDialogState extends State<_LivestockFormDialog> {
     'Fungal',
     'Bacterial',
     'Viral',
-    'Other',
+    'Others (Specify)',
     'Not known',
   ];
   static const _diseaseControlOptions = [
@@ -3050,7 +3055,7 @@ class _LivestockFormDialogState extends State<_LivestockFormDialog> {
     'Traditional/ITK',
     'Isolation',
     'Biosecurity',
-    'Other',
+    'Others (Specify)',
   ];
 
   @override

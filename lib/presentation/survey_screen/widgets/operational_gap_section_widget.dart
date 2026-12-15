@@ -80,7 +80,12 @@ class _OperationalGapSectionWidgetState
     _s2SeasonCtrl.text = _s2Season;
     _s3Constraints
       ..clear()
-      ..addAll((m['s3_constraints'] as List? ?? []).map((e) => e.toString()));
+      ..addAll(
+        (m['s3_constraints'] as List? ?? []).map((e) {
+          final s = e.toString();
+          return s.toLowerCase().startsWith('other') ? 'Others (Specify)' : s;
+        }),
+      );
     _s3Other = m['s3_other']?.toString() ?? '';
     _s3OtherCtrl.text = _s3Other;
     _s3LinkedEnterprises
@@ -90,12 +95,22 @@ class _OperationalGapSectionWidgetState
     _s5Weather = m['s5_weather']?.toString() ?? '';
     _s6AffectedOps
       ..clear()
-      ..addAll((m['s6_affected_operations'] as List? ?? []).map((e) => e.toString()));
+      ..addAll(
+        (m['s6_affected_operations'] as List? ?? []).map((e) {
+          final s = e.toString();
+          return s.toLowerCase().startsWith('other') ? 'Others (Specify)' : s;
+        }),
+      );
     _s6Other = m['s6_other']?.toString() ?? '';
     _s6OtherCtrl.text = _s6Other;
     _s7Impacts
       ..clear()
-      ..addAll((m['s7_impacts'] as List? ?? []).map((e) => e.toString()));
+      ..addAll(
+        (m['s7_impacts'] as List? ?? []).map((e) {
+          final s = e.toString();
+          return s.toLowerCase().startsWith('other') ? 'Others (Specify)' : s;
+        }),
+      );
     _s7Other = m['s7_other']?.toString() ?? '';
     _s7OtherCtrl.text = _s7Other;
   }
@@ -106,15 +121,15 @@ class _OperationalGapSectionWidgetState
       's2_labour_shortage': _s2LabourShortage,
       if (_s2LabourShortage == 'Yes') 's2_season_operation': _s2Season,
       's3_constraints': List<String>.from(_s3Constraints),
-      if (_s3Constraints.contains('Other')) 's3_other': _s3Other,
+      if (_s3Constraints.contains('Others (Specify)')) 's3_other': _s3Other,
       if (_s3LinkedEnterprises.isNotEmpty)
         's3_linked_enterprises': List<String>.from(_s3LinkedEnterprises),
       's4_electricity': _s4Electricity,
       's5_weather': _s5Weather,
       's6_affected_operations': List<String>.from(_s6AffectedOps),
-      if (_s6AffectedOps.contains('Other')) 's6_other': _s6Other,
+      if (_s6AffectedOps.contains('Others (Specify)')) 's6_other': _s6Other,
       's7_impacts': List<String>.from(_s7Impacts),
-      if (_s7Impacts.contains('Other')) 's7_other': _s7Other,
+      if (_s7Impacts.contains('Others (Specify)')) 's7_other': _s7Other,
     });
   }
 
@@ -319,9 +334,9 @@ class _OperationalGapSectionWidgetState
                 'Technical knowledge',
                 'Irrigation/water',
                 'Processing facilities',
-                'Other',
+                'Others (Specify)',
               ], _s3Constraints),
-              if (_s3Constraints.contains('Other')) ...[
+              if (_s3Constraints.contains('Others (Specify)')) ...[
                 const SizedBox(height: 8),
                 TextField(
                   controller: _s3OtherCtrl,
@@ -389,9 +404,9 @@ class _OperationalGapSectionWidgetState
                 'Storage',
                 'Marketing',
                 'Livestock management',
-                'Other',
+                'Others (Specify)',
               ], _s6AffectedOps),
-              if (_s6AffectedOps.contains('Other')) ...[
+              if (_s6AffectedOps.contains('Others (Specify)')) ...[
                 const SizedBox(height: 8),
                 TextField(
                   controller: _s6OtherCtrl,
@@ -423,9 +438,9 @@ class _OperationalGapSectionWidgetState
                 'Post-harvest loss',
                 'Reduced income',
                 'Temporary discontinuation',
-                'Other',
+                'Others (Specify)',
               ], _s7Impacts),
-              if (_s7Impacts.contains('Other')) ...[
+              if (_s7Impacts.contains('Others (Specify)')) ...[
                 const SizedBox(height: 8),
                 TextField(
                   controller: _s7OtherCtrl,

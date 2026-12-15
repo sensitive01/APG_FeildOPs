@@ -154,7 +154,7 @@ const List<Map<String, dynamic>> _kAssetDefinitions = [
   {'type': 'Bike', 'label': 'Bike', 'isOther': false},
   {'type': 'Smartphone', 'label': 'Smartphone', 'isOther': false},
   {'type': 'Pickup truck', 'label': 'Pickup truck', 'isOther': false},
-  {'type': 'Other', 'label': 'Other if any', 'isOther': true},
+  {'type': 'Other', 'label': 'Others (Specify)', 'isOther': true},
 ];
 
 const List<String> _kHireCostUnitOptions = ['Per Hour', 'Per Day'];

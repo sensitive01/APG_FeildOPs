@@ -111,9 +111,9 @@ class _LivestockRow {
   /// Encode feed sources list + other text to storable string.
   static String _encodeFeedSources(List<String> sources, String otherText) {
     final list = List<String>.from(sources);
-    if (list.contains('Other') && otherText.trim().isNotEmpty) {
-      // Replace "Other" with "Other:<text>"
-      list.remove('Other');
+    if (list.contains('Others (Specify)') && otherText.trim().isNotEmpty) {
+      // Replace "Others (Specify)" with "Other:<text>"
+      list.remove('Others (Specify)');
       list.add('Other:${otherText.trim()}');
     }
     return list.join(',');
@@ -135,8 +135,10 @@ class _LivestockRow {
     String otherText = '';
     for (final p in parts) {
       if (p.startsWith('Other:')) {
-        sources.add('Other');
+        sources.add('Others (Specify)');
         otherText = p.substring(6);
+      } else if (p.toLowerCase().startsWith('other')) {
+        sources.add('Others (Specify)');
       } else {
         sources.add(p);
       }
@@ -275,7 +277,7 @@ const List<String> _kStandardFeed = [
   'Farm-produced',
   'Purchased',
   'Community grazing land',
-  'Other',
+  'Others (Specify)',
 ];
 const List<String> _kFisheryFeed = ['Farm-produced', 'Purchased'];
 
@@ -375,7 +377,7 @@ const List<_LivestockDef> _kLivestockDefs = [
   ),
   _LivestockDef(
     type: 'Other',
-    label: 'Other (specify)',
+    label: 'Others (Specify)',
     isOther: true,
     purposes: [],
     marketValueKeys: [],
@@ -1386,15 +1388,24 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                   Expanded(
                     child: _labeledField(
                       'System',
-                      DropdownButtonFormField<String>(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          DropdownButtonFormField<String>(
                         isExpanded: true,
                         initialValue:
                             const [
                               'Pond',
                               'Tank',
-                              'Other',
-                            ].contains(row.marketValues['fish_system'])
-                            ? row.marketValues['fish_system']
+                              'Others (Specify)',
+                            ].contains(
+                              (row.marketValues['fish_system'] == 'Other')
+                                  ? 'Others (Specify)'
+                                  : row.marketValues['fish_system'],
+                            )
+                            ? ((row.marketValues['fish_system'] == 'Other')
+                                ? 'Others (Specify)'
+                                : row.marketValues['fish_system'])
                             : null,
                         hint: const Text(
                           'Select',
@@ -1414,8 +1425,8 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                           DropdownMenuItem(value: 'Pond', child: Text('Pond')),
                           DropdownMenuItem(value: 'Tank', child: Text('Tank')),
                           DropdownMenuItem(
-                            value: 'Other',
-                            child: Text('Other'),
+                            value: 'Others (Specify)',
+                            child: Text('Others (Specify)'),
                           ),
                         ],
                         onChanged: isReadOnly
@@ -1423,9 +1434,28 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                             : (v) => setState(
                                 () =>
                                     _rows[rowIndex]
-                                            .marketValues['fish_system'] =
-                                        v ?? '',
+                                        .marketValues['fish_system'] =
+                                    v ?? '',
                               ),
+                      ),
+                      if (row.marketValues['fish_system'] == 'Others (Specify)' ||
+                          row.marketValues['fish_system'] == 'Other') ...[
+                        const SizedBox(height: 8),
+                        _buildTextField(
+                          theme: theme,
+                          label: 'Specify other fish system',
+                          value: row.marketValues['fish_system_other'] ?? '',
+                          isReadOnly: isReadOnly,
+                          hint: 'Enter fish system',
+                          onChanged: (v) => setState(
+                            () =>
+                                _rows[rowIndex]
+                                    .marketValues['fish_system_other'] =
+                                v,
+                          ),
+                        ),
+                      ],
+                        ],
                       ),
                     ),
                   ),
@@ -1687,7 +1717,7 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                     onTap: () => setState(() {
                       if (selected) {
                         _rows[rowIndex].selectedFeedSources.remove(source);
-                        if (source == 'Other') {
+                        if (source == 'Others (Specify)') {
                           _rows[rowIndex].otherFeedSource = '';
                         }
                       } else {
@@ -1697,7 +1727,7 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                   );
                 }).toList(),
               ),
-              if (row.selectedFeedSources.contains('Other')) ...[
+              if (row.selectedFeedSources.contains('Others (Specify)')) ...[
                 const SizedBox(height: 8),
                 _buildTextField(
                   theme: theme,
@@ -2485,10 +2515,16 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                                     'Fungal',
                                     'Bacterial',
                                     'Viral',
-                                    'Other',
+                                    'Others (Specify)',
                                     'Not known',
-                                  ].contains(rec['disease_type']?.toString())
-                                  ? rec['disease_type']?.toString()
+                                  ].contains(
+                                    rec['disease_type']?.toString() == 'Other'
+                                        ? 'Others (Specify)'
+                                        : rec['disease_type']?.toString(),
+                                  )
+                                  ? (rec['disease_type']?.toString() == 'Other'
+                                      ? 'Others (Specify)'
+                                      : rec['disease_type']?.toString())
                                   : 'Fungal',
                               decoration: const InputDecoration(
                                 isDense: true,
@@ -2517,9 +2553,9 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                                   ),
                                 ),
                                 DropdownMenuItem(
-                                  value: 'Other',
+                                  value: 'Others (Specify)',
                                   child: Text(
-                                    'Other',
+                                    'Others (Specify)',
                                     style: TextStyle(fontSize: 12),
                                   ),
                                 ),
@@ -2689,7 +2725,7 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                             'Traditional/ITK',
                             'Isolation',
                             'Biosecurity',
-                            'Other',
+                            'Others (Specify)',
                           ].map((m) {
                             final sel = controlMethods.contains(m);
                             return FilterChip(
@@ -2795,12 +2831,12 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                   'Traditional/ITK',
                   'Shed sanitation',
                   'Not controlled',
-                  'Other(Specify)',
+                  'Others (Specify)',
                 ],
                 _parasiteControlMethods,
                 exclusiveOption: 'Not controlled',
               ),
-              if (_parasiteControlMethods.contains('Other')) ...[
+              if (_parasiteControlMethods.contains('Others (Specify)')) ...[
                 const SizedBox(height: 6),
                 TextFormField(
                   initialValue: _e5Other,
@@ -2855,12 +2891,12 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                   'Input/medicine seller',
                   'Self',
                   'No advice received',
-                  'other(Specify)',
+                  'Others (Specify)',
                 ],
                 _vetServiceProviders,
                 exclusiveOption: 'No advice received',
               ),
-              if (_vetServiceProviders.contains('Other')) ...[
+              if (_vetServiceProviders.contains('Others (Specify)')) ...[
                 const SizedBox(height: 6),
                 TextFormField(
                   initialValue: _e6Other,
@@ -3253,11 +3289,11 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                   'Purchased feed',
                   'Tree leaves and forest fodder',
                   'Combination',
-                  'Other',
+                  'Others (Specify)',
                 ],
                 _feedingPractices,
               ),
-              if (_feedingPractices.contains('Other')) ...[
+              if (_feedingPractices.contains('Others (Specify)')) ...[
                 const SizedBox(height: 6),
                 TextFormField(
                   initialValue: _e10Other,
@@ -3288,11 +3324,11 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                   'Lack of improved breeds',
                   'Marketing difficulties',
                   'Lack of awareness',
-                  'Other',
+                  'Others (Specify)',
                 ],
                 _rearingDifficulties,
               ),
-              if (_rearingDifficulties.contains('Other')) ...[
+              if (_rearingDifficulties.contains('Others (Specify)')) ...[
                 const SizedBox(height: 6),
                 TextFormField(
                   initialValue: _e11Other,
@@ -3318,12 +3354,12 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                   'Purchase of breeding animals',
                   'Own-reared replacement',
                   'Not followed',
-                  'Other',
+                  'Others (Specify)',
                 ],
                 _breedingMethods,
                 exclusiveOption: 'Not followed',
               ),
-              if (_breedingMethods.contains('Other')) ...[
+              if (_breedingMethods.contains('Others (Specify)')) ...[
                 const SizedBox(height: 6),
                 TextFormField(
                   initialValue: _e12Other,
@@ -3354,12 +3390,12 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                   'Processing and value addition',
                   'Marketing and market linkages',
                   'Credit or financial assistance',
-                  'Other',
+                  'Others (Specify)',
                 ],
                 _primarySupportChoice,
                 (v) => _primarySupportChoice = v,
               ),
-              if (_primarySupportChoice == 'Other') ...[
+              if (_primarySupportChoice == 'Others (Specify)') ...[
                 const SizedBox(height: 6),
                 TextFormField(
                   initialValue: _e13Other,

@@ -31,7 +31,9 @@ class SurveyNavBarWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isLastQuestion = currentIndex == totalQuestions - 1;
+    final safeTotal = totalQuestions > 0 ? totalQuestions : 1;
+    final safePage = (currentIndex + 1).clamp(1, safeTotal);
+    final isLastQuestion = safePage == safeTotal;
 
     return Container(
       decoration: BoxDecoration(
@@ -80,7 +82,7 @@ class SurveyNavBarWidget extends StatelessWidget {
           const Spacer(),
           if (!isReviewMode)
             Text(
-              '${currentIndex + 1} / $totalQuestions',
+              'Page $safePage / $safeTotal',
               style: GoogleFonts.manrope(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,

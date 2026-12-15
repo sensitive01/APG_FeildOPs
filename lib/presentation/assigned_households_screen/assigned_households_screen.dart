@@ -64,7 +64,31 @@ class _AssignedHouseholdsScreenState extends State<AssignedHouseholdsScreen> {
     context.read<HouseholdsBloc>().add(const HouseholdsFetchRequested());
   }
 
-  void _handleLogout() {
+  Future<void> _handleLogout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Confirm Logout'),
+        content: const Text(
+          'On logging out, you will lose all unsaved local data. Are you sure you want to log out?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTheme.error,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Logout'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     context.read<AuthBloc>().add(const AuthLogoutRequested());
     context.go(AppRoutes.signUpLoginScreen);
   }
@@ -124,6 +148,11 @@ class _AssignedHouseholdsScreenState extends State<AssignedHouseholdsScreen> {
                   SliverToBoxAdapter(
                     child: GreetingAppBarWidget(
                       agentName: agentName,
+                      clusterName: allHouseholds
+                          .map((h) => h.cluster.trim())
+                          .where((c) => c.isNotEmpty)
+                          .toSet()
+                          .join(', '),
                       avatarUrl: agentAvatarUrl.isNotEmpty
                           ? agentAvatarUrl
                           : 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?w=80',

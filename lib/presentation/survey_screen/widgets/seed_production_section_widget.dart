@@ -12,7 +12,7 @@ const List<String> _kSeedCategories = [
   'Millets',
   'Vegetables',
   'Spices',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kSeedSellingChannels = [
@@ -21,7 +21,7 @@ const List<String> _kSeedSellingChannels = [
   'Seed agencies',
   'FPO / cooperative',
   'Local market',
-  'Other',
+  'Others (Specify)',
 ];
 
 class SeedRecordItem {
@@ -125,7 +125,10 @@ class SeedProductionSectionWidgetState
     _m2Categories.clear();
     if (map['M2_categories'] is List) {
       _m2Categories.addAll(
-        (map['M2_categories'] as List).map((e) => e.toString()),
+        (map['M2_categories'] as List).map((e) {
+          final s = e.toString();
+          return s.toLowerCase().startsWith('other') ? 'Others (Specify)' : s;
+        }),
       );
     }
     _m2CategoryOtherCtrl.text = map['M2_category_other']?.toString() ?? '';
@@ -332,7 +335,7 @@ class SeedProductionSectionWidgetState
                       );
                     }).toList(),
                   ),
-                  if (_m2Categories.contains('Other'))
+                  if (_m2Categories.contains('Others (Specify)'))
                     _buildOtherField(
                       _m2CategoryOtherCtrl,
                       'Specify other seed category',
@@ -436,7 +439,7 @@ class SeedProductionSectionWidgetState
                       );
                     }).toList(),
                   ),
-                  if (_m2bChannels.contains('Other'))
+                  if (_m2bChannels.contains('Others (Specify)'))
                     _buildOtherField(
                       _m2bOtherCtrl,
                       'Specify other selling channel',

@@ -56,7 +56,7 @@ class RespondentDetailsSectionWidgetState
     'In laws',
     'Blood Relatives',
     'Guardian',
-    'Others',
+    'Others (Specify)',
   ];
   late TextEditingController _otherRelationshipController;
   late TextEditingController _headNameController;
@@ -86,6 +86,9 @@ class RespondentDetailsSectionWidgetState
   bool _isLoadingDistricts = false;
   bool _isLoadingBlocks = false;
   bool _isLoadingVillages = false;
+  final TextEditingController _quickLookupController = TextEditingController();
+  bool _isSearchingLocation = false;
+  String? _lookupMessage;
 
   // A6: Mobile Number
   late TextEditingController _mobileController;
@@ -124,7 +127,10 @@ class RespondentDetailsSectionWidgetState
               .toUpperCase(),
     );
 
-    _relationshipToHead = ans['A4_relationship_to_head'] as String? ?? 'Head';
+    final rawRel = ans['A4_relationship_to_head'] as String? ?? 'Head';
+    _relationshipToHead = (rawRel == 'Others' || rawRel == 'Other')
+        ? 'Others (Specify)'
+        : rawRel;
     _otherRelationshipController = TextEditingController(
       text: ans['A4_relationship_other'] as String? ?? '',
     );
@@ -279,6 +285,72 @@ class RespondentDetailsSectionWidgetState
     }
   }
 
+  Future<void> _applyResolvedLocation(LgdResolvedLocation loc) async {
+    final dists = await LocationMasterData.fetchDistricts(loc.state);
+    final blks = await LocationMasterData.fetchCitiesOrBlocks(
+      loc.state,
+      loc.district,
+    );
+    final vills = await LocationMasterData.fetchVillages(
+      loc.state,
+      loc.district,
+      loc.cityOrBlock,
+    );
+    if (!mounted) return;
+    setState(() {
+      if (!_states.contains(loc.state)) {
+        _states = [..._states, loc.state]..sort();
+      }
+      _selectedState = loc.state;
+      _districts = dists.contains(loc.district)
+          ? dists
+          : ([...dists, loc.district]..sort());
+      _selectedDistrict = loc.district;
+      _blocks = blks.contains(loc.cityOrBlock)
+          ? blks
+          : ([...blks, loc.cityOrBlock]..sort());
+      _selectedBlock = loc.cityOrBlock;
+      _villages = vills;
+      _isOtherVillage = false;
+      _selectedVillage = loc.villageName;
+      _isSearchingLocation = false;
+      _lookupMessage =
+          'Auto-filled: ${loc.villageName}, ${loc.cityOrBlock}, ${loc.district}, ${loc.state}';
+      _autoPopulateVillageMetadata(loc.villageName);
+      if (loc.lgdCode.isNotEmpty) {
+        _lgdCodeController.text = loc.lgdCode;
+      }
+    });
+    _notifyParent();
+  }
+
+  Future<void> _searchByVillageOrLgd(String rawQuery) async {
+    final query = rawQuery.trim();
+    if (query.isEmpty) {
+      setState(() {
+        _lookupMessage = null;
+      });
+      return;
+    }
+    setState(() {
+      _isSearchingLocation = true;
+      _lookupMessage = null;
+    });
+    final matches = await LocationMasterData.searchLocationsByQuery(
+      query,
+      hintState: _selectedState,
+    );
+    if (!mounted) return;
+    if (matches.isEmpty) {
+      setState(() {
+        _isSearchingLocation = false;
+        _lookupMessage = 'No matching village or LGD code found.';
+      });
+      return;
+    }
+    await _applyResolvedLocation(matches.first);
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -287,6 +359,7 @@ class RespondentDetailsSectionWidgetState
     _headAgeController.dispose();
     _headPhoneController.dispose();
     _otherVillageController.dispose();
+    _quickLookupController.dispose();
     _circleController.dispose();
     _gramPanchayatController.dispose();
     _policeStationController.dispose();
@@ -309,7 +382,7 @@ class RespondentDetailsSectionWidgetState
       'A2_salutation': _salutation,
       'A3_respondent_name': _nameController.text.trim().toUpperCase(),
       'A4_relationship_to_head': _relationshipToHead,
-      'A4_relationship_other': _relationshipToHead == 'Others'
+      'A4_relationship_other': _relationshipToHead == 'Others (Specify)'
           ? _otherRelationshipController.text.trim()
           : null,
       'A4_head_name': _relationshipToHead != 'Head'
@@ -656,7 +729,7 @@ class RespondentDetailsSectionWidgetState
                     _notifyParent();
                   },
           ),
-          if (_relationshipToHead == 'Others') ...[
+          if (_relationshipToHead == 'Others (Specify)') ...[
             const SizedBox(height: 12),
             TextFormField(
               controller: _otherRelationshipController,
@@ -849,13 +922,69 @@ class RespondentDetailsSectionWidgetState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Cascading dynamic dropdowns powered by India LGD Index API (State -> District -> City / Block -> Village).',
+            'Select State -> District -> City/Block -> Village, or search directly by Village / LGD Code to auto-fill State, District & City/Block.',
             style: GoogleFonts.manrope(
               fontSize: 11,
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
+
+          // Quick Lookup by Village or LGD Code
+          if (!widget.isReadOnly) ...[
+            _label('Quick Lookup (Village Name or LGD Code)', theme),
+            Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: _quickLookupController,
+                    decoration: _inputDecoration(
+                      theme,
+                      'Enter Village name or LGD code',
+                    ),
+                    textInputAction: TextInputAction.search,
+                    onFieldSubmitted: _searchByVillageOrLgd,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  height: 46,
+                  child: FilledButton.icon(
+                    onPressed: _isSearchingLocation
+                        ? null
+                        : () => _searchByVillageOrLgd(
+                            _quickLookupController.text,
+                          ),
+                    icon: _isSearchingLocation
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.search, size: 18),
+                    label: const Text('Fetch'),
+                  ),
+                ),
+              ],
+            ),
+            if (_lookupMessage != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                _lookupMessage!,
+                style: GoogleFonts.manrope(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: _lookupMessage!.startsWith('Auto-filled')
+                      ? AppTheme.primary
+                      : theme.colorScheme.error,
+                ),
+              ),
+            ],
+            const SizedBox(height: 14),
+          ],
 
           // State
           _label('State *', theme),
@@ -1109,21 +1238,30 @@ class RespondentDetailsSectionWidgetState
                     _label('LGD Code', theme),
                     TextFormField(
                       controller: _lgdCodeController,
-                      readOnly: true,
+                      readOnly: widget.isReadOnly,
                       decoration:
                           _inputDecoration(
                             theme,
-                            'LGD Code (Auto-populated)',
+                            'Enter or auto-populated LGD Code',
                           ).copyWith(
-                            fillColor: theme.colorScheme.onSurface.withAlpha(
-                              12,
-                            ),
-                            suffixIcon: const Icon(
-                              Icons.lock_outline,
-                              size: 16,
-                              color: Colors.grey,
-                            ),
+                            suffixIcon: widget.isReadOnly
+                                ? const Icon(
+                                    Icons.lock_outline,
+                                    size: 16,
+                                    color: Colors.grey,
+                                  )
+                                : IconButton(
+                                    tooltip: 'Fetch State, District & City from LGD Code',
+                                    icon: const Icon(Icons.search, size: 18),
+                                    onPressed: () => _searchByVillageOrLgd(
+                                      _lgdCodeController.text,
+                                    ),
+                                  ),
                           ),
+                      textInputAction: TextInputAction.search,
+                      onFieldSubmitted: widget.isReadOnly
+                          ? null
+                          : _searchByVillageOrLgd,
                       onChanged: (_) => _notifyParent(),
                     ),
                   ],

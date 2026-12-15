@@ -22,7 +22,7 @@ const List<String> _kWomenActivities = [
   'Drone/GIS Services',
   'Agro-tourism/Homestay',
   'Digital agriculture',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kWomenSupport = [
@@ -35,7 +35,7 @@ const List<String> _kWomenSupport = [
   'Market linkage',
   'Digital skills',
   'Mentoring / business guidance',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kWomenBarriers = [
@@ -49,7 +49,7 @@ const List<String> _kWomenBarriers = [
   'Digital access gap',
   'Social / family constraints',
   'Lack of land / assets',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kYouthActivities = [
@@ -66,7 +66,7 @@ const List<String> _kYouthActivities = [
   'E-commerce',
   'Agro-tourism',
   'Agri-business',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kYouthSupport = [
@@ -79,7 +79,7 @@ const List<String> _kYouthSupport = [
   'Market linkage',
   'Processing facilities',
   'Credit / subsidy guidance',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kYouthBarriers = [
@@ -93,7 +93,7 @@ const List<String> _kYouthBarriers = [
   'Lack of mentoring',
   'Limited credit access',
   'Preference for non-farm employment',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kMobilityLevels = [
@@ -280,26 +280,26 @@ class GenderParticipationSectionWidgetState
       'women_interested': _womenInterested,
       'women_currently_involved': _womenCurrentlyInvolved,
       'women_activities': _womenActivities.toList(),
-      if (_womenActivities.contains('Other'))
+      if (_womenActivities.contains('Others (Specify)'))
         'women_activities_other': _womenActOtherCtrl.text.trim(),
       'women_support': _womenSupport.toList(),
-      if (_womenSupport.contains('Other'))
+      if (_womenSupport.contains('Others (Specify)'))
         'women_support_other': _womenSupOtherCtrl.text.trim(),
       'women_barriers': _womenBarriers.toList(),
-      if (_womenBarriers.contains('Other'))
+      if (_womenBarriers.contains('Others (Specify)'))
         'women_barriers_other': _womenBarOtherCtrl.text.trim(),
       'women_member_ids': _womenMemberIds.toList(),
       'youth_not_applicable': !_hasEligibleYouth,
       'youth_interested': _youthInterested,
       'youth_currently_involved': _youthCurrentlyInvolved,
       'youth_activities': _youthActivities.toList(),
-      if (_youthActivities.contains('Other'))
+      if (_youthActivities.contains('Others (Specify)'))
         'youth_activities_other': _youthActOtherCtrl.text.trim(),
       'youth_support': _youthSupport.toList(),
-      if (_youthSupport.contains('Other'))
+      if (_youthSupport.contains('Others (Specify)'))
         'youth_support_other': _youthSupOtherCtrl.text.trim(),
       'youth_barriers': _youthBarriers.toList(),
-      if (_youthBarriers.contains('Other'))
+      if (_youthBarriers.contains('Others (Specify)'))
         'youth_barriers_other': _youthBarOtherCtrl.text.trim(),
       'youth_member_ids': _youthMemberIds.toList(),
     };
@@ -1101,7 +1101,7 @@ class GenderParticipationSectionWidgetState
             );
           }).toList(),
         ),
-        if (otherCtrl != null && target.contains('Other')) ...[
+        if (otherCtrl != null && target.contains('Others (Specify)')) ...[
           const SizedBox(height: 8),
           TextField(
             controller: otherCtrl,

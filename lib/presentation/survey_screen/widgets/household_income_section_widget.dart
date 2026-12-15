@@ -171,7 +171,7 @@ const List<String> _kCopingActivities = [
   'Business',
   'Remittance',
   'Government assistance',
-  'Other(Specify)',
+  'Others (Specify)',
 ];
 
 const List<String> _kIncomeControllers = [
@@ -180,7 +180,7 @@ const List<String> _kIncomeControllers = [
   'Joint decision by male and female members',
   'Individual earning member',
   'Managed collectively as household income',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kIncomeTrends = [
@@ -203,7 +203,7 @@ const List<String> _kIncomeChangeReasons = [
   'Government support',
   'Health / family event',
   'Input cost',
-  'Other',
+  'Others (Specify)',
 ];
 
 class HouseholdIncomeSectionWidget extends StatefulWidget {
@@ -309,7 +309,7 @@ class _HouseholdIncomeSectionWidgetState
       );
       if (_copingActivities.any((s) => s.toLowerCase().contains('other'))) {
         _copingActivities.removeWhere((s) => s.toLowerCase().contains('other'));
-        _copingActivities.add('Other(Specify)');
+        _copingActivities.add('Others (Specify)');
       }
     }
 
@@ -433,12 +433,12 @@ class _HouseholdIncomeSectionWidgetState
           ? _j6OtherCtrl.text.trim()
           : '',
       'income_controller': _incomeController,
-      'income_controller_other': _incomeController == 'Other'
+      'income_controller_other': _incomeController == 'Others (Specify)'
           ? _j7OtherCtrl.text.trim()
           : '',
       'income_trend': _incomeTrend,
       'income_change_reason': _incomeChangeReason,
-      'income_change_reason_other': _incomeChangeReason == 'Other'
+      'income_change_reason_other': _incomeChangeReason == 'Others (Specify)'
           ? _reasonOtherCtrl.text.trim()
           : '',
     };
@@ -1228,7 +1228,7 @@ class _HouseholdIncomeSectionWidgetState
               ),
             );
           }),
-          if (_incomeController == 'Other') ...[
+          if (_incomeController == 'Others (Specify)') ...[
             const SizedBox(height: 10),
             TextFormField(
               controller: _j7OtherCtrl,
@@ -1310,7 +1310,7 @@ class _HouseholdIncomeSectionWidgetState
               );
             }).toList(),
           ),
-          if (_incomeChangeReason == 'Other') ...[
+          if (_incomeChangeReason == 'Others (Specify)') ...[
             const SizedBox(height: 10),
             TextFormField(
               controller: _reasonOtherCtrl,

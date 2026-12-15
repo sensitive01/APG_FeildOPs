@@ -51,7 +51,7 @@ const List<String> _kProduceCategories = [
   'Livestock products',
   'Fishery products',
   'NTFP',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kSellingChannels = [
@@ -64,14 +64,14 @@ const List<String> _kSellingChannels = [
   'Government department / agency',
   'Indian Army',
   'Online portal',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kNoSaleReasons = [
   'Own consumption',
   'Low production',
   'No market access',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kMarketDistances = [
@@ -86,7 +86,7 @@ const List<String> _kTransportModes = [
   'Hired vehicle',
   'On foot',
   'Animal transport',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kPriceDeciders = [
@@ -105,7 +105,7 @@ const List<String> _kPriceSatisfactions = [
 const List<String> _kStorageTypes = [
   'Traditional storage',
   'Warehouse',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kPriceInfoSources = [
@@ -124,21 +124,21 @@ const List<String> _kMarketingConstraints = [
   'Lack of market information',
   'Dependence on middlemen',
   'Price fluctuation',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kFpoTypes = [
   'FPO',
   'SHG',
   'Cooperative',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kDistressSaleReasons = [
   'Loan repayment',
   'No storage facility',
   'Immediate cash need',
-  'Other',
+  'Others (Specify)',
 ];
 
 class ProduceMarketingSectionWidget extends StatefulWidget {
@@ -535,7 +535,7 @@ class _ProduceMarketingSectionWidgetState
                       );
                     }).toList(),
                   ),
-                  if (_noSaleReasons.contains('Other'))
+                  if (_noSaleReasons.contains('Others (Specify)'))
                     _buildOtherSpecifyField(_noSaleOtherCtrl, 'Specify other reason'),
                 ],
               ],
@@ -755,7 +755,7 @@ class _ProduceMarketingSectionWidgetState
                 );
               }).toList(),
             ),
-            if (record.sellingChannels.contains('Other')) ...[
+            if (record.sellingChannels.contains('Others (Specify)')) ...[
               const SizedBox(height: 8),
               TextFormField(
                 key: ValueKey('other_channel_${index}_${record.id}'),
@@ -868,7 +868,7 @@ class _ProduceMarketingSectionWidgetState
               );
             }).toList(),
           ),
-          if (_transportMode == 'Other')
+          if (_transportMode == 'Others (Specify)')
             _buildOtherSpecifyField(_transportOtherCtrl, 'Specify other transport mode'),
 
           const SizedBox(height: 20),
@@ -995,7 +995,7 @@ class _ProduceMarketingSectionWidgetState
                 );
               }).toList(),
             ),
-            if (_storageType == 'Other')
+            if (_storageType == 'Others (Specify)')
               _buildOtherSpecifyField(_storageTypeOtherCtrl, 'Specify other storage type'),
             const SizedBox(height: 10),
             TextFormField(
@@ -1126,7 +1126,7 @@ class _ProduceMarketingSectionWidgetState
               );
             }).toList(),
           ),
-          if (_marketingConstraints.contains('Other'))
+          if (_marketingConstraints.contains('Others (Specify)'))
             _buildOtherSpecifyField(_constraintsOtherCtrl, 'Specify other marketing constraint'),
 
           const SizedBox(height: 20),
@@ -1197,7 +1197,7 @@ class _ProduceMarketingSectionWidgetState
                 );
               }).toList(),
             ),
-            if (_fpoTypes.contains('Other'))
+            if (_fpoTypes.contains('Others (Specify)'))
               _buildOtherSpecifyField(_fpoOtherCtrl, 'Specify other membership type'),
             const SizedBox(height: 12),
             Text(
@@ -1294,7 +1294,7 @@ class _ProduceMarketingSectionWidgetState
                 );
               }).toList(),
             ),
-            if (_distressReasons.contains('Other'))
+            if (_distressReasons.contains('Others (Specify)'))
               _buildOtherSpecifyField(_distressOtherCtrl, 'Specify other reason'),
           ],
 
@@ -1311,7 +1311,7 @@ class _ProduceMarketingSectionWidgetState
           Wrap(
             spacing: 8,
             runSpacing: 6,
-            children: ['Within village', 'Outside village', 'Other'].map((p) {
+            children: ['Within village', 'Outside village', 'Others (Specify)'].map((p) {
               return ChoiceChip(
                 label: Text(p),
                 selected: _inputPurchasePlace == p,
@@ -1327,7 +1327,7 @@ class _ProduceMarketingSectionWidgetState
               );
             }).toList(),
           ),
-          if (_inputPurchasePlace == 'Other')
+          if (_inputPurchasePlace == 'Others (Specify)')
             _buildOtherSpecifyField(_inputPurchaseOtherCtrl, 'Specify other input purchase place'),
 
           const SizedBox(height: 16),
@@ -1372,7 +1372,7 @@ class _ProduceMarketingSectionWidgetState
           Wrap(
             spacing: 8,
             runSpacing: 6,
-            children: ['Better prices', 'Better quality', 'Lack of local availability', 'Limited market', 'Other'].map((r) {
+            children: ['Better prices', 'Better quality', 'Lack of local availability', 'Limited market', 'Others (Specify)'].map((r) {
               final isSel = _outsideSpendingReasons.contains(r);
               return FilterChip(
                 label: Text(r),
@@ -1393,7 +1393,7 @@ class _ProduceMarketingSectionWidgetState
               );
             }).toList(),
           ),
-          if (_outsideSpendingReasons.contains('Other'))
+          if (_outsideSpendingReasons.contains('Others (Specify)'))
             _buildOtherSpecifyField(_outsideSpendingOtherCtrl, 'Specify other reason'),
 
           const SizedBox(height: 16),

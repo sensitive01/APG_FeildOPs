@@ -22,7 +22,7 @@ const List<Map<String, String>> _kConstraints = [
   {'code': 'X-C07', 'label': 'Health facilities'},
   {'code': 'X-C08', 'label': 'Availing government schemes'},
   {'code': 'X-C09', 'label': 'Lack of extension advisory services'},
-  {'code': 'X-C10', 'label': 'Other'},
+  {'code': 'X-C10', 'label': 'Others (Specify)'},
 ];
 
 const List<String> _kSeriousnessOptions = [

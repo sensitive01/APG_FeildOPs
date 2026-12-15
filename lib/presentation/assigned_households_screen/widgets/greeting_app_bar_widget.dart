@@ -4,6 +4,7 @@ import '../../../core/app_export.dart';
 
 class GreetingAppBarWidget extends StatelessWidget {
   final String agentName;
+  final String clusterName;
   final String avatarUrl;
   final String avatarSemanticLabel;
   final int notificationCount;
@@ -12,18 +13,12 @@ class GreetingAppBarWidget extends StatelessWidget {
   const GreetingAppBarWidget({
     super.key,
     required this.agentName,
+    this.clusterName = '',
     required this.avatarUrl,
     required this.avatarSemanticLabel,
     this.notificationCount = 0,
     this.onLogout,
   });
-
-  String get _greeting {
-    final hour = DateTime.now().hour;
-    if (hour < 12) return 'Good Morning';
-    if (hour < 17) return 'Good Afternoon';
-    return 'Good Evening';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,15 +32,6 @@ class GreetingAppBarWidget extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  _greeting,
-                  style: GoogleFonts.manrope(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 2),
                 Text(
                   agentName,
                   style: GoogleFonts.manrope(
@@ -64,12 +50,17 @@ class GreetingAppBarWidget extends StatelessWidget {
                       size: 13,
                     ),
                     const SizedBox(width: 4),
-                    Text(
-                      'Field Agent · Nashik District',
-                      style: GoogleFonts.manrope(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: AppTheme.primary,
+                    Expanded(
+                      child: Text(
+                        clusterName.isNotEmpty
+                            ? 'Field Agent · $clusterName'
+                            : 'Field Agent',
+                        style: GoogleFonts.manrope(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: AppTheme.primary,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],
@@ -87,14 +78,163 @@ class GreetingAppBarWidget extends StatelessWidget {
                   color: theme.colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: InkWell(
-                  onTap: () {},
-                  borderRadius: BorderRadius.circular(12),
-                  child: Icon(
-                    Icons.notifications_outlined,
+                child: PopupMenuButton<String>(
+                  tooltip: 'Menu',
+                  padding: EdgeInsets.zero,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  icon: Icon(
+                    Icons.menu_rounded,
                     size: 22,
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
+                  onSelected: (value) {
+                    if (value == 'notifications') {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            notificationCount > 0
+                                ? '$notificationCount survey(s) require correction.'
+                                : 'No new notifications.',
+                          ),
+                        ),
+                      );
+                    } else if (value == 'profile') {
+                      showDialog<void>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('Profile'),
+                          content: Row(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: CustomImageWidget(
+                                  imageUrl: avatarUrl,
+                                  width: 48,
+                                  height: 48,
+                                  fit: BoxFit.cover,
+                                  semanticLabel: avatarSemanticLabel,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      agentName,
+                                      style: GoogleFonts.manrope(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      clusterName.isNotEmpty
+                                          ? 'Field Agent · $clusterName'
+                                          : 'Field Agent',
+                                      style: GoogleFonts.manrope(
+                                        fontSize: 12,
+                                        color: AppTheme.primary,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(ctx).pop(),
+                              child: const Text('Close'),
+                            ),
+                          ],
+                        ),
+                      );
+                    } else if (value == 'logout') {
+                      onLogout?.call();
+                    }
+                  },
+                  itemBuilder: (ctx) => [
+                    PopupMenuItem<String>(
+                      value: 'notifications',
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.notifications_outlined,
+                            size: 20,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 12),
+                          const Expanded(child: Text('Notifications')),
+                          if (notificationCount > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.error,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                notificationCount > 9
+                                    ? '9+'
+                                    : notificationCount.toString(),
+                                style: GoogleFonts.manrope(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'profile',
+                      child: Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: CustomImageWidget(
+                              imageUrl: avatarUrl,
+                              width: 24,
+                              height: 24,
+                              fit: BoxFit.cover,
+                              semanticLabel: avatarSemanticLabel,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          const Text('Profile'),
+                        ],
+                      ),
+                    ),
+                    if (onLogout != null)
+                      const PopupMenuItem<String>(
+                        value: 'logout',
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.logout_rounded,
+                              size: 20,
+                              color: AppTheme.error,
+                            ),
+                            SizedBox(width: 12),
+                            Text(
+                              'Logout',
+                              style: TextStyle(
+                                color: AppTheme.error,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
               ),
               if (notificationCount > 0)
@@ -124,37 +264,6 @@ class GreetingAppBarWidget extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(width: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: CustomImageWidget(
-              imageUrl: avatarUrl,
-              width: 42,
-              height: 42,
-              fit: BoxFit.cover,
-              semanticLabel: avatarSemanticLabel,
-            ),
-          ),
-          if (onLogout != null) ...[
-            const SizedBox(width: 10),
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: InkWell(
-                onTap: onLogout,
-                borderRadius: BorderRadius.circular(12),
-                child: Icon(
-                  Icons.logout_rounded,
-                  size: 20,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ],
         ],
       ),
     );

@@ -27,6 +27,10 @@ class SurveyProgressHeaderWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final safeTotal = totalQuestions > 0 ? totalQuestions : 1;
+    final safePage = (currentQuestionIndex + 1).clamp(1, safeTotal);
+    final safeAnswered = answeredCount.clamp(0, safeTotal);
+    final remaining = (safeTotal - safeAnswered).clamp(0, safeTotal);
     final pct = (progressPercent * 100).round().clamp(0, 100);
 
     return Container(
@@ -68,7 +72,7 @@ class SurveyProgressHeaderWidget extends StatelessWidget {
                 ),
               ),
               Text(
-                '${currentQuestionIndex + 1}/$totalQuestions',
+                'Page $safePage of $safeTotal',
                 style: GoogleFonts.manrope(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -109,14 +113,14 @@ class SurveyProgressHeaderWidget extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '$pct% complete • $answeredCount answered',
+                '$pct% complete • $safeAnswered answered',
                 style: GoogleFonts.manrope(
                   fontSize: 11,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
               Text(
-                '${totalQuestions - answeredCount} remaining',
+                '$remaining remaining',
                 style: GoogleFonts.manrope(
                   fontSize: 11,
                   color: theme.colorScheme.onSurfaceVariant,

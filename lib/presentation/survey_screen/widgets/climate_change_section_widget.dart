@@ -12,7 +12,7 @@ const List<String> _kF4ChangesOptions = [
   'Increase in drought events',
   'Increase in flood events',
   'Early withdrawal of rainfall',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kF5ImpactOptions = [
@@ -21,7 +21,7 @@ const List<String> _kF5ImpactOptions = [
   'Increased pest/disease incidence',
   'Soil moisture loss',
   'Water scarcity',
-  'Other(specify)',
+  'Others (Specify)',
 ];
 
 const List<String> _kF8AdaptationOptions = [
@@ -31,7 +31,7 @@ const List<String> _kF8AdaptationOptions = [
   'Water conservation',
   'Agroforestry',
   'Soil moisture conservation (mulching, biochar etc.)',
-  'Other(specify)',
+  'Others (Specify)',
 ];
 
 class ClimateChangeSectionWidget extends StatefulWidget {
@@ -92,7 +92,10 @@ class ClimateChangeSectionWidgetState extends State<ClimateChangeSectionWidget> 
     _f1ObservedChange = map['F1_observed_change']?.toString();
     if (map['F4_changes_observed'] is List) {
       _f4Changes.addAll(
-        (map['F4_changes_observed'] as List).map((e) => e.toString()),
+        (map['F4_changes_observed'] as List).map((e) {
+          final s = e.toString();
+          return s.toLowerCase().startsWith('other') ? 'Others (Specify)' : s;
+        }),
       );
     }
     _f4OtherCtrl.text = map['F4_other']?.toString() ?? '';
@@ -104,7 +107,10 @@ class ClimateChangeSectionWidgetState extends State<ClimateChangeSectionWidget> 
 
     if (map['F5_impacts_experienced'] is List) {
       _f5Impacts.addAll(
-        (map['F5_impacts_experienced'] as List).map((e) => e.toString()),
+        (map['F5_impacts_experienced'] as List).map((e) {
+          final s = e.toString();
+          return s.toLowerCase().startsWith('other') ? 'Others (Specify)' : s;
+        }),
       );
     }
     _f5OtherCtrl.text = map['F5_other']?.toString() ?? '';
@@ -112,7 +118,10 @@ class ClimateChangeSectionWidgetState extends State<ClimateChangeSectionWidget> 
     _f7AdoptedPractices = map['F7_adopted_practices']?.toString();
     if (map['F8_adaptation_strategies'] is List) {
       _f8Strategies.addAll(
-        (map['F8_adaptation_strategies'] as List).map((e) => e.toString()),
+        (map['F8_adaptation_strategies'] as List).map((e) {
+          final s = e.toString();
+          return s.toLowerCase().startsWith('other') ? 'Others (Specify)' : s;
+        }),
       );
     }
     _f8OtherCtrl.text = map['F8_other']?.toString() ?? '';
@@ -133,7 +142,8 @@ class ClimateChangeSectionWidgetState extends State<ClimateChangeSectionWidget> 
       'F1_observed_change': _f1ObservedChange,
       'F4_changes_observed':
           _f1ObservedChange == 'Yes' ? _f4Changes.toList() : <String>[],
-      'F4_other': _f1ObservedChange == 'Yes' && _f4Changes.contains('Other')
+      'F4_other': _f1ObservedChange == 'Yes' &&
+              _f4Changes.contains('Others (Specify)')
           ? _f4OtherCtrl.text.trim()
           : '',
       'F2_crop_loss': _f2CropLoss,
@@ -143,16 +153,16 @@ class ClimateChangeSectionWidgetState extends State<ClimateChangeSectionWidget> 
           _f2CropLoss == 'Yes' ? _f2CropLossDescCtrl.text.trim() : '',
       'F5_impacts_experienced':
           _showF5 ? _f5Impacts.toList() : <String>[],
-      'F5_other': _showF5 && _f5Impacts.contains('Other')
+      'F5_other': _showF5 && _f5Impacts.contains('Others (Specify)')
           ? _f5OtherCtrl.text.trim()
           : '',
       'F7_adopted_practices': _f7AdoptedPractices,
       'F8_adaptation_strategies':
           _f7AdoptedPractices == 'Yes' ? _f8Strategies.toList() : <String>[],
-      'F8_other':
-          _f7AdoptedPractices == 'Yes' && _f8Strategies.contains('Other')
-              ? _f8OtherCtrl.text.trim()
-              : '',
+      'F8_other': _f7AdoptedPractices == 'Yes' &&
+              _f8Strategies.contains('Others (Specify)')
+          ? _f8OtherCtrl.text.trim()
+          : '',
     };
     return {
       kClimateChangeKey: fData,
@@ -274,7 +284,7 @@ class ClimateChangeSectionWidgetState extends State<ClimateChangeSectionWidget> 
                     });
                   }).toList(),
                 ),
-                if (_f4Changes.contains('Other')) ...[
+                if (_f4Changes.contains('Others (Specify)')) ...[
                   const SizedBox(height: 10),
                   TextFormField(
                     controller: _f4OtherCtrl,
@@ -372,7 +382,7 @@ class ClimateChangeSectionWidgetState extends State<ClimateChangeSectionWidget> 
                     });
                   }).toList(),
                 ),
-                if (_f5Impacts.contains('Other')) ...[
+                if (_f5Impacts.contains('Others (Specify)')) ...[
                   const SizedBox(height: 10),
                   TextFormField(
                     controller: _f5OtherCtrl,
@@ -447,7 +457,7 @@ class ClimateChangeSectionWidgetState extends State<ClimateChangeSectionWidget> 
                     });
                   }).toList(),
                 ),
-                if (_f8Strategies.contains('Other')) ...[
+                if (_f8Strategies.contains('Others (Specify)')) ...[
                   const SizedBox(height: 10),
                   TextFormField(
                     controller: _f8OtherCtrl,

@@ -16,7 +16,7 @@ const List<String> _kH3PurposeOptions = [
   'Food preservation',
   'Animal management',
   'Herbal medicine',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kH4EffectivenessOptions = [
@@ -34,7 +34,7 @@ const List<String> _kH5ConstraintOptions = [
   'Limited availability of materials',
   'Doubts about effectiveness',
   'Lack of institutional support',
-  'Other',
+  'Others (Specify)',
 ];
 
 const List<String> _kH8DocFormatOptions = [
@@ -43,7 +43,7 @@ const List<String> _kH8DocFormatOptions = [
   'Traditional records',
   'Photographs',
   'Videos / audio recordings',
-  'Other',
+  'Others (Specify)',
 ];
 
 class _ItkPracticeEntry {
@@ -135,14 +135,22 @@ class ItkSectionWidgetState extends State<ItkSectionWidget> {
     _h2StillUse = map['H2_still_use']?.toString();
 
     if (map['H3_purposes'] is List) {
-      _h3Purposes.addAll((map['H3_purposes'] as List).map((e) => e.toString()));
+      _h3Purposes.addAll(
+        (map['H3_purposes'] as List).map((e) {
+          final s = e.toString();
+          return s.toLowerCase().startsWith('other') ? 'Others (Specify)' : s;
+        }),
+      );
     }
     _h3OtherCtrl.text = map['H3_other']?.toString() ?? '';
     _h4Effectiveness = map['H4_effectiveness']?.toString();
 
     if (map['H5_constraints'] is List) {
       _h5Constraints.addAll(
-        (map['H5_constraints'] as List).map((e) => e.toString()),
+        (map['H5_constraints'] as List).map((e) {
+          final s = e.toString();
+          return s.toLowerCase().startsWith('other') ? 'Others (Specify)' : s;
+        }),
       );
     }
     _h5OtherCtrl.text = map['H5_other']?.toString() ?? '';
@@ -192,7 +200,12 @@ class ItkSectionWidgetState extends State<ItkSectionWidget> {
             : (legacyMap['has_written_docs'] == false ? 'No' : null));
     final formatsSrc = map['H8_doc_formats'] ?? legacyMap['doc_formats'];
     if (formatsSrc is List) {
-      _h8DocFormats.addAll(formatsSrc.map((e) => e.toString()));
+      _h8DocFormats.addAll(
+        formatsSrc.map((e) {
+          final s = e.toString();
+          return s.toLowerCase().startsWith('other') ? 'Others (Specify)' : s;
+        }),
+      );
     }
     _h8OtherCtrl.text = map['H8_other']?.toString() ?? '';
     _h8AttachmentRef =
@@ -235,12 +248,12 @@ class ItkSectionWidgetState extends State<ItkSectionWidget> {
       'H1_aware': _h1Aware,
       'H2_still_use': isAware ? _h2StillUse : null,
       'H3_purposes': isUsed ? _h3Purposes.toList() : <String>[],
-      'H3_other': isUsed && _h3Purposes.contains('Other')
+      'H3_other': isUsed && _h3Purposes.contains('Others (Specify)')
           ? _h3OtherCtrl.text.trim()
           : '',
       'H4_effectiveness': isUsed ? _h4Effectiveness : null,
       'H5_constraints': isAware ? _h5Constraints.toList() : <String>[],
-      'H5_other': isAware && _h5Constraints.contains('Other')
+      'H5_other': isAware && _h5Constraints.contains('Others (Specify)')
           ? _h5OtherCtrl.text.trim()
           : '',
       'H6_practices': practicesJson,
@@ -252,8 +265,9 @@ class ItkSectionWidgetState extends State<ItkSectionWidget> {
       'H8_doc_formats': isAware && _h8HasDocs == 'Yes'
           ? _h8DocFormats.toList()
           : <String>[],
-      'H8_other':
-          isAware && _h8HasDocs == 'Yes' && _h8DocFormats.contains('Other')
+      'H8_other': isAware &&
+              _h8HasDocs == 'Yes' &&
+              _h8DocFormats.contains('Others (Specify)')
           ? _h8OtherCtrl.text.trim()
           : '',
       'H8_attachment_ref': isAware && _h8HasDocs == 'Yes'
@@ -415,7 +429,7 @@ class ItkSectionWidgetState extends State<ItkSectionWidget> {
                         });
                       }).toList(),
                     ),
-                    if (_h3Purposes.contains('Other')) ...[
+                    if (_h3Purposes.contains('Others (Specify)')) ...[
                       const SizedBox(height: 10),
                       TextFormField(
                         controller: _h3OtherCtrl,
@@ -481,7 +495,7 @@ class ItkSectionWidgetState extends State<ItkSectionWidget> {
                       });
                     }).toList(),
                   ),
-                  if (_h5Constraints.contains('Other')) ...[
+                  if (_h5Constraints.contains('Others (Specify)')) ...[
                     const SizedBox(height: 10),
                     TextFormField(
                       controller: _h5OtherCtrl,
@@ -861,7 +875,7 @@ class ItkSectionWidgetState extends State<ItkSectionWidget> {
                         });
                       }).toList(),
                     ),
-                    if (_h8DocFormats.contains('Other')) ...[
+                    if (_h8DocFormats.contains('Others (Specify)')) ...[
                       const SizedBox(height: 10),
                       TextFormField(
                         controller: _h8OtherCtrl,
