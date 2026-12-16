@@ -957,14 +957,17 @@ class _GpsInputState extends State<_GpsInput> {
 
   Future<void> _captureGps() async {
     setState(() => _isCapturing = true);
-    await Future.delayed(const Duration(seconds: 2));
+    final coords = await MediaCaptureHelper.captureCurrentGps(context);
+    if (!mounted) return;
     setState(() => _isCapturing = false);
-    widget.onChanged({
-      'lat': 20.0059,
-      'lng': 73.7898,
-      'accuracy': 4.2,
-      'captured_at': DateTime.now().toIso8601String(),
-    });
+    if (coords != null) {
+      widget.onChanged({
+        'lat': coords.latitude,
+        'lng': coords.longitude,
+        'accuracy': coords.accuracy,
+        'captured_at': DateTime.now().toIso8601String(),
+      });
+    }
   }
 
   @override

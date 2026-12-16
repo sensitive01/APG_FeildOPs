@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../bloc/blocs.dart';
 import '../presentation/sign_up_login_screen/sign_up_login_screen.dart';
 import '../presentation/assigned_households_screen/assigned_households_screen.dart';
 import '../presentation/household_dashboard_screen/household_dashboard_screen.dart';
@@ -48,8 +50,23 @@ class AppRoutes {
   static const String clusterHeadQuestions = '/cluster-head/questions';
 }
 
-/// Route guard: redirect unauthenticated users to login.
-String? _routeGuard(GoRouterState state) {
+/// Default landing route for a given user role.
+String defaultRouteForRole(String role) {
+  switch (role) {
+    case 'ADMIN':
+      return AppRoutes.adminDashboard;
+    case 'CLUSTER_HEAD':
+      return AppRoutes.clusterHeadDashboard;
+    case 'HOUSEHOLD':
+      return AppRoutes.householdDashboardScreen;
+    case 'FIELD_AGENT':
+    default:
+      return AppRoutes.assignedHouseholdsScreen;
+  }
+}
+
+/// Route guard: redirect unauthenticated or unauthorized users.
+String? _routeGuard(BuildContext context, GoRouterState state) {
   final isSignedIn = SupabaseService.instance.isSignedIn;
   final path = state.matchedLocation;
 
@@ -63,12 +80,30 @@ String? _routeGuard(GoRouterState state) {
     return AppRoutes.signUpLoginScreen;
   }
 
-  return null; // Allow — role-specific checks happen in each screen's initState
+  // Enforce role-based route boundaries when AuthBloc holds the resolved role
+  final authState = context.read<AuthBloc>().state;
+  if (authState is AuthAuthenticated) {
+    final role = authState.role;
+    if (path.startsWith('/admin') && role != 'ADMIN') {
+      return defaultRouteForRole(role);
+    }
+    if (path.startsWith('/cluster-head') && role != 'CLUSTER_HEAD') {
+      return defaultRouteForRole(role);
+    }
+    if (path == AppRoutes.assignedHouseholdsScreen && role != 'FIELD_AGENT') {
+      return defaultRouteForRole(role);
+    }
+    if (path == AppRoutes.householdDashboardScreen && role != 'HOUSEHOLD') {
+      return defaultRouteForRole(role);
+    }
+  }
+
+  return null;
 }
 
 final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutes.initial,
-  redirect: (context, state) => _routeGuard(state),
+  redirect: (context, state) => _routeGuard(context, state),
   routes: [
     GoRoute(
       path: AppRoutes.initial,

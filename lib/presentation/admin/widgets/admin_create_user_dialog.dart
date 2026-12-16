@@ -291,13 +291,16 @@ class _AdminCreateUserDialogState extends State<AdminCreateUserDialog> {
   ];
 
   Widget _clusterDropdown() {
+    final activeClusters = widget.clusters
+        .where((c) => c['is_active'] != false)
+        .toList();
     return DropdownButtonFormField<String>(
       initialValue: _selectedClusterId,
       decoration: InputDecoration(
         labelText: 'Assign to Cluster',
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
       ),
-      items: widget.clusters
+      items: activeClusters
           .map(
             (c) => DropdownMenuItem<String>(
               value: c['id'] as String,
@@ -328,9 +331,20 @@ class _AdminCreateUserDialogState extends State<AdminCreateUserDialog> {
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
       ),
       style: GoogleFonts.manrope(fontSize: 14),
-      validator: required
-          ? (v) => (v == null || v.trim().isEmpty) ? '$label is required' : null
-          : null,
+      validator: (v) {
+        final val = v?.trim() ?? '';
+        if (required && val.isEmpty) {
+          return '$label is required';
+        }
+        if (keyboardType == TextInputType.emailAddress && val.isNotEmpty) {
+          final emailOk = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(val);
+          if (!emailOk) return 'Enter a valid email address';
+        }
+        if (obscure && val.isNotEmpty && val.length < 6) {
+          return 'Password must be at least 6 characters';
+        }
+        return null;
+      },
     );
   }
 }

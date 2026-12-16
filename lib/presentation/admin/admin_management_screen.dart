@@ -48,6 +48,15 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
   }
 
   @override
+  void didUpdateWidget(covariant AdminManagementScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialTab != widget.initialTab &&
+        _tabController.index != widget.initialTab) {
+      _tabController.animateTo(widget.initialTab);
+    }
+  }
+
+  @override
   void dispose() {
     _tabController.dispose();
     _searchController.dispose();
@@ -71,7 +80,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
         client
             .from('cluster_heads')
             .select(
-              '*, user_profiles!cluster_heads_user_id_fkey(full_name, email, is_active), clusters(cluster_name)',
+              '*, user_profiles!cluster_heads_user_id_fkey(id, full_name, email, phone, username, is_active), clusters(cluster_name)',
             )
             .eq('is_active', true)
             .order('assigned_at', ascending: false),
@@ -182,7 +191,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
                     IconButton(
                       onPressed: () => _showCreateDialog(idx),
                       icon: const Icon(Icons.add_circle_rounded, color: AppTheme.primary),
-                      tooltip: 'Create ${titles[idx].replaceAll('s', '')}',
+                      tooltip: 'Create ${['Cluster', 'Cluster Head', 'Field Agent'][idx]}',
                     ),
                     IconButton(
                       onPressed: _loadAll,
@@ -252,7 +261,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
                   onPressed: () => _showCreateDialog(idx),
                   icon: const Icon(Icons.add_rounded, size: 18),
                   label: Text(
-                    'Create ${titles[idx].replaceAll('s', '')}',
+                    'Create ${['Cluster', 'Cluster Head', 'Field Agent'][idx]}',
                     style: GoogleFonts.manrope(fontSize: 13),
                   ),
                 ),

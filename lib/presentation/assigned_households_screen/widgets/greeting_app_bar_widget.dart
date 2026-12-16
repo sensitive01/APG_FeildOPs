@@ -8,6 +8,7 @@ class GreetingAppBarWidget extends StatelessWidget {
   final String avatarUrl;
   final String avatarSemanticLabel;
   final int notificationCount;
+  final VoidCallback? onNotificationsTap;
   final VoidCallback? onLogout;
 
   const GreetingAppBarWidget({
@@ -17,6 +18,7 @@ class GreetingAppBarWidget extends StatelessWidget {
     required this.avatarUrl,
     required this.avatarSemanticLabel,
     this.notificationCount = 0,
+    this.onNotificationsTap,
     this.onLogout,
   });
 
@@ -91,15 +93,19 @@ class GreetingAppBarWidget extends StatelessWidget {
                   ),
                   onSelected: (value) {
                     if (value == 'notifications') {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            notificationCount > 0
-                                ? '$notificationCount survey(s) require correction.'
-                                : 'No new notifications.',
+                      if (onNotificationsTap != null) {
+                        onNotificationsTap!();
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              notificationCount > 0
+                                  ? '$notificationCount survey(s) require correction.'
+                                  : 'No new notifications.',
+                            ),
                           ),
-                        ),
-                      );
+                        );
+                      }
                     } else if (value == 'profile') {
                       showDialog<void>(
                         context: context,

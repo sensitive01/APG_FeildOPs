@@ -89,6 +89,16 @@ class _AdminHouseholdsScreenState extends State<AdminHouseholdsScreen> {
 
   List<Map<String, dynamic>> get _filtered {
     return _households.where((h) {
+      if (_filterCluster != 'All') {
+        if (h['cluster_id'] != _filterCluster) return false;
+      }
+      if (_filterAgent != 'All') {
+        if (_filterAgent == '__unassigned__') {
+          if (h['assigned_agent_id'] != null) return false;
+        } else if (h['assigned_agent_id'] != _filterAgent) {
+          return false;
+        }
+      }
       if (_searchQuery.isNotEmpty) {
         final q = _searchQuery.toLowerCase();
         final hhId = (h['hh_id'] as String? ?? '').toLowerCase();

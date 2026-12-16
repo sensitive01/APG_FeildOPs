@@ -29,6 +29,31 @@ class _ClusterHeadSurveyReviewScreenState
   bool _isSubmitting = false;
   final _correctionCtrl = TextEditingController();
   bool _showCorrectionField = false;
+  Map<String, String> _questionLabels = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadQuestionLabels();
+  }
+
+  Future<void> _loadQuestionLabels() async {
+    try {
+      final rows = await SupabaseService.instance.client
+          .from('survey_questions')
+          .select('id, question_code, question_text');
+      final map = <String, String>{};
+      for (final r in (rows as List)) {
+        final id = r['id'] as String?;
+        final code = r['question_code'] as String? ?? '';
+        final text = r['question_text'] as String? ?? '';
+        if (id != null) {
+          map[id] = code.isNotEmpty ? '$code · $text' : text;
+        }
+      }
+      if (mounted) setState(() => _questionLabels = map);
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -283,38 +308,52 @@ class _ClusterHeadSurveyReviewScreenState
               ),
             )
           else
-            ...safeResponses.entries.map(
-              (e) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        e.key,
-                        style: GoogleFonts.manrope(
-                          fontSize: 12,
-                          color: const Color(0xFF6B7280),
+            ...safeResponses.entries
+                .where((e) => !e.key.startsWith('_last_'))
+                .map(
+                  (e) => Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: Text(
+                            _questionLabels[e.key] ?? e.key,
+                            style: GoogleFonts.manrope(
+                              fontSize: 12,
+                              color: const Color(0xFF6B7280),
+                            ),
+                          ),
                         ),
-                      ),
+                        Expanded(
+                          flex: 3,
+                          child: Text(
+                            _formatValue(e.value),
+                            style: GoogleFonts.manrope(fontSize: 13),
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 4,
+                          ),
+                        ),
+                      ],
                     ),
-                    Expanded(
-                      flex: 3,
-                      child: Text(
-                        '${e.value}',
-                        style: GoogleFonts.manrope(fontSize: 13),
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 2,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
         ],
       ),
     );
+  }
+
+  String _formatValue(dynamic value) {
+    if (value == null) return '—';
+    if (value is List) return value.map((e) => e.toString()).join(', ');
+    if (value is Map) {
+      return value.entries
+          .where((e) => e.value != null && e.value.toString().isNotEmpty)
+          .map((e) => '${e.key}: ${e.value}')
+          .join(' • ');
+    }
+    return value.toString();
   }
 
   Widget _buildActionCard(String status) {

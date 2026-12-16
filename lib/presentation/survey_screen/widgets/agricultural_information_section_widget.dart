@@ -1446,6 +1446,26 @@ class AgriculturalInformationSectionWidgetState
         };
 
         await LocalDatabaseService.instance.upsertCroppingPattern(rowPayload);
+        await LocalDatabaseService.instance.enqueueSyncOperation(
+          operationId: 'cropping_pattern_${widget.surveyId}_$cat',
+          targetTable: 'cropping_pattern',
+          operationType: 'upsert',
+          surveyId: widget.surveyId,
+          householdId: widget.householdId,
+          recordId: '${widget.surveyId}_$cat',
+          payloadJson: jsonEncode({
+            'id': '${widget.surveyId}_$cat',
+            'survey_id': widget.surveyId,
+            'household_id': widget.householdId,
+            'category': cat,
+            'kharif': seasons['kharif'],
+            'rabi': seasons['rabi'],
+            'zaid': seasons['zaid'],
+            'perennial': seasons['perennial'],
+            'pattern_data': seasons,
+            'updated_at': DateTime.now().toIso8601String(),
+          }),
+        );
       }
 
       // 2. Save Repeatable Crop Records
@@ -1467,24 +1487,46 @@ class AgriculturalInformationSectionWidgetState
 
         await LocalDatabaseService.instance.upsertCrop(localPayload);
 
+        final remoteCropPayload = {
+          'id': cropId,
+          'household_id': widget.householdId,
+          'survey_id': widget.surveyId,
+          'crop_name': crop['crop_name']?.toString(),
+          'category': crop['category']?.toString(),
+          'variety': crop['variety']?.toString(),
+          'area_acres': crop['area_acres'],
+          'yield_kg': crop['production_yield'],
+          'season': (crop['seasons'] as List?)?.join(', '),
+          if (createdBy != null) 'created_by': createdBy,
+          'updated_at': DateTime.now().toIso8601String(),
+        };
+
         if (isOnline) {
           try {
-            await SupabaseService.instance.client.from('crops').upsert({
-              'id': cropId,
-              'household_id': widget.householdId,
-              'survey_id': widget.surveyId,
-              'crop_name': crop['crop_name']?.toString(),
-              'category': crop['category']?.toString(),
-              'variety': crop['variety']?.toString(),
-              'area_acres': crop['area_acres'],
-              'yield_kg': crop['production_yield'],
-              'season': (crop['seasons'] as List?)?.join(', '),
-              if (createdBy != null) 'created_by': createdBy,
-              'updated_at': DateTime.now().toIso8601String(),
-            });
+            await SupabaseService.instance.client
+                .from('crops')
+                .upsert(remoteCropPayload);
           } catch (_) {
-            // Local sync handles retry
+            await LocalDatabaseService.instance.enqueueSyncOperation(
+              operationId: 'crop_${widget.surveyId}_$cropId',
+              targetTable: 'crops',
+              operationType: 'upsert',
+              surveyId: widget.surveyId,
+              householdId: widget.householdId,
+              recordId: cropId,
+              payloadJson: jsonEncode(remoteCropPayload),
+            );
           }
+        } else {
+          await LocalDatabaseService.instance.enqueueSyncOperation(
+            operationId: 'crop_${widget.surveyId}_$cropId',
+            targetTable: 'crops',
+            operationType: 'upsert',
+            surveyId: widget.surveyId,
+            householdId: widget.householdId,
+            recordId: cropId,
+            payloadJson: jsonEncode(remoteCropPayload),
+          );
         }
       }
     } catch (e) {

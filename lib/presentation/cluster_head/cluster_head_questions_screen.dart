@@ -144,7 +144,12 @@ class _ClusterHeadQuestionsScreenState
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _isAnswering = false);
+      if (mounted) {
+        setState(() => _isAnswering = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to submit answer: $e')),
+        );
+      }
     }
   }
 

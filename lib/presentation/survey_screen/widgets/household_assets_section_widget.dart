@@ -545,13 +545,30 @@ class HouseholdAssetsSectionWidgetState
       if (LocalDatabaseService.instance.isAvailable) {
         for (final asset in _assets) {
           if (!asset.isNotAvailable) {
-            await LocalDatabaseService.instance.upsertHouseholdAsset({
+            final row = {
               'id': asset.id,
               'survey_id': surveyId,
               'household_id': widget.householdId,
               'asset_type': asset.name,
               'asset_data_json': jsonEncode(asset.toJson()),
-            });
+            };
+            await LocalDatabaseService.instance.upsertHouseholdAsset(row);
+            await LocalDatabaseService.instance.enqueueSyncOperation(
+              operationId: 'household_asset_${surveyId}_${asset.id}',
+              targetTable: 'household_assets',
+              operationType: 'upsert',
+              surveyId: surveyId,
+              householdId: widget.householdId,
+              recordId: asset.id,
+              payloadJson: jsonEncode({
+                'id': asset.id,
+                'survey_id': surveyId,
+                'household_id': widget.householdId,
+                'asset_type': asset.name,
+                'asset_data': asset.toJson(),
+                'updated_at': DateTime.now().toIso8601String(),
+              }),
+            );
           }
         }
       }

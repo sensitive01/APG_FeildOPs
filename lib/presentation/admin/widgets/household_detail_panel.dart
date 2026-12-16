@@ -34,6 +34,16 @@ class _HouseholdDetailPanelState extends State<HouseholdDetailPanel> {
     _selectedAgentId = widget.household['assigned_agent_id'] as String?;
   }
 
+  @override
+  void didUpdateWidget(covariant HouseholdDetailPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.household['id'] != widget.household['id']) {
+      _selectedAgentId = widget.household['assigned_agent_id'] as String?;
+      _loadingMembers = true;
+      _loadMembers();
+    }
+  }
+
   Future<void> _loadMembers() async {
     try {
       final members = await SupabaseService.instance.client
@@ -53,16 +63,40 @@ class _HouseholdDetailPanelState extends State<HouseholdDetailPanel> {
   }
 
   Future<void> _assignAgent() async {
-    if (_selectedAgentId == null) return;
+    final householdId = widget.household['id'] as String;
+    final client = SupabaseService.instance.client;
     try {
-      await SupabaseService.instance.client
+      // 1. Update households.assigned_agent_id (supports unassigning when null)
+      await client
           .from('households')
           .update({'assigned_agent_id': _selectedAgentId})
-          .eq('id', widget.household['id'] as String);
+          .eq('id', householdId);
+
+      // 2. Sync household_agent_assignments (source of truth for Field Agent & RLS)
+      await client
+          .from('household_agent_assignments')
+          .update({'is_active': false})
+          .eq('household_id', householdId)
+          .eq('is_active', true);
+
+      if (_selectedAgentId != null) {
+        await client.from('household_agent_assignments').insert({
+          'household_id': householdId,
+          'agent_id': _selectedAgentId,
+          'is_active': true,
+        });
+      }
+
       widget.onUpdated();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Agent assigned successfully')),
+          SnackBar(
+            content: Text(
+              _selectedAgentId == null
+                  ? 'Agent unassigned successfully'
+                  : 'Agent assigned successfully',
+            ),
+          ),
         );
       }
     } catch (e) {

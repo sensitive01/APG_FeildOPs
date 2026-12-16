@@ -79,6 +79,17 @@ class _AdminUserManagementScreenState extends State<AdminUserManagementScreen> {
   }
 
   Future<void> _toggleUserStatus(Map<String, dynamic> user) async {
+    final currentUid = SupabaseService.instance.currentUser?.id;
+    if (user['id'] == currentUid) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('You cannot deactivate your own Admin account.'),
+          ),
+        );
+      }
+      return;
+    }
     final isActive = user['is_active'] as bool? ?? true;
     final confirmed = await AdminConfirmDialog.show(
       context,

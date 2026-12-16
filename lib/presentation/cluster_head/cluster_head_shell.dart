@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+
+import '../../bloc/blocs.dart';
 
 import '../../routes/app_routes.dart';
 import '../../services/supabase_service.dart';
@@ -87,6 +90,7 @@ class _ClusterHeadShellState extends State<ClusterHeadShell> {
   }
 
   Future<void> _handleLogout() async {
+    context.read<AuthBloc>().add(const AuthLogoutRequested());
     await SupabaseService.instance.signOut();
     if (mounted) context.go(AppRoutes.signUpLoginScreen);
   }

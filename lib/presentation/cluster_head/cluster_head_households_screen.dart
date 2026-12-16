@@ -6,6 +6,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/empty_state_widget.dart';
 import '../admin/widgets/admin_data_table.dart';
 import '../admin/widgets/create_household_dialog.dart';
+import '../admin/widgets/household_detail_panel.dart';
 import './cluster_head_shell.dart';
 
 class ClusterHeadHouseholdsScreen extends StatefulWidget {
@@ -23,6 +24,8 @@ class _ClusterHeadHouseholdsScreenState
   List<Map<String, dynamic>> _households = [];
   String? _clusterId;
   List<Map<String, dynamic>> _clusterList = [];
+  List<Map<String, dynamic>> _clusterAgents = [];
+  Map<String, dynamic>? _selectedHousehold;
   final _searchController = TextEditingController();
   String _searchQuery = '';
   int _currentPage = 0;
@@ -63,14 +66,26 @@ class _ClusterHeadHouseholdsScreenState
       final clusterId = chRecord['cluster_id'] as String;
       final clusterData = chRecord['clusters'] as Map<String, dynamic>?;
 
-      final data = await SupabaseService.instance.client
-          .from('households')
-          .select(
-            '*, user_profiles!assigned_agent_id(full_name), household_members(id), surveys(status)',
-          )
-          .eq('cluster_id', clusterId)
-          .order('hh_id');
-      final households = List<Map<String, dynamic>>.from(data as List);
+      final results = await Future.wait([
+        SupabaseService.instance.client
+            .from('households')
+            .select(
+              '*, user_profiles!assigned_agent_id(full_name), household_members(id), surveys(status)',
+            )
+            .eq('cluster_id', clusterId)
+            .order('hh_id'),
+        SupabaseService.instance.client
+            .from('field_agent_cluster_assignments')
+            .select('agent_id, user_profiles!agent_id(id, full_name, is_active)')
+            .eq('cluster_id', clusterId)
+            .eq('is_active', true),
+      ]);
+      final households = List<Map<String, dynamic>>.from(results[0] as List);
+      final agents = (results[1] as List)
+          .map((a) => a['user_profiles'] as Map<String, dynamic>?)
+          .where((u) => u != null && (u['is_active'] as bool? ?? true))
+          .cast<Map<String, dynamic>>()
+          .toList();
 
       if (mounted) {
         setState(() {
@@ -87,6 +102,14 @@ class _ClusterHeadHouseholdsScreenState
                 ]
               : [];
           _households = households;
+          _clusterAgents = agents;
+          if (_selectedHousehold != null) {
+            final selId = _selectedHousehold!['id'];
+            _selectedHousehold = households.cast<Map<String, dynamic>?>().firstWhere(
+              (h) => h?['id'] == selId,
+              orElse: () => null,
+            );
+          }
           _isLoading = false;
         });
       }
@@ -119,26 +142,68 @@ class _ClusterHeadHouseholdsScreenState
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 768;
     return ClusterHeadShell(
       selectedIndex: 2,
-      child: Column(
-        children: [
-          _buildTopBar(),
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _error != null
-                ? Center(
-                    child: Text(
-                      _error!,
-                      style: GoogleFonts.manrope(color: AppTheme.error),
+      child: isMobile
+          ? (_selectedHousehold != null
+              ? HouseholdDetailPanel(
+                  household: _selectedHousehold!,
+                  fieldAgents: _clusterAgents,
+                  onClose: () => setState(() => _selectedHousehold = null),
+                  onUpdated: _loadData,
+                )
+              : Column(
+                  children: [
+                    _buildTopBar(),
+                    Expanded(
+                      child: _isLoading
+                          ? const Center(child: CircularProgressIndicator())
+                          : _error != null
+                          ? Center(
+                              child: Text(
+                                _error!,
+                                style: GoogleFonts.manrope(color: AppTheme.error),
+                              ),
+                            )
+                          : _buildTable(),
                     ),
-                  )
-                : _buildTable(),
-          ),
-          _buildPagination(),
-        ],
-      ),
+                    _buildPagination(),
+                  ],
+                ))
+          : Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    children: [
+                      _buildTopBar(),
+                      Expanded(
+                        child: _isLoading
+                            ? const Center(child: CircularProgressIndicator())
+                            : _error != null
+                            ? Center(
+                                child: Text(
+                                  _error!,
+                                  style: GoogleFonts.manrope(
+                                    color: AppTheme.error,
+                                  ),
+                                ),
+                              )
+                            : _buildTable(),
+                      ),
+                      _buildPagination(),
+                    ],
+                  ),
+                ),
+                if (_selectedHousehold != null)
+                  HouseholdDetailPanel(
+                    household: _selectedHousehold!,
+                    fieldAgents: _clusterAgents,
+                    onClose: () => setState(() => _selectedHousehold = null),
+                    onUpdated: _loadData,
+                  ),
+              ],
+            ),
     );
   }
 
@@ -305,6 +370,7 @@ class _ClusterHeadHouseholdsScreenState
           'Field Agent',
           'Survey Status',
         ],
+        onRowTap: (idx) => setState(() => _selectedHousehold = rows[idx]),
         rows: rows.map((h) {
           final agent = h['user_profiles'] as Map<String, dynamic>?;
           final members = h['household_members'] as List?;

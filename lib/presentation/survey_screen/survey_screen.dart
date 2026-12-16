@@ -3423,7 +3423,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
         for (final s in hhSurveys) {
           if ((s['status'] as String?) == 'draft') {
             localRow = s;
-            final foundId = s['id'] as String?;
+            final foundId = (s['survey_id'] ?? s['id']) as String?;
             if (foundId != null && foundId.isNotEmpty) {
               _currentSurveyId = foundId;
             }
@@ -6339,6 +6339,29 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
       // Determine the target status
       final targetStatus = 'submitted';
+
+      // Offline submission fallback: queue locally and drain when online
+      if (!ConnectivityService.instance.isOnline) {
+        if (!LocalDatabaseService.instance.isAvailable) {
+          throw Exception('Offline and local storage unavailable');
+        }
+        await _performLocalDraftSave(
+          uid: uid,
+          status: targetStatus,
+          silent: true,
+        );
+        _refreshSyncStatus();
+        if (mounted) setState(() => _isSubmitting = false);
+        if (!mounted) return;
+        Fluttertoast.showToast(
+          msg: 'Offline: Survey queued for submission when online',
+          backgroundColor: AppTheme.primary,
+          textColor: Colors.white,
+        );
+        context.pop();
+        return;
+      }
+
       final encryptedResponses = PrivacyMaskUtils.transformAadhaarInResponses(
         _answers,
         encrypt: true,

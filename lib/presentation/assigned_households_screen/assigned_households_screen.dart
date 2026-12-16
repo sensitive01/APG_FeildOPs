@@ -64,6 +64,103 @@ class _AssignedHouseholdsScreenState extends State<AssignedHouseholdsScreen> {
     context.read<HouseholdsBloc>().add(const HouseholdsFetchRequested());
   }
 
+  void _showCorrectionsSheet(List<HouseholdModel> allHouseholds) {
+    final returned = allHouseholds
+        .where((h) => h.surveyStatus == SurveyStatus.correctionRequired)
+        .toList();
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.notifications_active_rounded,
+                    color: AppTheme.warning,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Notifications (${returned.length})',
+                    style: GoogleFonts.manrope(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (returned.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Text(
+                    'No surveys currently require correction.',
+                    style: GoogleFonts.manrope(
+                      fontSize: 13,
+                      color: const Color(0xFF6B7280),
+                    ),
+                  ),
+                )
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 320),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: returned.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (_, idx) {
+                      final h = returned[idx];
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(
+                          Icons.warning_amber_rounded,
+                          color: AppTheme.warning,
+                        ),
+                        title: Text(
+                          '${h.name} (${h.id})',
+                          style: GoogleFonts.manrope(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          h.rejectionReason?.isNotEmpty == true
+                              ? h.rejectionReason!
+                              : 'Correction requested by Cluster Head',
+                          style: GoogleFonts.manrope(fontSize: 12),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () async {
+                          Navigator.pop(ctx);
+                          await context.push(
+                            AppRoutes.surveyScreen,
+                            extra: _buildSurveyExtra(h),
+                          );
+                          if (!mounted) return;
+                          context.read<HouseholdsBloc>().add(
+                                const HouseholdsFetchRequested(),
+                              );
+                        },
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _handleLogout() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -158,6 +255,8 @@ class _AssignedHouseholdsScreenState extends State<AssignedHouseholdsScreen> {
                           : 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?w=80',
                       avatarSemanticLabel: 'Field agent profile photo: $agentName',
                       notificationCount: correctionCount,
+                      onNotificationsTap: () =>
+                          _showCorrectionsSheet(allHouseholds),
                       onLogout: _handleLogout,
                     ),
                   ),

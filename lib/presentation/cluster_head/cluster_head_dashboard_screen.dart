@@ -83,7 +83,7 @@ class _ClusterHeadDashboardScreenState
         memberCount = membersResp.count;
       }
 
-      // Get surveys
+      // Get full survey status counts + latest 10 recent surveys
       int submitted = 0,
           draft = 0,
           underReview = 0,
@@ -91,32 +91,52 @@ class _ClusterHeadDashboardScreenState
           approved = 0;
       List<Map<String, dynamic>> recentSurveys = [];
       if (householdIds.isNotEmpty) {
-        final surveysData = await SupabaseService.instance.client
+        final client = SupabaseService.instance.client;
+        final surveyFutures = await Future.wait([
+          client
+              .from('surveys')
+              .select('id')
+              .inFilter('household_id', householdIds)
+              .eq('status', 'submitted')
+              .count(),
+          client
+              .from('surveys')
+              .select('id')
+              .inFilter('household_id', householdIds)
+              .eq('status', 'draft')
+              .count(),
+          client
+              .from('surveys')
+              .select('id')
+              .inFilter('household_id', householdIds)
+              .eq('status', 'under_review')
+              .count(),
+          client
+              .from('surveys')
+              .select('id')
+              .inFilter('household_id', householdIds)
+              .eq('status', 'correction_required')
+              .count(),
+          client
+              .from('surveys')
+              .select('id')
+              .inFilter('household_id', householdIds)
+              .eq('status', 'approved')
+              .count(),
+        ]);
+        submitted = surveyFutures[0].count;
+        draft = surveyFutures[1].count;
+        underReview = surveyFutures[2].count;
+        correction = surveyFutures[3].count;
+        approved = surveyFutures[4].count;
+
+        final surveysData = await client
             .from('surveys')
             .select('id, status, households(hh_id, name), created_at')
             .inFilter('household_id', householdIds)
             .order('created_at', ascending: false)
             .limit(10);
         recentSurveys = List<Map<String, dynamic>>.from(surveysData as List);
-        for (final s in recentSurveys) {
-          switch (s['status']) {
-            case 'submitted':
-              submitted++;
-              break;
-            case 'draft':
-              draft++;
-              break;
-            case 'under_review':
-              underReview++;
-              break;
-            case 'correction_required':
-              correction++;
-              break;
-            case 'approved':
-              approved++;
-              break;
-          }
-        }
       }
 
       // Open questions

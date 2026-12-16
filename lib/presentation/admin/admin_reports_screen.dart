@@ -96,11 +96,15 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
       try {
         rows = await client
             .from('surveys')
-            .select('id, household_id, survey_round, status, submitted_at, responses, households(village, district)');
+            .select(
+              'id, household_id, survey_round, status, submitted_at, responses, households(state, cluster_id, village, district)',
+            );
       } catch (_) {
         rows = await client
             .from('surveys')
-            .select('id, household_id, status, submitted_at, responses, households(village, district)');
+            .select(
+              'id, household_id, status, submitted_at, responses, households(state, cluster_id, village, district)',
+            );
       }
       final allSurveys = rows.map((e) => Map<String, dynamic>.from(e as Map)).toList();
       final surveys = _filterSurveys(allSurveys);
@@ -875,22 +879,22 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
       if (r.containsKey('H-ITK-HOLDERS-DOCS') || r.keys.any((k) => k.startsWith('H-'))) {
         counts['6. Natural Farming & ITK'] = counts['6. Natural Farming & ITK']! + 1;
       }
-      if (r.containsKey('R-GENDER-DECISION-MAKING') || r.containsKey('T-GENDER-WORK')) {
+      if (r.containsKey('R-GENDER-DECISION-MAKING') || r.containsKey('T-GENDER-WORK-DISTRIBUTION') || r.containsKey('Q-GENDER-PARTICIPATION')) {
         counts['7. Gender & Decision Making'] = counts['7. Gender & Decision Making']! + 1;
       }
       if (r.containsKey('b1_members')) {
         counts['8. Youth & Skills'] = counts['8. Youth & Skills']! + 1;
       }
-      if (r.containsKey('M-SCHEME-MATRIX')) {
+      if (r.containsKey('O-SCHEME-MATRIX') || r.containsKey('M-SCHEME-MATRIX')) {
         counts['9. Govt. Schemes'] = counts['9. Govt. Schemes']! + 1;
       }
       if (r.containsKey('S-HOUSEHOLD-EXPENDITURE')) {
         counts['10. Expenditure'] = counts['10. Expenditure']! + 1;
       }
-      if (r.containsKey('U-FOOD-SECURITY')) {
+      if (r.containsKey('T-FOOD-SECURITY') || r.containsKey('U-FOOD-SECURITY')) {
         counts['11. Food Security'] = counts['11. Food Security']! + 1;
       }
-      if (r.containsKey('W-BORDER-CONSTRAINTS')) {
+      if (r.containsKey('X-BORDER-SPECIFIC-CONSTRAINTS') || r.containsKey('W-BORDER-CONSTRAINTS')) {
         counts['12. Border Constraints'] = counts['12. Border Constraints']! + 1;
       }
       if (r.containsKey('X-OBSERVATIONS')) {
@@ -1238,7 +1242,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
       if (members is List) memberCount += members.length;
       final crops = resp['D_crop_records'];
       if (crops is List && crops.isNotEmpty) cropHh++;
-      final inc = resp['J_HOUSEHOLD_INCOME'];
+      final inc = resp['J-HOUSEHOLD-INCOME'] ?? resp['J_HOUSEHOLD_INCOME'];
       if (inc is Map && inc['total_annual_income'] != null) {
         totalIncome += num.tryParse(inc['total_annual_income'].toString()) ?? 0;
       }
