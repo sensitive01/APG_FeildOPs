@@ -78,12 +78,12 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
             )
             .order('cluster_name'),
         client
-            .from('cluster_heads')
+            .from('user_profiles')
             .select(
-              '*, user_profiles!cluster_heads_user_id_fkey(id, full_name, email, phone, username, is_active), clusters(cluster_name)',
+              '*, cluster_heads!cluster_heads_user_id_fkey(cluster_id, is_active, clusters(cluster_name))',
             )
-            .eq('is_active', true)
-            .order('assigned_at', ascending: false),
+            .eq('role', 'CLUSTER_HEAD')
+            .order('full_name'),
         client
             .from('user_profiles')
             .select(
@@ -322,40 +322,44 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
       );
     }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: AdminDataTable(
-        columns: const [
-          'Code',
-          'Name',
-          'District',
-          'State',
-          'Cluster Head',
-          'Status',
-          'Actions',
-        ],
-        rows: filtered.map((c) {
-          final heads = c['cluster_heads'] as List?;
-          final activeHead = heads?.firstWhere(
-            (h) => h['is_active'] == true,
-            orElse: () => null,
-          );
-          final headName =
-              activeHead?['user_profiles']?['full_name'] as String? ?? '—';
-          return [
-            c['cluster_code'] ?? '—',
-            c['cluster_name'] ?? '—',
-            c['district'] ?? '—',
-            c['state'] ?? '—',
-            headName,
-            c['is_active'] == true ? 'Active' : 'Inactive',
-            _buildActionButtons(
-              onEdit: () => _showEditClusterDialog(c),
-              onToggle: () => _toggleClusterStatus(c),
-              isActive: c['is_active'] == true,
-            ),
-          ];
-        }).toList(),
+    return RefreshIndicator(
+      onRefresh: _loadAll,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(24),
+        child: AdminDataTable(
+          columns: const [
+            'Code',
+            'Name',
+            'District',
+            'State',
+            'Cluster Head',
+            'Status',
+            'Actions',
+          ],
+          rows: filtered.map((c) {
+            final heads = c['cluster_heads'] as List?;
+            final activeHead = heads?.firstWhere(
+              (h) => h['is_active'] == true,
+              orElse: () => null,
+            );
+            final headName =
+                activeHead?['user_profiles']?['full_name'] as String? ?? '—';
+            return [
+              c['cluster_code'] ?? '—',
+              c['cluster_name'] ?? '—',
+              c['district'] ?? '—',
+              c['state'] ?? '—',
+              headName,
+              c['is_active'] == true ? 'Active' : 'Inactive',
+              _buildActionButtons(
+                onEdit: () => _showEditClusterDialog(c),
+                onToggle: () => _toggleClusterStatus(c),
+                isActive: c['is_active'] == true,
+              ),
+            ];
+          }).toList(),
+        ),
       ),
     );
   }
@@ -365,9 +369,9 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
   Widget _buildClusterHeadsTab() {
     final filtered = _clusterHeads.where((ch) {
       if (_searchQuery.isEmpty) return true;
-      final name = (ch['user_profiles']?['full_name'] as String? ?? '')
-          .toLowerCase();
-      return name.contains(_searchQuery);
+      final name = (ch['full_name'] as String? ?? '').toLowerCase();
+      final email = (ch['email'] as String? ?? '').toLowerCase();
+      return name.contains(_searchQuery) || email.contains(_searchQuery);
     }).toList();
 
     if (filtered.isEmpty) {
@@ -378,28 +382,37 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
       );
     }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: AdminDataTable(
-        columns: const ['Name', 'Email', 'Cluster', 'Status', 'Actions'],
-        rows: filtered.map((ch) {
-          final profile = ch['user_profiles'] as Map<String, dynamic>?;
-          final cluster = ch['clusters'] as Map<String, dynamic>?;
-          return [
-            profile?['full_name'] ?? '—',
-            profile?['email'] ?? '—',
-            cluster?['cluster_name'] ?? '—',
-            profile?['is_active'] == true ? 'Active' : 'Inactive',
-            _buildActionButtons(
-              onEdit: () => _showEditClusterHeadDialog(ch),
-              onToggle: () => _toggleUserStatus(
-                profile?['id'] as String?,
-                profile?['is_active'] == true,
+    return RefreshIndicator(
+      onRefresh: _loadAll,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(24),
+        child: AdminDataTable(
+          columns: const ['Name', 'Email', 'Cluster', 'Status', 'Actions'],
+          rows: filtered.map((ch) {
+            final assignments = ch['cluster_heads'] as List?;
+            final activeAssign = assignments?.firstWhere(
+              (a) => a['is_active'] == true,
+              orElse: () => null,
+            );
+            final clusterName =
+                activeAssign?['clusters']?['cluster_name'] as String? ?? '—';
+            return [
+              ch['full_name'] ?? '—',
+              ch['email'] ?? '—',
+              clusterName,
+              ch['is_active'] == true ? 'Active' : 'Inactive',
+              _buildActionButtons(
+                onEdit: () => _showEditClusterHeadDialog(ch),
+                onToggle: () => _toggleUserStatus(
+                  ch['id'] as String?,
+                  ch['is_active'] == true,
+                ),
+                isActive: ch['is_active'] == true,
               ),
-              isActive: profile?['is_active'] == true,
-            ),
-          ];
-        }).toList(),
+            ];
+          }).toList(),
+        ),
       ),
     );
   }
@@ -423,41 +436,45 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
       );
     }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: AdminDataTable(
-        columns: const [
-          'Name',
-          'Email',
-          'Username',
-          'Cluster',
-          'Status',
-          'Actions',
-        ],
-        rows: filtered.map((fa) {
-          final assignments = fa['field_agent_cluster_assignments'] as List?;
-          final activeAssign = assignments?.firstWhere(
-            (a) => a['is_active'] == true,
-            orElse: () => null,
-          );
-          final clusterName =
-              activeAssign?['clusters']?['cluster_name'] as String? ?? '—';
-          return [
-            fa['full_name'] ?? '—',
-            fa['email'] ?? '—',
-            fa['username'] ?? '—',
-            clusterName,
-            fa['is_active'] == true ? 'Active' : 'Inactive',
-            _buildActionButtons(
-              onEdit: () => _showEditFieldAgentDialog(fa),
-              onToggle: () => _toggleUserStatus(
-                fa['id'] as String?,
-                fa['is_active'] == true,
+    return RefreshIndicator(
+      onRefresh: _loadAll,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(24),
+        child: AdminDataTable(
+          columns: const [
+            'Name',
+            'Email',
+            'Username',
+            'Cluster',
+            'Status',
+            'Actions',
+          ],
+          rows: filtered.map((fa) {
+            final assignments = fa['field_agent_cluster_assignments'] as List?;
+            final activeAssign = assignments?.firstWhere(
+              (a) => a['is_active'] == true,
+              orElse: () => null,
+            );
+            final clusterName =
+                activeAssign?['clusters']?['cluster_name'] as String? ?? '—';
+            return [
+              fa['full_name'] ?? '—',
+              fa['email'] ?? '—',
+              fa['username'] ?? '—',
+              clusterName,
+              fa['is_active'] == true ? 'Active' : 'Inactive',
+              _buildActionButtons(
+                onEdit: () => _showEditFieldAgentDialog(fa),
+                onToggle: () => _toggleUserStatus(
+                  fa['id'] as String?,
+                  fa['is_active'] == true,
+                ),
+                isActive: fa['is_active'] == true,
               ),
-              isActive: fa['is_active'] == true,
-            ),
-          ];
-        }).toList(),
+            ];
+          }).toList(),
+        ),
       ),
     );
   }
