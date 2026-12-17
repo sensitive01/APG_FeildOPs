@@ -33,6 +33,7 @@ class _AdminSurveysScreenState extends State<AdminSurveysScreen> {
   int _currentPage = 0;
   static const int _pageSize = 20;
   Map<String, Map<String, dynamic>> _questionMeta = {};
+  Map<String, Map<String, dynamic>> _questionMetaByCode = {};
 
   // Caches for specialized section data keyed by survey_id
   final Map<String, List<Map<String, dynamic>>> _lSeasonalityCache = {};
@@ -79,29 +80,36 @@ class _AdminSurveysScreenState extends State<AdminSurveysScreen> {
         SupabaseService.instance.client
             .from('survey_questions')
             .select(
-              'id, question_text, display_order, question_type, section_id, survey_sections(section_code, section_title)',
-            )
-            .eq('is_active', true),
+              'id, question_code, question_text, display_order, question_type, section_id, survey_sections(section_code, section_title)',
+            ),
       ]);
       if (mounted) {
         final meta = <String, Map<String, dynamic>>{};
+        final metaByCode = <String, Map<String, dynamic>>{};
         for (final row in (results[1] as List)) {
           final id = row['id'] as String?;
+          final code = (row['question_code'] as String?)?.trim().toUpperCase();
           final text = row['question_text'] as String?;
           if (id != null && text != null) {
             final sectionData = row['survey_sections'] as Map<String, dynamic>?;
-            meta[id] = {
+            final entry = {
+              'id': id,
               'question_text': text,
               'display_order': row['display_order'] as int? ?? 0,
               'section_code': sectionData?['section_code'] as String? ?? '',
               'section_title': sectionData?['section_title'] as String? ?? '',
               'question_type': row['question_type'] as String? ?? '',
             };
+            meta[id] = entry;
+            if (code != null && code.isNotEmpty) {
+              metaByCode.putIfAbsent(code, () => entry);
+            }
           }
         }
         setState(() {
           _surveys = List<Map<String, dynamic>>.from(results[0] as List);
           _questionMeta = meta;
+          _questionMetaByCode = metaByCode;
           _isLoading = false;
         });
       }
@@ -760,18 +768,64 @@ class _AdminSurveysScreenState extends State<AdminSurveysScreen> {
     );
 
     final List<Map<String, dynamic>> validEntries = [];
+    final seenQuestionIds = <String>{};
     for (final entry in responses.entries) {
       final key = entry.key;
-      if (!uuidPattern.hasMatch(key)) continue;
-      final meta = _questionMeta[key];
+      Map<String, dynamic>? meta;
+      String resolvedId = key;
+      if (uuidPattern.hasMatch(key)) {
+        meta = _questionMeta[key];
+      } else {
+        meta = _questionMetaByCode[key.trim().toUpperCase()];
+        if (meta != null && meta['id'] is String) {
+          resolvedId = meta['id'] as String;
+        }
+      }
       if (meta == null) continue;
+      if (!seenQuestionIds.add(resolvedId)) continue;
       validEntries.add({
-        'id': key,
+        'id': resolvedId,
         'value': entry.value,
         'question_text': meta['question_text'] as String,
         'display_order': meta['display_order'] as int,
         'section_code': meta['section_code'] as String,
         'section_title': meta['section_title'] as String,
+      });
+    }
+
+    // Surface structured A–D keys (used by in-app surveys) when not already present
+    const structuredFallbackMap = <String, Map<String, String>>{
+      'A3_respondent_name': {'sec': 'A', 'title': 'A: Respondent Details', 'label': 'Respondent name'},
+      'A6_mobile_number': {'sec': 'A', 'title': 'A: Respondent Details', 'label': 'Mobile number'},
+      'A7_aadhaar_number': {'sec': 'A', 'title': 'A: Respondent Details', 'label': 'Aadhar / EPIC No.'},
+      'A5_village': {'sec': 'A', 'title': 'A: Respondent Details', 'label': 'Village'},
+      'A5_block': {'sec': 'A', 'title': 'A: Respondent Details', 'label': 'Block'},
+      'A5_district': {'sec': 'A', 'title': 'A: Respondent Details', 'label': 'District'},
+      'A5_state': {'sec': 'A', 'title': 'A: Respondent Details', 'label': 'State'},
+      'B6_tribe': {'sec': 'B1', 'title': 'B1: Household Profile & Members', 'label': 'Tribe / Community'},
+      'B1_household_type': {'sec': 'B1', 'title': 'B1: Household Profile & Members', 'label': 'Household type'},
+      'B3_house_type': {'sec': 'B1', 'title': 'B1: Household Profile & Members', 'label': 'Type of house'},
+      'B7_family_size': {'sec': 'B1', 'title': 'B1: Household Profile & Members', 'label': 'Family size'},
+      'C2_total_land_owned': {'sec': 'C', 'title': 'C: Household Assets (Land, Water, Machinery)', 'label': 'Total land owned (acres)'},
+      'C3_cultivated_land': {'sec': 'C', 'title': 'C: Household Assets (Land, Water, Machinery)', 'label': 'Cultivated land (acres)'},
+      'C11_irrigation_sources': {'sec': 'C', 'title': 'C: Household Assets (Land, Water, Machinery)', 'label': 'Source of irrigation'},
+      'D1_farming_experience': {'sec': 'D', 'title': 'D: Agricultural Information & Cropping System', 'label': 'Experience in farming (yrs)'},
+      'D3_dominant_farming_system': {'sec': 'D', 'title': 'D: Agricultural Information & Cropping System', 'label': 'Farming system'},
+      'D4_seed_sources': {'sec': 'D', 'title': 'D: Agricultural Information & Cropping System', 'label': 'Source of seeds'},
+      'D8_changed_cropping_pattern': {'sec': 'D', 'title': 'D: Agricultural Information & Cropping System', 'label': 'Changed cropping pattern (5 yrs)'},
+    };
+    int fallbackOrder = 900;
+    for (final spec in structuredFallbackMap.entries) {
+      final val = responses[spec.key];
+      final formatted = _formatResponseValue(val);
+      if (formatted.isEmpty || formatted == '—') continue;
+      validEntries.add({
+        'id': spec.key,
+        'value': val,
+        'question_text': spec.value['label']!,
+        'display_order': fallbackOrder++,
+        'section_code': spec.value['sec']!,
+        'section_title': spec.value['title']!,
       });
     }
 
@@ -791,139 +845,350 @@ class _AdminSurveysScreenState extends State<AdminSurveysScreen> {
       );
     }
 
+    String normalizeSectionCode(String raw) {
+      return raw.trim().toUpperCase().replaceFirst(RegExp(r'^SEC-'), '');
+    }
+
     final Map<String, List<Map<String, dynamic>>> grouped = {};
+    final seenQuestionTextBySection = <String, Set<String>>{};
     for (final entry in validEntries) {
-      final code = entry['section_code'] as String;
+      final rawCode = entry['section_code'] as String;
+      final code = normalizeSectionCode(rawCode);
+      final qText = (entry['question_text'] as String).trim().toLowerCase();
+      final seen = seenQuestionTextBySection.putIfAbsent(code, () => {});
+      if (qText.isNotEmpty && !seen.add(qText)) {
+        continue;
+      }
       grouped.putIfAbsent(code, () => []).add(entry);
     }
 
-    final sortedSectionCodes = grouped.keys.toList()..sort();
+    final specializedBySection = _buildSpecializedWidgetsBySection(
+      surveyId,
+      responses,
+    );
+
+    final allCodes = <String>{
+      ...grouped.keys,
+      for (final e in specializedBySection.entries)
+        if (e.value.isNotEmpty) normalizeSectionCode(e.key),
+    };
+
+    int compareSectionCodes(String a, String b) {
+      final na = normalizeSectionCode(a);
+      final nb = normalizeSectionCode(b);
+      final ma = RegExp(r'^([A-Z]+)(\d*)').firstMatch(na);
+      final mb = RegExp(r'^([A-Z]+)(\d*)').firstMatch(nb);
+      final la = ma?.group(1) ?? na;
+      final lb = mb?.group(1) ?? nb;
+      final letterCmp = la.compareTo(lb);
+      if (letterCmp != 0) return letterCmp;
+      final numA = int.tryParse(ma?.group(2) ?? '') ?? 0;
+      final numB = int.tryParse(mb?.group(2) ?? '') ?? 0;
+      if (numA != numB) return numA.compareTo(numB);
+      return na.compareTo(nb);
+    }
+
+    final sortedSectionCodes = allCodes.toList()..sort(compareSectionCodes);
 
     final List<Widget> sectionWidgets = [];
     for (final sectionCode in sortedSectionCodes) {
-      final questions = grouped[sectionCode]!;
-      questions.sort(
-        (a, b) =>
-            (a['display_order'] as int).compareTo(b['display_order'] as int),
-      );
+      final questions = grouped[sectionCode];
+      if (questions != null && questions.isNotEmpty) {
+        questions.sort(
+          (a, b) =>
+              (a['display_order'] as int).compareTo(b['display_order'] as int),
+        );
 
-      final sectionTitle = questions.first['section_title'] as String;
-      final displayTitle = sectionTitle.isNotEmpty
-          ? sectionTitle
-          : (sectionCode.isNotEmpty ? '$sectionCode.' : 'Other');
+        final sectionTitle = questions.first['section_title'] as String;
+        final displayTitle = sectionTitle.isNotEmpty
+            ? sectionTitle
+            : (sectionCode.isNotEmpty ? '$sectionCode.' : 'Other');
 
-      sectionWidgets.add(
-        Padding(
-          padding: const EdgeInsets.only(top: 12, bottom: 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                displayTitle,
-                style: GoogleFonts.manrope(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF374151),
-                ),
-              ),
-              const Divider(height: 8, thickness: 1),
-            ],
-          ),
-        ),
-      );
-
-      for (final q in questions) {
         sectionWidgets.add(
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Row(
+            padding: const EdgeInsets.only(top: 12, bottom: 4),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    q['question_text'] as String,
-                    style: GoogleFonts.manrope(
-                      fontSize: 12,
-                      color: const Color(0xFF6B7280),
-                    ),
+                Text(
+                  displayTitle,
+                  style: GoogleFonts.manrope(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF374151),
                   ),
                 ),
-                Expanded(
-                  flex: 3,
-                  child: Text(
-                    _formatResponseValue(q['value']),
-                    style: GoogleFonts.manrope(fontSize: 13),
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 2,
-                  ),
-                ),
+                const Divider(height: 8, thickness: 1),
               ],
             ),
           ),
         );
-      }
 
-      if (sectionCode == 'K') {
-        double kTotal = 0;
         for (final q in questions) {
-          final qMeta = _questionMeta[q['id'] as String?];
-          final qType = qMeta?['question_type'] as String? ?? '';
-          if (qType == 'number') {
-            final raw = q['value'];
-            if (raw != null) {
-              final parsed = double.tryParse(raw.toString());
-              if (parsed != null) kTotal += parsed;
+          sectionWidgets.add(
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      q['question_text'] as String,
+                      style: GoogleFonts.manrope(
+                        fontSize: 12,
+                        color: const Color(0xFF6B7280),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 3,
+                    child: Text(
+                      _formatResponseValue(q['value']),
+                      style: GoogleFonts.manrope(fontSize: 13),
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 2,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        if (sectionCode == 'K') {
+          double kTotal = 0;
+          for (final q in questions) {
+            final qMeta = _questionMeta[q['id'] as String?];
+            final qType = qMeta?['question_type'] as String? ?? '';
+            if (qType == 'number') {
+              final raw = q['value'];
+              if (raw != null) {
+                final parsed = double.tryParse(raw.toString());
+                if (parsed != null) kTotal += parsed;
+              }
             }
           }
-        }
-        final totalDisplay = kTotal == kTotal.truncateToDouble()
-            ? '₹${kTotal.toInt().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')}'
-            : '₹${kTotal.toStringAsFixed(2)}';
+          final totalDisplay = kTotal == kTotal.truncateToDouble()
+              ? '₹${kTotal.toInt().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')}'
+              : '₹${kTotal.toStringAsFixed(2)}';
 
-        sectionWidgets.add(const Divider(height: 12, thickness: 1));
-        sectionWidgets.add(
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    'Total Annual Household Income (Rs.)',
-                    style: GoogleFonts.manrope(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF374151),
+          sectionWidgets.add(const Divider(height: 12, thickness: 1));
+          sectionWidgets.add(
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      'Total Annual Household Income (Rs.)',
+                      style: GoogleFonts.manrope(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF374151),
+                      ),
                     ),
                   ),
-                ),
-                Expanded(
-                  flex: 3,
-                  child: Text(
-                    totalDisplay,
-                    style: GoogleFonts.manrope(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF374151),
+                  Expanded(
+                    flex: 3,
+                    child: Text(
+                      totalDisplay,
+                      style: GoogleFonts.manrope(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF374151),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        );
+          );
+        }
+      }
+
+      final extraWidgets = specializedBySection[sectionCode];
+      if (extraWidgets != null && extraWidgets.isNotEmpty) {
+        sectionWidgets.addAll(extraWidgets);
       }
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ...sectionWidgets,
-        ..._buildAllSpecializedWidgets(surveyId, responses),
-      ],
+      children: sectionWidgets,
     );
+  }
+
+  // ─── Specialized sections mapped by canonical section code (A -> Z) ────────
+  Map<String, List<Widget>> _buildSpecializedWidgetsBySection(
+    String? surveyId,
+    Map<String, dynamic>? responses,
+  ) {
+    return {
+      'C': _buildHouseholdAssetsWidget(surveyId),
+      'D': [
+        ..._buildCroppingPatternWidget(surveyId),
+        ..._buildCropsWidget(surveyId),
+      ],
+      'E': _buildLivestockWidget(surveyId),
+      'F': _buildPestsDiseaseWidget(surveyId),
+      'G': _buildCompactMapSection(
+        'Section G: Organic & Natural Farming',
+        responses?['G-ORGANIC-FARMING'],
+      ),
+      'H': [
+        ..._buildItkWidget(responses),
+        ..._buildCompactMapSection(
+          'Section H: Indigenous Technical Knowledge (ITK)',
+          responses?['H-ITK-SECTION'],
+        ),
+        ..._buildCompactMapSection(
+          'Section H: ITK Holders & Documentation',
+          responses?['H-ITK-HOLDERS-DOCS'],
+        ),
+      ],
+      'I': _buildCompactMapSection(
+        'Section I: Processing & Value-Addition Interest',
+        responses?['I-PROCESSING-VALUE-ADDITION'],
+      ),
+      'J': _buildCompactMapSection(
+        'Section J: Household Income Distribution',
+        responses?[kHouseholdIncomeKey],
+      ),
+      'K': _buildLSeasonalityWidget(surveyId),
+      'L': _buildCompactMapSection(
+        'Section L: Marketing of Farm Produce',
+        responses?[kProduceMarketingKey],
+      ),
+      'M': _buildCompactMapSection(
+        'Section M: Seed Production',
+        responses?['M-SEED-PRODUCTION'],
+      ),
+      'O': [
+        ..._buildSchemeMatrixWidget(responses),
+        ..._buildCompactMapSection(
+          'Section O: Access to Extension Services',
+          responses?['O-EXTENSION-SERVICES'],
+        ),
+      ],
+      'P': _buildCompactMapSection(
+        'Section P: Financial Inclusion / Access',
+        responses?['P-FINANCIAL-INCLUSION'],
+      ),
+      'P2': _buildP2TrainingNeedsWidget(responses),
+      'Q': _buildCompactMapSection(
+        'Section Q: Gender, Women & Youth Participation',
+        responses?[kGenderParticipationKey],
+      ),
+      'R': _buildCompactMapSection(
+        'Section R: Gender & Decision Making',
+        responses?['R-GENDER-DECISION-MAKING'],
+      ),
+      'S': [
+        ..._buildCompactMapSection(
+          'Section S: Major Household Expenditure',
+          responses?['S-HOUSEHOLD-EXPENDITURE'],
+        ),
+        ..._buildCompactMapSection(
+          'Section S: Operational Gap',
+          responses?['S-OPERATIONAL-GAP'],
+        ),
+      ],
+      'T': [
+        ..._buildCompactMapSection(
+          'Section T: Gender Based Work Distribution',
+          responses?['T-GENDER-WORK-DISTRIBUTION'],
+        ),
+        ..._buildCompactMapSection(
+          'Section T: Food Security & Nutrition',
+          responses?[kFoodSecurityKey],
+        ),
+      ],
+      'U': _buildCompactMapSection(
+        'Section U: Training Needs & Extras',
+        responses?['U-TRAINING-EXTRAS'],
+      ),
+      'V': _buildCompactMapSection(
+        'Section V: Border-Specific Constraints',
+        responses?['X-BORDER-SPECIFIC-CONSTRAINTS'] ??
+            responses?['X-BORDER-CONSTRAINTS'],
+      ),
+      'W': _buildCompactMapSection(
+        'Section W: Household Priority Needs',
+        responses?['Y-HOUSEHOLD-PRIORITY-NEEDS'] ??
+            responses?['Y-PRIORITY-NEEDS'],
+      ),
+      'X': _buildCompactMapSection(
+        'Section X: Enumerator Observation',
+        responses?['Z-ENUMERATOR-OBSERVATION'],
+      ),
+    };
+  }
+
+  List<Widget> _buildCompactMapSection(String title, dynamic raw) {
+    if (raw == null) return [];
+    dynamic decoded = raw;
+    if (raw is String) {
+      final trimmed = raw.trim();
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        try {
+          decoded = _parseJsonList(trimmed.startsWith('[') ? trimmed : '[$trimmed]');
+          if (trimmed.startsWith('{') && decoded is List && decoded.isNotEmpty) {
+            decoded = decoded.first;
+          }
+        } catch (_) {}
+      }
+    }
+
+    final rows = <Widget>[];
+    String prettyLabel(String k) {
+      final label = k
+          .replaceAll('_', ' ')
+          .replaceAllMapped(
+            RegExp(r'([a-z])([A-Z])'),
+            (m) => '${m[1]} ${m[2]}',
+          )
+          .trim();
+      if (label.isEmpty) return '';
+      return '${label[0].toUpperCase()}${label.substring(1)}';
+    }
+
+    void addMapEntries(Map m, {String prefix = ''}) {
+      for (final e in m.entries) {
+        final v = e.value;
+        final label = prettyLabel(e.key.toString());
+        if (v is Map) {
+          addMapEntries(v, prefix: prefix.isEmpty ? label : '$prefix — $label');
+          continue;
+        }
+        final formatted = _formatResponseValue(v);
+        if (formatted.isEmpty || formatted == '—') continue;
+        rows.add(_kvRow(prefix.isEmpty ? label : '$prefix: $label', formatted));
+      }
+    }
+
+    if (decoded is Map) {
+      addMapEntries(decoded);
+    } else if (decoded is List) {
+      for (int i = 0; i < decoded.length; i++) {
+        final item = decoded[i];
+        if (item is Map) {
+          addMapEntries(item, prefix: '#${i + 1}');
+        } else {
+          final f = _formatResponseValue(item);
+          if (f.isNotEmpty && f != '—') rows.add(_kvRow('#${i + 1}', f));
+        }
+      }
+    } else {
+      final formatted = _formatResponseValue(decoded);
+      if (formatted.isNotEmpty && formatted != '—') {
+        rows.add(_kvRow(title, formatted));
+      }
+    }
+    if (rows.isEmpty) return [];
+    return [_sectionHeader(title), ...rows];
   }
 
   // ─── Master builder for all specialized sections ──────────────────────────
@@ -931,52 +1196,9 @@ class _AdminSurveysScreenState extends State<AdminSurveysScreen> {
     String? surveyId,
     Map<String, dynamic>? responses,
   ) {
+    final bySection = _buildSpecializedWidgetsBySection(surveyId, responses);
     return [
-      ..._buildHouseholdAssetsWidget(surveyId),
-      ..._buildLivestockWidget(surveyId),
-      ..._buildCroppingPatternWidget(surveyId),
-      ..._buildCropsWidget(surveyId),
-      ..._buildPestsDiseaseWidget(surveyId),
-      ..._buildItkWidget(responses),
-      ..._buildLSeasonalityWidget(surveyId),
-      ..._buildSchemeMatrixWidget(responses),
-      ..._buildP2TrainingNeedsWidget(responses),
-      if (responses != null && responses[kHouseholdIncomeKey] != null) ...[
-        _sectionHeader('Section J: Household Income Distribution'),
-        HouseholdIncomeSectionWidget(
-          answer: responses[kHouseholdIncomeKey],
-          allAnswers: responses,
-          onAnswer: (_) {},
-          isReadOnly: true,
-        ),
-      ],
-      if (responses != null && responses[kProduceMarketingKey] != null) ...[
-        _sectionHeader('Section L: Marketing of Farm Produce'),
-        ProduceMarketingSectionWidget(
-          answer: responses[kProduceMarketingKey],
-          onAnswer: (_) {},
-          isReadOnly: true,
-        ),
-      ],
-      if (responses != null &&
-          (responses[kGenderParticipationKey] != null ||
-              responses['T-GENDER-WORK-DISTRIBUTION'] != null ||
-              responses['R-GENDER-DECISION-MAKING'] != null)) ...[
-        _sectionHeader('Section Q: Gender, Women & Youth Participation'),
-        GenderParticipationSectionWidget(
-          allAnswers: responses,
-          onSaveKey: (_, __) {},
-          isReadOnly: true,
-        ),
-      ],
-      if (responses != null && responses[kFoodSecurityKey] != null) ...[
-        _sectionHeader('Section T: Food Security & Nutrition'),
-        FoodSecuritySectionWidget(
-          answer: responses[kFoodSecurityKey],
-          onAnswer: (_) {},
-          isReadOnly: true,
-        ),
-      ],
+      for (final list in bySection.values) ...list,
     ];
   }
 
@@ -1196,7 +1418,7 @@ class _AdminSurveysScreenState extends State<AdminSurveysScreen> {
     final rows = _livestockCache[surveyId];
     if (rows == null || rows.isEmpty) return [];
 
-    final widgets = <Widget>[_sectionHeader('C — Livestock')];
+    final widgets = <Widget>[_sectionHeader('E — Livestock Inventory & Management')];
 
     widgets.add(
       Container(
@@ -1546,7 +1768,7 @@ class _AdminSurveysScreenState extends State<AdminSurveysScreen> {
     ];
 
     final widgets = <Widget>[
-      _sectionHeader('L — Seasonality / Employment Calendar'),
+      _sectionHeader('K — Seasonality / Employment Calendar'),
     ];
 
     for (final row in rows) {

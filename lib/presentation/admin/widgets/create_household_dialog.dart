@@ -64,18 +64,12 @@ class _CreateHouseholdDialogState extends State<CreateHouseholdDialog> {
     });
     try {
       final client = SupabaseService.instance.client;
-      final village = _villageCtrl.text.trim();
-      var query = client
+      final rows = await client
           .from('households')
-          .select('hh_id, village')
+          .select('hh_id')
           .eq('cluster_id', _selectedClusterId!);
-      final rows = await query;
       int maxSeq = 0;
       for (final r in (rows as List)) {
-        final rVillage = (r['village'] as String? ?? '').trim().toLowerCase();
-        if (village.isNotEmpty && rVillage.isNotEmpty && rVillage != village.toLowerCase()) {
-          continue;
-        }
         final rawId = (r['hh_id'] as String? ?? '').trim();
         final digits = RegExp(r'\d+$').firstMatch(rawId)?.group(0);
         final numVal = int.tryParse(digits ?? '') ?? 0;
@@ -129,40 +123,42 @@ class _CreateHouseholdDialogState extends State<CreateHouseholdDialog> {
         return;
       }
 
-      final hhId = _hhIdCtrl.text.trim();
+      final hhSeq = _hhIdCtrl.text.trim();
+      final villageName = _villageCtrl.text.trim();
+      final cleanCluster = clusterName
+          .replaceAll(RegExp(r'[^A-Za-z0-9]'), '')
+          .toUpperCase();
+      final prefix = cleanCluster.length >= 5
+          ? cleanCluster.substring(0, 5)
+          : (cleanCluster.isNotEmpty
+              ? cleanCluster
+              : clusterCode.toUpperCase());
 
-      // Check for duplicate HH_ID
+      // Auto-generate primary key and hh_id using HH-<FIRST_5_LETTERS_OF_CLUSTER>-<HH_ID>
+      final generatedId = 'HH-$prefix-$hhSeq';
+
+      // Check for duplicate HH_ID (global unique constraint preserved)
       final existing = await client
           .from('households')
           .select('id')
-          .eq('hh_id', hhId)
+          .eq('hh_id', generatedId)
           .maybeSingle();
 
       if (existing != null) {
         setState(() {
-          _error = 'HH_ID $hhId already exists. Please use a unique HH_ID.';
+          _error =
+              'HH_ID $generatedId already exists. Please use a unique number.';
           _isLoading = false;
         });
         return;
       }
-
-      final villageName = _villageCtrl.text.trim();
-      final villageCode = villageName.isNotEmpty
-          ? villageName.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').toUpperCase()
-          : '';
-      final prefix = villageCode.isNotEmpty
-          ? '${clusterCode.toUpperCase()}-${villageCode.substring(0, villageCode.length >= 3 ? 3 : villageCode.length)}'
-          : clusterCode.toUpperCase();
-
-      // Auto-generate the deterministic primary key using village + cluster convention.
-      final generatedId = 'HH-$prefix-$hhId';
 
       // Insert the new household with all required legacy fields populated.
       // household_user_id is intentionally omitted (stays NULL).
       // Respondent details will be entered later by the Field Agent.
       await client.from('households').insert({
         'id': generatedId,
-        'hh_id': hhId,
+        'hh_id': generatedId,
         'cluster_id': _selectedClusterId,
         'cluster': clusterName,
         if (villageName.isNotEmpty) 'village': villageName,

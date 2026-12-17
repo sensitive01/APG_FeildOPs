@@ -58,3 +58,7 @@ env.json
 # Supabase local temp
 supabase/.branches
 supabase/.temp
+
+# Local data import scripts & Excel/dump files
+scripts/
+import_data/

@@ -3,11 +3,14 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../theme/app_theme.dart';
 import '../survey_screen.dart';
+import '../utils/survey_validation_helper.dart';
 
 class SurveyReviewWidget extends StatefulWidget {
   final List<SurveyQuestion> questions;
   final Map<String, dynamic> answers;
   final ValueChanged<int>? onEditQuestion;
+  final ValueChanged<String>? onEditSection;
+  final List<MissingFieldItem>? missingItems;
   final bool isReadOnly;
   final String? householdId;
   final String? surveyStatus;
@@ -92,6 +95,8 @@ class SurveyReviewWidget extends StatefulWidget {
     required this.questions,
     required this.answers,
     this.onEditQuestion,
+    this.onEditSection,
+    this.missingItems,
     this.isReadOnly = false,
     this.householdId,
     this.surveyStatus,
@@ -742,44 +747,21 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
       }
     }
 
-    final unansweredQuestions = visibleQuestions.where((q) {
-      if (!q.isRequired) return false;
-      if (handledTitles.contains(q.sectionTitle)) return false;
-      if (respondentDetailsWidget != null &&
-          (q.sectionTitle.toLowerCase().contains('respondent') ||
-           q.sectionTitle.startsWith('A:') ||
-           q.sectionTitle.startsWith('A -') ||
-           (q.questionCode != null && q.questionCode!.startsWith('A-')))) {
-        return false;
-      }
-      if (householdProfileWidget != null &&
-          (q.sectionTitle.toLowerCase().contains('household profile') ||
-           q.sectionTitle.startsWith('B:') ||
-           q.sectionTitle.startsWith('B -') ||
-           (q.questionCode != null && q.questionCode!.startsWith('B-')) ||
-           q.id.startsWith('B1_'))) {
-        return false;
-      }
-      final ans = answers[q.id];
-      if (ans == null) return true;
-      if (ans is String) return ans.trim().isEmpty;
-      if (ans is List) return ans.isEmpty;
-      // Map format used by multipleChoice questions with an "Other" option
-      if (ans is Map && ans.containsKey('selections')) {
-        final selections = (ans['selections'] as List?) ?? [];
-        if (selections.isEmpty) return true;
-        final otherSelected = selections.any(
-          (s) => s.toString().trim().toLowerCase().startsWith('other'),
+    final missingItems = widget.missingItems ??
+        SurveyValidationHelper.findMissingFields(
+          questions: questions,
+          answers: answers,
+          isQuestionVisible: isVisible,
+          skippedSectionTitles: handledTitles,
+          hasASection: respondentDetailsWidget != null,
+          hasBSection: householdProfileWidget != null,
+          orderedSections: orderedSections,
         );
-        if (otherSelected) {
-          final specifyText = (ans['specifyText'] as String?) ?? '';
-          return specifyText.trim().isEmpty;
-        }
-        return false;
-      }
-      return false;
-    }).toList();
-    final unansweredRequired = unansweredQuestions.length;
+    final missingByGroup = <String, List<MissingFieldItem>>{};
+    for (final item in missingItems) {
+      missingByGroup.putIfAbsent(item.groupId, () => []).add(item);
+    }
+    final unansweredRequired = missingItems.length;
 
     const groupDefs = <Map<String, String>>[
       {'id': 'A-C', 'label': 'A–C: Household profile and assets'},
@@ -926,6 +908,72 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                       ),
                       const Divider(height: 28),
 
+                      if (unansweredRequired > 0 && !widget.isReadOnly) ...[
+                        Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 16),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF5F5),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: AppTheme.error.withAlpha(140),
+                              width: 1.2,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.warning_amber_rounded,
+                                color: AppTheme.error,
+                                size: 22,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  '$unansweredRequired required field(s) missing. Complete the highlighted sections below before submitting.',
+                                  style: GoogleFonts.manrope(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.error,
+                                  ),
+                                ),
+                              ),
+                              if (missingItems.first.questionIndex != null &&
+                                  widget.onEditQuestion != null)
+                                TextButton(
+                                  onPressed: () => widget.onEditQuestion!(
+                                    missingItems.first.questionIndex!,
+                                  ),
+                                  child: Text(
+                                    'Fill Now',
+                                    style: GoogleFonts.manrope(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppTheme.error,
+                                    ),
+                                  ),
+                                )
+                              else if (missingItems.first.sectionCode != null &&
+                                  widget.onEditSection != null)
+                                TextButton(
+                                  onPressed: () => widget.onEditSection!(
+                                    missingItems.first.sectionCode!,
+                                  ),
+                                  child: Text(
+                                    'Fill Now',
+                                    style: GoogleFonts.manrope(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppTheme.error,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+
                       // ── Section-wise review header ───────────────────────
                       Row(
                         children: [
@@ -1025,19 +1073,26 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                       ...pagedGroups.asMap().entries.map((entry) {
                         final grp = entry.value;
                         final isExpanded = _expandedGroupIds.contains(grp.id);
+                        final grpMissing = missingByGroup[grp.id] ?? const [];
+                        final hasMissing =
+                            grpMissing.isNotEmpty && !widget.isReadOnly;
                         return Container(
                           margin: const EdgeInsets.only(bottom: 10),
                           clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
-                            color: isExpanded
+                            color: hasMissing
+                                ? const Color(0xFFFFF8F6)
+                                : isExpanded
                                 ? const Color(0xFFFAFCFA)
                                 : Colors.white,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: isExpanded
+                              color: hasMissing
+                                  ? AppTheme.error.withAlpha(170)
+                                  : isExpanded
                                   ? AppTheme.primary.withAlpha(110)
                                   : theme.colorScheme.outlineVariant,
-                              width: isExpanded ? 1.3 : 1,
+                              width: hasMissing ? 1.5 : (isExpanded ? 1.3 : 1),
                             ),
                           ),
                           child: Column(
@@ -1100,7 +1155,9 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                                           vertical: 4,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: isExpanded
+                                          color: hasMissing
+                                              ? const Color(0xFFFFEBEE)
+                                              : isExpanded
                                               ? AppTheme.primary
                                               : const Color(0xFFE8F5E9),
                                           borderRadius:
@@ -1110,11 +1167,15 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             Text(
-                                              isExpanded ? 'Hide' : 'Review',
+                                              hasMissing
+                                                  ? '${grpMissing.length} Missing'
+                                                  : (isExpanded ? 'Hide' : 'Review'),
                                               style: GoogleFonts.manrope(
                                                 fontSize: 11.5,
                                                 fontWeight: FontWeight.w700,
-                                                color: isExpanded
+                                                color: hasMissing
+                                                    ? AppTheme.error
+                                                    : isExpanded
                                                     ? Colors.white
                                                     : const Color(0xFF2E7D32),
                                               ),
@@ -1125,7 +1186,9 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                                                   ? Icons.keyboard_arrow_up
                                                   : Icons.keyboard_arrow_down,
                                               size: 14,
-                                              color: isExpanded
+                                              color: hasMissing
+                                                  ? AppTheme.error
+                                                  : isExpanded
                                                   ? Colors.white
                                                   : const Color(0xFF2E7D32),
                                             ),
@@ -1240,28 +1303,30 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                               : theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
-                      if (unansweredQuestions.isNotEmpty) ...[
+                      if (missingItems.isNotEmpty) ...[
                         const SizedBox(height: 10),
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFF8E1),
+                            color: const Color(0xFFFFF5F5),
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: AppTheme.warning.withAlpha(90),
+                              color: AppTheme.error.withAlpha(110),
                             ),
                           ),
                           child: Column(
-                            children: unansweredQuestions.asMap().entries.map((e) {
+                            children: missingItems.asMap().entries.map((e) {
                               final idx = e.key;
-                              final q = e.value;
-                              final qIdx = questions.indexOf(q);
-                              final codePrefix =
-                                  (q.questionCode != null &&
-                                      q.questionCode!.isNotEmpty)
-                                  ? '${q.questionCode}: '
-                                  : '';
+                              final item = e.value;
+                              final canGoToQuestion =
+                                  item.questionIndex != null &&
+                                  item.questionIndex! >= 0 &&
+                                  widget.onEditQuestion != null;
+                              final canGoToSection =
+                                  !canGoToQuestion &&
+                                  item.sectionCode != null &&
+                                  widget.onEditSection != null;
                               return Column(
                                 children: [
                                   Padding(
@@ -1278,16 +1343,16 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                                                 CrossAxisAlignment.start,
                                             children: [
                                               Text(
-                                                q.sectionTitle,
+                                                item.sectionTitle,
                                                 style: GoogleFonts.manrope(
                                                   fontSize: 11,
                                                   fontWeight: FontWeight.w700,
-                                                  color: AppTheme.warning,
+                                                  color: AppTheme.error,
                                                 ),
                                               ),
                                               const SizedBox(height: 2),
                                               Text(
-                                                '$codePrefix${q.questionText}',
+                                                item.fieldLabel,
                                                 maxLines: 2,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: GoogleFonts.manrope(
@@ -1300,12 +1365,21 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                                             ],
                                           ),
                                         ),
-                                        if (widget.onEditQuestion != null &&
-                                            qIdx >= 0) ...[
+                                        if (canGoToQuestion ||
+                                            canGoToSection) ...[
                                           const SizedBox(width: 8),
                                           OutlinedButton(
-                                            onPressed: () =>
-                                                widget.onEditQuestion!(qIdx),
+                                            onPressed: () {
+                                              if (canGoToQuestion) {
+                                                widget.onEditQuestion!(
+                                                  item.questionIndex!,
+                                                );
+                                              } else if (canGoToSection) {
+                                                widget.onEditSection!(
+                                                  item.sectionCode!,
+                                                );
+                                              }
+                                            },
                                             style: OutlinedButton.styleFrom(
                                               padding:
                                                   const EdgeInsets.symmetric(
@@ -1317,7 +1391,7 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                                                   MaterialTapTargetSize
                                                       .shrinkWrap,
                                               side: BorderSide(
-                                                color: AppTheme.primary,
+                                                color: AppTheme.error,
                                               ),
                                             ),
                                             child: Text(
@@ -1325,7 +1399,7 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                                               style: GoogleFonts.manrope(
                                                 fontSize: 11.5,
                                                 fontWeight: FontWeight.w700,
-                                                color: AppTheme.primary,
+                                                color: AppTheme.error,
                                               ),
                                             ),
                                           ),
@@ -1333,10 +1407,10 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                                       ],
                                     ),
                                   ),
-                                  if (idx < unansweredQuestions.length - 1)
+                                  if (idx < missingItems.length - 1)
                                     Divider(
                                       height: 1,
-                                      color: AppTheme.warning.withAlpha(60),
+                                      color: AppTheme.error.withAlpha(60),
                                     ),
                                 ],
                               );
@@ -1454,19 +1528,22 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
               children: sectionQuestions.asMap().entries.map((e) {
                 final idx = e.key;
                 final q = e.value;
-                final globalIndex = visibleQuestions.indexOf(q);
+                final globalIndex = widget.questions.indexOf(q);
                 final ans = widget.answers[q.id];
-                final isAnswered =
-                    ans != null &&
-                    (ans is! String || (ans).isNotEmpty) &&
-                    (ans is! List || (ans).isNotEmpty);
+                final isAnswered = !SurveyValidationHelper.isAnswerEmpty(ans);
 
                 return Column(
                   children: [
-                    InkWell(
-                      onTap: widget.onEditQuestion != null && !widget.isReadOnly
-                          ? () => widget.onEditQuestion!(globalIndex)
+                    Container(
+                      color: (!isAnswered && q.isRequired && !widget.isReadOnly)
+                          ? const Color(0xFFFFF5F5)
                           : null,
+                      child: InkWell(
+                        onTap: widget.onEditQuestion != null &&
+                                !widget.isReadOnly &&
+                                globalIndex >= 0
+                            ? () => widget.onEditQuestion!(globalIndex)
+                            : null,
                       borderRadius: BorderRadius.circular(12),
                       child: Padding(
                         padding: const EdgeInsets.all(14),
@@ -1535,6 +1612,7 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                           ],
                         ),
                       ),
+                    ),
                     ),
                     if (idx < sectionQuestions.length - 1)
                       Divider(

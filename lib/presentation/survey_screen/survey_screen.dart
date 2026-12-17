@@ -30,6 +30,7 @@ import './widgets/household_priority_needs_section_widget.dart';
 import './widgets/enumerator_observation_section_widget.dart';
 import './widgets/survey_nav_bar_widget.dart';
 import './widgets/survey_progress_header_widget.dart';
+import './utils/survey_validation_helper.dart';
 import './widgets/survey_review_widget.dart';
 import '../../core/constants/survey_canonical_sections.dart';
 import '../../core/utils/privacy_mask_utils.dart';
@@ -6157,85 +6158,91 @@ class _SurveyScreenState extends State<SurveyScreen> {
     });
   }
 
-  Future<void> _submitSurvey() async {
-    final customHandledSectionIds = <String?>{
-      if (_hasASection) _aSectionId,
-      if (_hasBSection) _bSectionId,
-      if (_hasCSection || _hasAssetMatrixSection) _cSectionId,
-      if (_hasDSection || _hasCroppingPatternSection) _dSectionId,
-      if (_hasFSection || _hasPestSection) _eSectionId,
-      _fSectionId,
-      _gSectionId,
-      _hSectionId,
-      _iSectionId,
-      _kSectionId,
-      _lSectionId,
-      _mSectionId,
-      _marketingSectionId,
-      if (_hasPSection) _pSectionId,
-      _qSectionId,
-      _extSectionId,
-      _finSectionId,
-      _opGapSectionId,
-      if (_hasRSection) _rSectionId,
-      if (_hasSSSection) _sSectionId,
-      if (_hasTSection) _tSectionId,
-      if (_hasXSection) _xSectionId,
-      if (_hasYSection) _ySectionId,
-    }.whereType<String>().toSet();
+  Set<String> get _customHandledSectionIds => <String?>{
+        if (_hasASection) _aSectionId,
+        if (_hasBSection) _bSectionId,
+        if (_hasCSection || _hasAssetMatrixSection) _cSectionId,
+        if (_hasDSection || _hasCroppingPatternSection) _dSectionId,
+        if (_hasFSection || _hasPestSection) _eSectionId,
+        _fSectionId,
+        _gSectionId,
+        _hSectionId,
+        _iSectionId,
+        _kSectionId,
+        _lSectionId,
+        _mSectionId,
+        _marketingSectionId,
+        if (_hasPSection) _pSectionId,
+        _qSectionId,
+        _extSectionId,
+        _finSectionId,
+        _opGapSectionId,
+        if (_hasRSection) _rSectionId,
+        if (_hasSSSection) _sSectionId,
+        if (_hasTSection) _tSectionId,
+        if (_hasXSection) _xSectionId,
+        if (_hasYSection) _ySectionId,
+      }.whereType<String>().toSet();
 
-    final unanswered = _questions.where((q) {
-      // Hidden conditional questions must not count as unanswered required questions
-      if (!_isQuestionVisible(q)) return false;
-      if (!q.isRequired) return false;
-      if (customHandledSectionIds.contains(q.sectionId) &&
+  List<MissingFieldItem> _computeMissingFields() {
+    final skippedIds = <String>{};
+    for (final q in _questions) {
+      if (_customHandledSectionIds.contains(q.sectionId) &&
           !_isExtraDynamicQuestion(q)) {
-        return false;
+        skippedIds.add(q.sectionId);
       }
-      if (!_isExtraDynamicQuestion(q)) {
-        if (_hasASection &&
-            (q.sectionTitle.toLowerCase().contains('respondent') ||
-             q.sectionTitle.startsWith('A:') ||
-             q.sectionTitle.startsWith('A -') ||
-             (q.questionCode != null && q.questionCode!.startsWith('A-')))) {
-          return false;
-        }
-        if (_hasBSection &&
-            (q.sectionTitle.toLowerCase().contains('household profile') ||
-             q.sectionTitle.startsWith('B:') ||
-             q.sectionTitle.startsWith('B -') ||
-             (q.questionCode != null && q.questionCode!.startsWith('B-')) ||
-             q.id.startsWith('B1_'))) {
-          return false;
-        }
-      }
-      final ans = _answers[q.id];
-      if (ans == null) return true;
-      if (ans is String) return ans.trim().isEmpty;
-      if (ans is List) return (ans).isEmpty;
-      // Map format used by multipleChoice questions with an "Other" option
-      if (ans is Map && ans.containsKey('selections')) {
-        final selections = (ans['selections'] as List?) ?? [];
-        if (selections.isEmpty) return true;
-        // If "Other" is selected, specifyText must also be non-empty
-        final otherSelected = selections.any(
-          (s) => s.toString().trim().toLowerCase().startsWith('other'),
-        );
-        if (otherSelected) {
-          final specifyText = (ans['specifyText'] as String?) ?? '';
-          return specifyText.trim().isEmpty;
-        }
-        return false;
-      }
-      return false;
-    }).toList();
+    }
+    return SurveyValidationHelper.findMissingFields(
+      questions: _questions,
+      answers: _answers,
+      isQuestionVisible: _isQuestionVisible,
+      skippedSectionIds: skippedIds,
+      hasASection: _hasASection,
+      hasBSection: _hasBSection,
+      aSectionId: _aSectionId ?? '',
+      orderedSections: _orderedSections,
+    );
+  }
 
-    if (unanswered.isNotEmpty) {
+  void _goToSectionByCode(String sectionCode) {
+    final code = sectionCode.toUpperCase();
+    final secMatch = _orderedSections.cast<Map<String, dynamic>?>().firstWhere(
+      (s) => (s?['code'] ?? '').toString().toUpperCase() == code,
+      orElse: () => null,
+    );
+    final secId = secMatch?['id']?.toString();
+    if (secId != null && secId.isNotEmpty) {
+      final qIdx = _questions.indexWhere(
+        (q) => q.sectionId == secId && _isQuestionVisible(q),
+      );
+      if (qIdx >= 0) {
+        _goToQuestion(qIdx);
+        return;
+      }
+    }
+    setState(() {
+      _isReviewMode = false;
+      _isXSectionMode = code == 'X';
+      _isYSectionMode = code == 'Y';
+      _isZSectionMode = code == 'Z';
+      if (!_isXSectionMode &&
+          !_isYSectionMode &&
+          !_isZSectionMode &&
+          _questions.isNotEmpty) {
+        _currentQuestionIndex = 0;
+      }
+    });
+  }
+
+  Future<void> _submitSurvey() async {
+    final missing = _computeMissingFields();
+
+    if (missing.isNotEmpty) {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(
-            'Missing Required Fields (${unanswered.length})',
+            'Missing Required Fields (${missing.length})',
             style: GoogleFonts.manrope(
               fontSize: 16,
               fontWeight: FontWeight.w700,
@@ -6247,18 +6254,14 @@ class _SurveyScreenState extends State<SurveyScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: unanswered.map((q) {
-                  final codePrefix =
-                      (q.questionCode != null && q.questionCode!.isNotEmpty)
-                      ? '${q.questionCode}: '
-                      : '';
+                children: missing.map((item) {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          q.sectionTitle,
+                          item.sectionTitle,
                           style: GoogleFonts.manrope(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
@@ -6267,7 +6270,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '$codePrefix${q.questionText}',
+                          item.fieldLabel,
                           style: GoogleFonts.manrope(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w500,
@@ -6288,8 +6291,12 @@ class _SurveyScreenState extends State<SurveyScreen> {
             ElevatedButton(
               onPressed: () {
                 Navigator.pop(ctx);
-                final firstIdx = _questions.indexOf(unanswered.first);
-                if (firstIdx >= 0) _goToQuestion(firstIdx);
+                final first = missing.first;
+                if (first.questionIndex != null && first.questionIndex! >= 0) {
+                  _goToQuestion(first.questionIndex!);
+                } else if (first.sectionCode != null) {
+                  _goToSectionByCode(first.sectionCode!);
+                }
               },
               child: const Text('Go to First Missing'),
             ),
@@ -7323,6 +7330,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
                       questions: _questions,
                       answers: _answers,
                       onEditQuestion: _isReadOnly ? null : _goToQuestion,
+                      onEditSection: _isReadOnly ? null : _goToSectionByCode,
+                      missingItems:
+                          _isReadOnly ? const [] : _computeMissingFields(),
                       isReadOnly: _isReadOnly,
                       orderedSections: _orderedSections,
                       householdId: widget.householdId,
