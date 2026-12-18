@@ -853,89 +853,99 @@ class _PhotoInput extends StatelessWidget {
 
   const _PhotoInput({this.value, required this.onChanged});
 
+  Future<void> _pickPhoto(BuildContext context) async {
+    final path = await MediaCaptureHelper.pickImagePath(
+      context,
+      fallbackPrefix: 'photo_captured',
+      existingRef: value,
+    );
+    if (path != null) {
+      onChanged(path);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        InkWell(
-          onTap: () async {
-            final path = await MediaCaptureHelper.pickImagePath(
-              context,
-              fallbackPrefix: 'photo_captured',
-            );
-            if (path != null) {
-              onChanged(path);
-            }
-          },
+    final hasPhoto = value != null && value!.trim().isNotEmpty;
+
+    if (hasPhoto) {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppTheme.primaryContainer.withAlpha(64),
           borderRadius: BorderRadius.circular(12),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            height: 100,
-            decoration: BoxDecoration(
-              color: value != null
-                  ? AppTheme.primaryContainer.withAlpha(128)
-                  : theme.colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: value != null
-                    ? AppTheme.primary.withAlpha(102)
-                    : theme.colorScheme.outline.withAlpha(77),
-                width: 1.5,
-              ),
-            ),
-            child: value != null
-                ? Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.check_circle_rounded,
-                        size: 28,
-                        color: AppTheme.success,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Photo captured',
-                        style: GoogleFonts.manrope(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.success,
-                        ),
-                      ),
-                      Text(
-                        'Tap to retake',
-                        style: GoogleFonts.manrope(
-                          fontSize: 11,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  )
-                : Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.add_a_photo_outlined,
-                        size: 28,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Tap to capture photo',
-                        style: GoogleFonts.manrope(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
+          border: Border.all(
+            color: AppTheme.primary.withAlpha(102),
+            width: 1.5,
           ),
         ),
-        if (value != null && value!.isNotEmpty)
-          MediaCaptureHelper.buildPhotoPreview(context, path: value),
-      ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            MediaCaptureHelper.buildPhotoPreview(
+              context,
+              path: value,
+              onRemove: () => onChanged(''),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () => _pickPhoto(context),
+              icon: const Icon(Icons.camera_alt_outlined, size: 16),
+              label: Text(
+                'Retake Photo',
+                style: GoogleFonts.manrope(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.primary,
+                side: BorderSide(color: AppTheme.primary.withAlpha(120)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return InkWell(
+      onTap: () => _pickPhoto(context),
+      borderRadius: BorderRadius.circular(12),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        height: 100,
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: theme.colorScheme.outline.withAlpha(77),
+            width: 1.5,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.add_a_photo_outlined,
+              size: 28,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Tap to capture photo',
+              style: GoogleFonts.manrope(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

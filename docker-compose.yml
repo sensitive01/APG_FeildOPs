@@ -6,6 +6,7 @@ services:
       args:
         SUPABASE_URL: ${SUPABASE_URL:-}
         SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
+        AADHAAR_AT_REST_KEY: ${AADHAAR_AT_REST_KEY:-}
     ports:
       - "8080:80"
     restart: unless-stopped

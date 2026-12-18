@@ -7,9 +7,17 @@ class PrivacyMaskUtils {
 
   static const String _encPrefixV1 = 'ENC1:';
   static const String _encPrefixV2 = 'ENC2:';
-  static const String _appKey = 'APG_F13LD0P5_2026_AADHAAR_AT_REST_KEY';
+  static const String _appKey = String.fromEnvironment(
+    'AADHAAR_AT_REST_KEY',
+    defaultValue: '',
+  );
 
   static List<int> _deriveKeystream(List<int> iv, int length) {
+    if (_appKey.isEmpty) {
+      throw StateError(
+        'AADHAAR_AT_REST_KEY must be defined in .env (--dart-define-from-file=.env).',
+      );
+    }
     final keyBytes = utf8.encode(_appKey);
     final state = List<int>.filled(32, 0);
     for (int i = 0; i < 32; i++) {

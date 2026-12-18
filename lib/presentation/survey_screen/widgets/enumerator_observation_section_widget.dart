@@ -557,6 +557,7 @@ class _EnumeratorObservationSectionWidgetState
                         final path = await MediaCaptureHelper.pickImagePath(
                           context,
                           fallbackPrefix: 'hh_photo',
+                          existingRef: _photoRef,
                         );
                         if (!mounted || path == null) return;
                         setState(() => _photoRef = path);

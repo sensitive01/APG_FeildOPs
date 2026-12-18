@@ -24,6 +24,9 @@ class HouseholdsLoaded extends HouseholdsState {
   final int pendingCount;
   final int correctionCount;
   final int approvedCount;
+  final int totalAssignedCount;
+  final bool hasMore;
+  final bool isLoadingMore;
 
   const HouseholdsLoaded({
     required this.allHouseholds,
@@ -33,7 +36,10 @@ class HouseholdsLoaded extends HouseholdsState {
     required this.pendingCount,
     required this.correctionCount,
     required this.approvedCount,
-  });
+    int? totalAssignedCount,
+    this.hasMore = false,
+    this.isLoadingMore = false,
+  }) : totalAssignedCount = totalAssignedCount ?? allHouseholds.length;
 
   HouseholdsLoaded copyWith({
     List<HouseholdModel>? allHouseholds,
@@ -43,6 +49,9 @@ class HouseholdsLoaded extends HouseholdsState {
     int? pendingCount,
     int? correctionCount,
     int? approvedCount,
+    int? totalAssignedCount,
+    bool? hasMore,
+    bool? isLoadingMore,
   }) {
     return HouseholdsLoaded(
       allHouseholds: allHouseholds ?? this.allHouseholds,
@@ -52,6 +61,9 @@ class HouseholdsLoaded extends HouseholdsState {
       pendingCount: pendingCount ?? this.pendingCount,
       correctionCount: correctionCount ?? this.correctionCount,
       approvedCount: approvedCount ?? this.approvedCount,
+      totalAssignedCount: totalAssignedCount ?? this.totalAssignedCount,
+      hasMore: hasMore ?? this.hasMore,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
     );
   }
 
@@ -64,6 +76,9 @@ class HouseholdsLoaded extends HouseholdsState {
         pendingCount,
         correctionCount,
         approvedCount,
+        totalAssignedCount,
+        hasMore,
+        isLoadingMore,
       ];
 }
 

@@ -1533,6 +1533,7 @@ class _PestDiseaseFormDialogState extends State<_PestDiseaseFormDialog> {
                                   await MediaCaptureHelper.pickImagePath(
                                     context,
                                     fallbackPrefix: 'pest_photo',
+                                    existingRef: _photoRef,
                                   );
                               if (!mounted || path == null) return;
                               setState(() => _photoRef = path);
@@ -3369,6 +3370,7 @@ class _LivestockFormDialogState extends State<_LivestockFormDialog> {
                                   await MediaCaptureHelper.pickImagePath(
                                     context,
                                     fallbackPrefix: 'livestock_pest_photo',
+                                    existingRef: _photoRef,
                                   );
                               if (!mounted || path == null) return;
                               setState(() => _photoRef = path);

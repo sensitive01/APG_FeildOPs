@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../services/connectivity_service.dart';
+import '../../services/supabase_service.dart';
+
 /// Shared helper for optional device GPS capture and camera/gallery photo
 /// selection with graceful permission handling and offline tag fallback.
 class MediaCaptureHelper {
@@ -74,6 +77,7 @@ class MediaCaptureHelper {
   static Future<String?> pickImagePath(
     BuildContext context, {
     required String fallbackPrefix,
+    String? existingRef,
   }) async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
@@ -103,7 +107,45 @@ class MediaCaptureHelper {
         imageQuality: 80,
         maxWidth: 1600,
       );
-      return file?.path;
+      if (file == null) return null;
+
+      final bytes = await file.readAsBytes();
+      if (bytes.length > SupabaseService.maxImageProofBytes) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Image exceeds 10 MB limit. Please choose a smaller photo.'),
+            ),
+          );
+        }
+        return null;
+      }
+
+      if (ConnectivityService.instance.isOnline &&
+          SupabaseService.instance.isSignedIn) {
+        try {
+          final cloudRef = await SupabaseService.instance.uploadImageProof(
+            bytes: bytes,
+            fileName: file.name,
+            folder: fallbackPrefix,
+            existingRef: existingRef,
+          );
+          if (cloudRef != null) return cloudRef;
+        } catch (e) {
+          debugPrint('[MediaCaptureHelper] Cloud upload failed: $e');
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  'Cloud upload failed ($e); saved locally and will upload on sync.',
+                ),
+              ),
+            );
+          }
+        }
+      }
+
+      return file.path;
     } catch (_) {
       final tag =
           '${fallbackPrefix}_${DateTime.now().millisecondsSinceEpoch}.jpg';
@@ -134,9 +176,32 @@ class MediaCaptureHelper {
 
     final isNetwork =
         trimmed.startsWith('http://') || trimmed.startsWith('https://');
-    final isLocalFile = !kIsWeb && !isNetwork && File(trimmed).existsSync();
+    final isCloudRef = SupabaseService.isImageProofRef(trimmed);
+    final isLocalFile =
+        !kIsWeb && !isNetwork && !isCloudRef && File(trimmed).existsSync();
 
-    if (!isNetwork && !isLocalFile) {
+    VoidCallback? effectiveOnRemove;
+    if (onRemove != null) {
+      effectiveOnRemove = () async {
+        onRemove();
+        if (isCloudRef) {
+          final deleted = await SupabaseService.instance.deleteImageProof(
+            trimmed,
+          );
+          if (!deleted && context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Removed from form, but cloud delete failed (check Storage DELETE policy).',
+                ),
+              ),
+            );
+          }
+        }
+      };
+    }
+
+    if (!isNetwork && !isCloudRef && !isLocalFile) {
       return Padding(
         padding: const EdgeInsets.only(top: 8),
         child: Container(
@@ -158,10 +223,10 @@ class MediaCaptureHelper {
                   style: TextStyle(fontSize: 11.5, color: Colors.grey.shade800),
                 ),
               ),
-              if (!isReadOnly && onRemove != null) ...[
+              if (!isReadOnly && effectiveOnRemove != null) ...[
                 const SizedBox(width: 4),
                 InkWell(
-                  onTap: onRemove,
+                  onTap: effectiveOnRemove,
                   child: const Icon(Icons.close, size: 16, color: Colors.red),
                 ),
               ],
@@ -172,6 +237,35 @@ class MediaCaptureHelper {
     }
 
     Widget buildImage({BoxFit fit = BoxFit.cover}) {
+      if (isCloudRef) {
+        return FutureBuilder<String?>(
+          future: SupabaseService.instance.resolveImageProofUrl(trimmed),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              );
+            }
+            final url = snapshot.data;
+            if (url == null || url.isEmpty) {
+              return const Center(
+                child: Icon(Icons.broken_image_outlined, size: 28),
+              );
+            }
+            return Image.network(
+              url,
+              fit: fit,
+              errorBuilder: (_, _, _) => const Center(
+                child: Icon(Icons.broken_image_outlined, size: 28),
+              ),
+            );
+          },
+        );
+      }
       if (isNetwork) {
         return Image.network(
           trimmed,
@@ -259,7 +353,7 @@ class MediaCaptureHelper {
               ],
             ),
           ),
-          if (!isReadOnly && onRemove != null)
+          if (!isReadOnly && effectiveOnRemove != null)
             IconButton(
               icon: const Icon(
                 Icons.delete_outline,
@@ -267,16 +361,17 @@ class MediaCaptureHelper {
                 size: 18,
               ),
               tooltip: 'Remove photo',
-              onPressed: onRemove,
+              onPressed: effectiveOnRemove,
             ),
         ],
       ),
     );
   }
 
-  /// Opens a full-screen zoomable preview dialog for a local file or URL.
+  /// Opens a full-screen zoomable preview dialog for a local file, cloud ref, or URL.
   static void showFullScreenPhoto(BuildContext context, String path) {
     final isNetwork = path.startsWith('http://') || path.startsWith('https://');
+    final isCloudRef = SupabaseService.isImageProofRef(path);
     showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
@@ -288,7 +383,28 @@ class MediaCaptureHelper {
               minScale: 0.5,
               maxScale: 4.0,
               child: Center(
-                child: isNetwork
+                child: isCloudRef
+                    ? FutureBuilder<String?>(
+                        future: SupabaseService.instance
+                            .resolveImageProofUrl(path),
+                        builder: (_, snap) {
+                          if (snap.connectionState == ConnectionState.waiting) {
+                            return const CircularProgressIndicator(
+                              color: Colors.white,
+                            );
+                          }
+                          final url = snap.data;
+                          if (url == null || url.isEmpty) {
+                            return const Icon(
+                              Icons.broken_image_outlined,
+                              color: Colors.white54,
+                              size: 48,
+                            );
+                          }
+                          return Image.network(url, fit: BoxFit.contain);
+                        },
+                      )
+                    : isNetwork
                     ? Image.network(path, fit: BoxFit.contain)
                     : Image.file(File(path), fit: BoxFit.contain),
               ),

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -214,11 +215,79 @@ class SyncService {
     }
   }
 
+  /// Scans [payload] recursively for any local image file paths (captured
+  /// while offline), uploads them to `APG_image_proofs`, and replaces the
+  /// paths in-place with `sb://APG_image_proofs/...` references.
+  Future<void> uploadLocalImagesInPayload(
+    Map<String, dynamic> payload, {
+    String folder = 'sync',
+    Future<String?> Function(
+      Uint8List bytes,
+      String fileName,
+      String folder,
+    )? uploader,
+  }) async {
+    if (kIsWeb) return;
+    final uploadFn =
+        uploader ??
+        (Uint8List bytes, String fileName, String f) =>
+            SupabaseService.instance.uploadImageProof(
+              bytes: bytes,
+              fileName: fileName,
+              folder: f,
+            );
+
+    Future<dynamic> walk(dynamic node, String keyHint) async {
+      if (node is Map) {
+        final keys = node.keys.toList();
+        for (final k in keys) {
+          node[k] = await walk(node[k], k.toString());
+        }
+        return node;
+      }
+      if (node is List) {
+        for (int i = 0; i < node.length; i++) {
+          node[i] = await walk(node[i], keyHint);
+        }
+        return node;
+      }
+      if (node is String) {
+        final trimmed = node.trim();
+        if (trimmed.isEmpty ||
+            trimmed.startsWith('http://') ||
+            trimmed.startsWith('https://') ||
+            SupabaseService.isImageProofRef(trimmed)) {
+          return node;
+        }
+        if (SupabaseService.mimeTypeForImageFileName(trimmed) == null) {
+          return node;
+        }
+        final file = File(trimmed);
+        if (!file.existsSync()) return node;
+        final bytes = await file.readAsBytes();
+        if (bytes.isEmpty || bytes.length > SupabaseService.maxImageProofBytes) {
+          return node;
+        }
+        final fileName = trimmed.split(RegExp(r'[/\\]')).last;
+        final cloudRef = await uploadFn(
+          bytes,
+          fileName,
+          keyHint.isNotEmpty ? keyHint : folder,
+        );
+        return cloudRef ?? node;
+      }
+      return node;
+    }
+
+    await walk(payload, folder);
+  }
+
   Future<void> _upsertToSupabase(
     SupabaseClient client,
     String targetTable,
     Map<String, dynamic> payload,
   ) async {
+    await uploadLocalImagesInPayload(payload, folder: targetTable);
     // Determine the conflict column(s) per table for idempotent upserts.
     switch (targetTable) {
       case 'surveys':

@@ -673,6 +673,7 @@ class _ItkTableWidgetState extends State<ItkTableWidget> {
                           final path = await MediaCaptureHelper.pickImagePath(
                             context,
                             fallbackPrefix: 'itk_doc',
+                            existingRef: _docAttachmentRef,
                           );
                           if (!mounted || path == null) return;
                           setState(() => _docAttachmentRef = path);

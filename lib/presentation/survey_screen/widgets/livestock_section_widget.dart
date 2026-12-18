@@ -2662,6 +2662,7 @@ class LivestockSectionWidgetState extends State<LivestockSectionWidget> {
                                       await MediaCaptureHelper.pickImagePath(
                                         context,
                                         fallbackPrefix: 'livestock_pest_photo',
+                                        existingRef: rec['photo_ref']?.toString(),
                                       );
                                   if (!mounted || path == null) return;
                                   setState(() {

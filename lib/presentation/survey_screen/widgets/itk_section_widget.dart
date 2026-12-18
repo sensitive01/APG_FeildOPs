@@ -898,6 +898,7 @@ class ItkSectionWidgetState extends State<ItkSectionWidget> {
                                       await MediaCaptureHelper.pickImagePath(
                                         context,
                                         fallbackPrefix: 'itk_doc',
+                                        existingRef: _h8AttachmentRef,
                                       );
                                   if (!mounted || path == null) return;
                                   setState(() => _h8AttachmentRef = path);

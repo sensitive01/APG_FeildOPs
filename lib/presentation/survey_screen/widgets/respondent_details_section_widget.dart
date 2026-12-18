@@ -606,15 +606,18 @@ class RespondentDetailsSectionWidgetState
                   color: Colors.grey,
                 ),
                 const SizedBox(width: 10),
-                Text(
-                  widget.householdId,
-                  style: GoogleFonts.manrope(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: theme.colorScheme.onSurface,
+                Expanded(
+                  child: Text(
+                    widget.householdId,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.manrope(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: theme.colorScheme.onSurface,
+                    ),
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 Text(
                   'Retained Existing ID',
                   style: GoogleFonts.manrope(

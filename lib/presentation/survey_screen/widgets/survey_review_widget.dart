@@ -11,6 +11,7 @@ class SurveyReviewWidget extends StatefulWidget {
   final ValueChanged<int>? onEditQuestion;
   final ValueChanged<String>? onEditSection;
   final List<MissingFieldItem>? missingItems;
+  final List<MissingFieldItem>? unfilledItems;
   final bool isReadOnly;
   final String? householdId;
   final String? surveyStatus;
@@ -97,6 +98,7 @@ class SurveyReviewWidget extends StatefulWidget {
     this.onEditQuestion,
     this.onEditSection,
     this.missingItems,
+    this.unfilledItems,
     this.isReadOnly = false,
     this.householdId,
     this.surveyStatus,
@@ -763,6 +765,24 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
     }
     final unansweredRequired = missingItems.length;
 
+    final allUnfilledItems = widget.unfilledItems ??
+        SurveyValidationHelper.findMissingFields(
+          questions: questions,
+          answers: answers,
+          isQuestionVisible: isVisible,
+          skippedSectionTitles: handledTitles,
+          hasASection: respondentDetailsWidget != null,
+          hasBSection: householdProfileWidget != null,
+          orderedSections: orderedSections,
+          includeOptional: true,
+        );
+    final optionalUnfilledItems =
+        allUnfilledItems.where((i) => !i.isRequired).toList();
+    final optionalUnfilledByGroup = <String, List<MissingFieldItem>>{};
+    for (final item in optionalUnfilledItems) {
+      optionalUnfilledByGroup.putIfAbsent(item.groupId, () => []).add(item);
+    }
+
     const groupDefs = <Map<String, String>>[
       {'id': 'A-C', 'label': 'A–C: Household profile and assets'},
       {'id': 'D-E', 'label': 'D–E: Agriculture, crops and livestock'},
@@ -1074,14 +1094,21 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                         final grp = entry.value;
                         final isExpanded = _expandedGroupIds.contains(grp.id);
                         final grpMissing = missingByGroup[grp.id] ?? const [];
+                        final grpOptionalUnfilled =
+                            optionalUnfilledByGroup[grp.id] ?? const [];
                         final hasMissing =
                             grpMissing.isNotEmpty && !widget.isReadOnly;
+                        final hasOptionalUnfilled =
+                            grpOptionalUnfilled.isNotEmpty &&
+                            !widget.isReadOnly;
                         return Container(
                           margin: const EdgeInsets.only(bottom: 10),
                           clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
                             color: hasMissing
                                 ? const Color(0xFFFFF8F6)
+                                : hasOptionalUnfilled
+                                ? const Color(0xFFFFFBF2)
                                 : isExpanded
                                 ? const Color(0xFFFAFCFA)
                                 : Colors.white,
@@ -1089,10 +1116,14 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                             border: Border.all(
                               color: hasMissing
                                   ? AppTheme.error.withAlpha(170)
+                                  : hasOptionalUnfilled
+                                  ? AppTheme.warning.withAlpha(170)
                                   : isExpanded
                                   ? AppTheme.primary.withAlpha(110)
                                   : theme.colorScheme.outlineVariant,
-                              width: hasMissing ? 1.5 : (isExpanded ? 1.3 : 1),
+                              width: (hasMissing || hasOptionalUnfilled)
+                                  ? 1.5
+                                  : (isExpanded ? 1.3 : 1),
                             ),
                           ),
                           child: Column(
@@ -1157,6 +1188,8 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                                         decoration: BoxDecoration(
                                           color: hasMissing
                                               ? const Color(0xFFFFEBEE)
+                                              : hasOptionalUnfilled
+                                              ? const Color(0xFFFFF3E0)
                                               : isExpanded
                                               ? AppTheme.primary
                                               : const Color(0xFFE8F5E9),
@@ -1169,12 +1202,16 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                                             Text(
                                               hasMissing
                                                   ? '${grpMissing.length} Missing'
+                                                  : hasOptionalUnfilled
+                                                  ? '${grpOptionalUnfilled.length} Unfilled'
                                                   : (isExpanded ? 'Hide' : 'Review'),
                                               style: GoogleFonts.manrope(
                                                 fontSize: 11.5,
                                                 fontWeight: FontWeight.w700,
                                                 color: hasMissing
                                                     ? AppTheme.error
+                                                    : hasOptionalUnfilled
+                                                    ? AppTheme.warning
                                                     : isExpanded
                                                     ? Colors.white
                                                     : const Color(0xFF2E7D32),
@@ -1188,6 +1225,8 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                                               size: 14,
                                               color: hasMissing
                                                   ? AppTheme.error
+                                                  : hasOptionalUnfilled
+                                                  ? AppTheme.warning
                                                   : isExpanded
                                                   ? Colors.white
                                                   : const Color(0xFF2E7D32),
@@ -1292,13 +1331,18 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                       Text(
                         unansweredRequired > 0
                             ? '$unansweredRequired required field(s) need to be filled before submitting:'
+                            : optionalUnfilledItems.isNotEmpty
+                            ? '${optionalUnfilledItems.length} unfilled field(s) found across the survey (highlighted below):'
                             : 'All required questions answered across ${reviewGroups.length} section groups. Ready for confirmation.',
                         style: GoogleFonts.manrope(
                           fontSize: 12,
-                          fontWeight: unansweredRequired > 0
+                          fontWeight: (unansweredRequired > 0 ||
+                                  optionalUnfilledItems.isNotEmpty)
                               ? FontWeight.w600
                               : FontWeight.w400,
                           color: unansweredRequired > 0
+                              ? AppTheme.error
+                              : optionalUnfilledItems.isNotEmpty
                               ? AppTheme.warning
                               : theme.colorScheme.onSurfaceVariant,
                         ),
@@ -1415,6 +1459,140 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                                 ],
                               );
                             }).toList(),
+                          ),
+                        ),
+                      ],
+                      if (optionalUnfilledItems.isNotEmpty &&
+                          !widget.isReadOnly) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFFBF2),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: AppTheme.warning.withAlpha(130),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${optionalUnfilledItems.length} unfilled optional field(s):',
+                                style: GoogleFonts.manrope(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.warning,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxHeight: 320),
+                                child: SingleChildScrollView(
+                                  child: Column(
+                                    children: optionalUnfilledItems.asMap().entries.map((e) {
+                                final idx = e.key;
+                                final item = e.value;
+                                final canGoToQuestion =
+                                    item.questionIndex != null &&
+                                    item.questionIndex! >= 0 &&
+                                    widget.onEditQuestion != null;
+                                final canGoToSection =
+                                    !canGoToQuestion &&
+                                    item.sectionCode != null &&
+                                    widget.onEditSection != null;
+                                return Column(
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 5,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  item.sectionTitle,
+                                                  style: GoogleFonts.manrope(
+                                                    fontSize: 10.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: AppTheme.warning,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  item.fieldLabel,
+                                                  maxLines: 2,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: GoogleFonts.manrope(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: theme
+                                                        .colorScheme.onSurface,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          if (canGoToQuestion ||
+                                              canGoToSection) ...[
+                                            const SizedBox(width: 8),
+                                            OutlinedButton(
+                                              onPressed: () {
+                                                if (canGoToQuestion) {
+                                                  widget.onEditQuestion!(
+                                                    item.questionIndex!,
+                                                  );
+                                                } else if (canGoToSection) {
+                                                  widget.onEditSection!(
+                                                    item.sectionCode!,
+                                                  );
+                                                }
+                                              },
+                                              style: OutlinedButton.styleFrom(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 10,
+                                                  vertical: 4,
+                                                ),
+                                                minimumSize: Size.zero,
+                                                tapTargetSize:
+                                                    MaterialTapTargetSize
+                                                        .shrinkWrap,
+                                                side: BorderSide(
+                                                  color: AppTheme.warning,
+                                                ),
+                                              ),
+                                              child: Text(
+                                                'Go to',
+                                                style: GoogleFonts.manrope(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: AppTheme.warning,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                    if (idx < optionalUnfilledItems.length - 1)
+                                      Divider(
+                                        height: 1,
+                                        color: AppTheme.warning.withAlpha(60),
+                                      ),
+                                  ],
+                                );
+                              }).toList(),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -1535,8 +1713,10 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                 return Column(
                   children: [
                     Container(
-                      color: (!isAnswered && q.isRequired && !widget.isReadOnly)
-                          ? const Color(0xFFFFF5F5)
+                      color: (!isAnswered && !widget.isReadOnly)
+                          ? (q.isRequired
+                              ? const Color(0xFFFFF5F5)
+                              : const Color(0xFFFFFBF2))
                           : null,
                       child: InkWell(
                         onTap: widget.onEditQuestion != null &&
@@ -1556,11 +1736,11 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                               margin: const EdgeInsets.only(top: 5),
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: !isAnswered && q.isRequired
-                                    ? AppTheme.error
-                                    : isAnswered
-                                    ? AppTheme.success
-                                    : theme.colorScheme.outline,
+                                color: !isAnswered
+                                    ? (q.isRequired
+                                        ? AppTheme.error
+                                        : AppTheme.warning)
+                                    : AppTheme.success,
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -1589,13 +1769,13 @@ class _SurveyReviewWidgetState extends State<SurveyReviewWidget> {
                                       : Text(
                                           q.isRequired
                                               ? 'Not answered — Required'
-                                              : 'Not answered',
+                                              : 'Not answered — Optional',
                                           style: GoogleFonts.manrope(
                                             fontSize: 12,
-                                            fontWeight: FontWeight.w500,
+                                            fontWeight: FontWeight.w600,
                                             color: q.isRequired
                                                 ? AppTheme.error
-                                                : theme.colorScheme.outline,
+                                                : AppTheme.warning,
                                             fontStyle: FontStyle.italic,
                                           ),
                                         ),

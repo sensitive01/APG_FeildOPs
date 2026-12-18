@@ -12,6 +12,10 @@ class HouseholdsFetchRequested extends HouseholdsEvent {
   const HouseholdsFetchRequested();
 }
 
+class HouseholdsLoadMoreRequested extends HouseholdsEvent {
+  const HouseholdsLoadMoreRequested();
+}
+
 class HouseholdsSearchChanged extends HouseholdsEvent {
   final String query;
 

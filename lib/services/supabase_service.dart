@@ -1,6 +1,12 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/foundation.dart';
 
+class _CachedSignedUrl {
+  final String url;
+  final DateTime expiresAt;
+  const _CachedSignedUrl(this.url, this.expiresAt);
+}
+
 class SupabaseService {
   static SupabaseService? _instance;
   static SupabaseService get instance => _instance ??= SupabaseService._();
@@ -9,12 +15,11 @@ class SupabaseService {
 
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
-    defaultValue: 'https://adityaprabha.com',
+    defaultValue: '',
   );
   static const String supabaseAnonKey = String.fromEnvironment(
     'SUPABASE_ANON_KEY',
-    defaultValue:
-        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyAgCiAgICAicm9sZSI6ICJhbm9uIiwKICAgICJpc3MiOiAic3VwYWJhc2UtZGVtbyIsCiAgICAiaWF0IjogMTY0MTc2OTIwMCwKICAgICJleHAiOiAxNzk5NTM1NjAwCn0.dc_X5iR_VP_qT0zsiyj_I_OZ2T9FtRU2BBNWN8Bu4GE',
+    defaultValue: '',
   );
 
   static bool _isInitialized = false;
@@ -24,10 +29,13 @@ class SupabaseService {
     if (_isInitialized) return;
     if (supabaseUrl.isEmpty || supabaseAnonKey.isEmpty) {
       throw Exception(
-        'SUPABASE_URL and SUPABASE_ANON_KEY must be defined in env.json or --dart-define.',
+        'SUPABASE_URL and SUPABASE_ANON_KEY must be defined in .env (--dart-define-from-file=.env) or --dart-define.',
       );
     }
-    await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseAnonKey);
+    await Supabase.initialize(
+      url: supabaseUrl,
+      publishableKey: supabaseAnonKey,
+    );
     _isInitialized = true;
   }
 
@@ -100,53 +108,121 @@ class SupabaseService {
 
   // ── Households ────────────────────────────────────────────────────────────
 
-  /// Fetch all households assigned to the current FIELD_AGENT.
-  Future<List<Map<String, dynamic>>> fetchAgentHouseholds() async {
+  /// Fetch deterministically ordered household IDs assigned to the current FIELD_AGENT.
+  Future<List<String>> fetchAgentHouseholdIds() async {
     final uid = currentUser?.id;
     if (uid == null) return [];
     try {
-      // Step 1: get household IDs from the assignments table (source of truth)
       final assignments = await client
           .from('household_agent_assignments')
           .select('household_id')
           .eq('agent_id', uid)
-          .eq('is_active', true);
+          .eq('is_active', true)
+          .order('household_id', ascending: true);
 
-      if (assignments.isEmpty) return [];
-
-      final householdIds = (assignments as List)
+      return (assignments as List)
           .map((a) => a['household_id'] as String)
           .toList();
+    } catch (_) {
+      return [];
+    }
+  }
 
-      // Step 2: fetch the household rows
+  /// Fetch lightweight survey metadata (without `responses` JSONB) for a list
+  /// of household IDs in batched queries, returning the preferred latest survey
+  /// per household (preferring `draft` over `correction_required`).
+  Future<Map<String, Map<String, dynamic>>> fetchAgentSurveyStatusSummary(
+    List<String> householdIds,
+  ) async {
+    if (householdIds.isEmpty) return {};
+    final Map<String, List<Map<String, dynamic>>> grouped = {};
+    const chunkSize = 100;
+    try {
+      for (var i = 0; i < householdIds.length; i += chunkSize) {
+        final chunk = householdIds.sublist(
+          i,
+          (i + chunkSize) > householdIds.length
+              ? householdIds.length
+              : i + chunkSize,
+        );
+        final rows = await client
+            .from('surveys')
+            .select(
+              'id, household_id, status, last_survey_date, rejection_reason, created_at',
+            )
+            .inFilter('household_id', chunk)
+            .order('created_at', ascending: false);
+
+        for (final row in (rows as List)) {
+          final map = Map<String, dynamic>.from(row as Map);
+          final hid = map['household_id'] as String?;
+          if (hid == null) continue;
+          final list = grouped.putIfAbsent(hid, () => []);
+          if (list.length < 2) {
+            list.add(map);
+          }
+        }
+      }
+
+      final Map<String, Map<String, dynamic>> preferred = {};
+      for (final entry in grouped.entries) {
+        final list = entry.value;
+        if (list.isEmpty) continue;
+        final draft = list.firstWhere(
+          (s) => s['status'] == 'draft',
+          orElse: () => <String, dynamic>{},
+        );
+        preferred[entry.key] = draft.isNotEmpty ? draft : list.first;
+      }
+      return preferred;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  /// Fetch a page of households assigned to the current FIELD_AGENT using
+  /// batched queries (no N+1 loop and no `responses` JSONB payload).
+  Future<List<Map<String, dynamic>>> fetchAgentHouseholds({
+    int offset = 0,
+    int limit = 20,
+    List<String>? preloadedHouseholdIds,
+    Map<String, Map<String, dynamic>>? preloadedSurveysByHousehold,
+  }) async {
+    final uid = currentUser?.id;
+    if (uid == null) return [];
+    try {
+      final householdIds =
+          preloadedHouseholdIds ?? await fetchAgentHouseholdIds();
+      if (householdIds.isEmpty || offset >= householdIds.length) return [];
+
+      final end = (offset + limit) > householdIds.length
+          ? householdIds.length
+          : offset + limit;
+      final pageIds = householdIds.sublist(offset, end);
+
+      // Step 1: fetch the household rows for this page
       final households = await client
           .from('households')
-          .select()
-          .inFilter('id', householdIds);
+          .select(
+            'id, name, head_name, village, cluster, district, family_size, members_count, lat, lng, avatar_url, avatar_semantic_label',
+          )
+          .inFilter('id', pageIds);
 
-      // Step 3: fetch the most recent survey for each household
+      // Step 2: use preloaded survey metadata or batch-fetch for this page
+      final surveysByHousehold =
+          preloadedSurveysByHousehold ??
+          await fetchAgentSurveyStatusSummary(pageIds);
+
+      final Map<String, Map<String, dynamic>> householdById = {
+        for (final h in (households as List))
+          (h['id'] as String): Map<String, dynamic>.from(h as Map),
+      };
+
       final List<Map<String, dynamic>> result = [];
-      for (final h in households) {
-        // Fetch up to 2 surveys so we can prefer draft over correction_required
-        final surveys = await client
-            .from('surveys')
-            .select()
-            .eq('household_id', h['id'] as String)
-            .order('created_at', ascending: false)
-            .limit(2);
-        final surveyList = surveys as List;
-        Map<String, dynamic>? survey;
-        if (surveyList.isNotEmpty) {
-          // Prefer draft over correction_required so Resume Draft opens the draft record
-          final draftSurvey = surveyList.firstWhere(
-            (s) => s['status'] == 'draft',
-            orElse: () => <String, dynamic>{},
-          );
-          survey = (draftSurvey as Map<String, dynamic>).isNotEmpty
-              ? draftSurvey
-              : surveyList.first as Map<String, dynamic>;
-        }
-        result.add({...h, 'survey': survey});
+      for (final hid in pageIds) {
+        final h = householdById[hid];
+        if (h == null) continue;
+        result.add({...h, 'survey': surveysByHousehold[hid]});
       }
       return result;
     } catch (e) {
@@ -322,5 +398,141 @@ class SupabaseService {
       'question_text': questionText,
       'is_answered': false,
     });
+  }
+
+  // ── Image Proof Storage (APG_image_proofs) ────────────────────────────────
+
+  static const String imageProofBucket = 'APG_image_proofs';
+  static const String imageProofScheme = 'sb://APG_image_proofs/';
+  static const int maxImageProofBytes = 10 * 1024 * 1024; // 10 MB
+
+  final Map<String, _CachedSignedUrl> _signedUrlCache = {};
+
+  static bool isImageProofRef(String? ref) {
+    if (ref == null) return false;
+    return ref.trim().startsWith(imageProofScheme);
+  }
+
+  static String? extractImageProofObjectPath(String? ref) {
+    if (ref == null) return null;
+    final trimmed = ref.trim();
+    if (!trimmed.startsWith(imageProofScheme)) return null;
+    final path = trimmed.substring(imageProofScheme.length);
+    return path.isEmpty ? null : path;
+  }
+
+  static String? mimeTypeForImageFileName(String fileName) {
+    final lower = fileName.toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+    return null;
+  }
+
+  /// Uploads an image to the private `APG_image_proofs` bucket and returns
+  /// a `sb://APG_image_proofs/<objectPath>` reference.
+  /// When [existingRef] is provided, deletes the old object from the bucket
+  /// once the new upload succeeds.
+  Future<String?> uploadImageProof({
+    required Uint8List bytes,
+    required String fileName,
+    String folder = 'general',
+    String? existingRef,
+  }) async {
+    if (!_isInitialized) return null;
+    final uid = currentUser?.id;
+    if (uid == null) return null;
+    if (bytes.isEmpty || bytes.length > maxImageProofBytes) return null;
+
+    final mimeType = mimeTypeForImageFileName(fileName) ?? 'image/jpeg';
+    final ext = mimeType == 'image/png' ? 'png' : 'jpg';
+    final sanitizedFolder = folder.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+    final objectPath =
+        '$uid/${sanitizedFolder}_${DateTime.now().millisecondsSinceEpoch}.$ext';
+
+    await client.storage
+        .from(imageProofBucket)
+        .uploadBinary(
+          objectPath,
+          bytes,
+          fileOptions: FileOptions(contentType: mimeType, upsert: false),
+        );
+
+    final existingPath = extractImageProofObjectPath(existingRef);
+    if (existingPath != null &&
+        existingPath != objectPath &&
+        existingRef != null) {
+      await deleteImageProof(existingRef);
+    }
+
+    return '$imageProofScheme$objectPath';
+  }
+
+  /// Rewrites a `localhost` / `127.0.0.1` storage URL returned by self-hosted
+  /// Supabase to match [baseUrl] or [supabaseUrl].
+  static String normalizeStorageUrl(String rawUrl, {String? baseUrl}) {
+    final effectiveBase = (baseUrl ?? supabaseUrl).trim();
+    if (effectiveBase.isEmpty) return rawUrl;
+    final parsed = Uri.tryParse(rawUrl);
+    final baseUri = Uri.tryParse(effectiveBase);
+    if (parsed != null &&
+        baseUri != null &&
+        baseUri.host.isNotEmpty &&
+        (parsed.host == 'localhost' || parsed.host == '127.0.0.1')) {
+      return Uri(
+        scheme: baseUri.scheme,
+        host: baseUri.host,
+        port: baseUri.hasPort ? baseUri.port : null,
+        path: parsed.path,
+        query: parsed.query.isNotEmpty ? parsed.query : null,
+      ).toString();
+    }
+    return rawUrl;
+  }
+
+  /// Resolves a stored `sb://APG_image_proofs/...` reference (or `http(s)://` URL)
+  /// to a displayable network URL via a cached 1-hour signed URL.
+  Future<String?> resolveImageProofUrl(String storedRef) async {
+    final trimmed = storedRef.trim();
+    if (trimmed.isEmpty) return null;
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return normalizeStorageUrl(trimmed);
+    }
+    final objectPath = extractImageProofObjectPath(trimmed);
+    if (objectPath == null || !_isInitialized) return null;
+
+    final cached = _signedUrlCache[objectPath];
+    if (cached != null && DateTime.now().isBefore(cached.expiresAt)) {
+      return cached.url;
+    }
+
+    try {
+      final rawSignedUrl = await client.storage
+          .from(imageProofBucket)
+          .createSignedUrl(objectPath, 3600);
+      final signedUrl = normalizeStorageUrl(rawSignedUrl);
+      _signedUrlCache[objectPath] = _CachedSignedUrl(
+        signedUrl,
+        DateTime.now().add(const Duration(minutes: 50)),
+      );
+      return signedUrl;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Deletes an uploaded image proof from `APG_image_proofs` (best-effort).
+  Future<bool> deleteImageProof(String storedRef) async {
+    final objectPath = extractImageProofObjectPath(storedRef);
+    if (objectPath == null || !_isInitialized) return false;
+    _signedUrlCache.remove(objectPath);
+    try {
+      await client.storage.from(imageProofBucket).remove([objectPath]);
+      return true;
+    } catch (e) {
+      debugPrint(
+        '[SupabaseService] deleteImageProof failed for $objectPath: $e',
+      );
+      return false;
+    }
   }
 }

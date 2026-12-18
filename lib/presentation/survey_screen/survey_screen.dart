@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../../services/supabase_service.dart';
 import '../../services/local_database_service.dart';
 import '../../services/connectivity_service.dart';
+import '../../services/sync_service.dart';
 import '../../theme/app_theme.dart';
 import './widgets/respondent_details_section_widget.dart';
 import './widgets/household_profile_section_widget.dart';
@@ -3481,9 +3482,12 @@ class _SurveyScreenState extends State<SurveyScreen> {
       return;
     }
 
-    // Only rebuild root SurveyScreen for standard single-question cards;
-    // specialized section widgets manage their own local UI state.
-    if (!_isAnySpecializedModeActive) {
+    // Rebuild root SurveyScreen for standard single-question cards or extra
+    // dynamic questions rendered alongside specialized section widgets.
+    if (!_isAnySpecializedModeActive ||
+        _questions.any(
+          (q) => q.id == questionId && _isExtraDynamicQuestion(q),
+        )) {
       setState(() {});
     }
   }
@@ -6182,14 +6186,15 @@ class _SurveyScreenState extends State<SurveyScreen> {
         if (_hasTSection) _tSectionId,
         if (_hasXSection) _xSectionId,
         if (_hasYSection) _ySectionId,
+        if (_hasZSection) _zSectionId,
       }.whereType<String>().toSet();
 
-  List<MissingFieldItem> _computeMissingFields() {
-    final skippedIds = <String>{};
+  List<MissingFieldItem> _computeMissingFields({bool includeOptional = false}) {
+    final skippedIds = <String>{..._customHandledSectionIds};
     for (final q in _questions) {
       if (_customHandledSectionIds.contains(q.sectionId) &&
-          !_isExtraDynamicQuestion(q)) {
-        skippedIds.add(q.sectionId);
+          _isExtraDynamicQuestion(q)) {
+        skippedIds.remove(q.sectionId);
       }
     }
     return SurveyValidationHelper.findMissingFields(
@@ -6201,6 +6206,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
       hasBSection: _hasBSection,
       aSectionId: _aSectionId ?? '',
       orderedSections: _orderedSections,
+      includeOptional: includeOptional,
     );
   }
 
@@ -6306,6 +6312,85 @@ class _SurveyScreenState extends State<SurveyScreen> {
       return;
     }
 
+    final optionalUnfilled = _computeMissingFields(includeOptional: true)
+        .where((item) => !item.isRequired)
+        .toList();
+    if (optionalUnfilled.isNotEmpty) {
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(
+            'Unfilled Fields (${optionalUnfilled.length})',
+            style: GoogleFonts.manrope(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'The following optional fields are not filled. You can fill them now or submit anyway:',
+                    style: GoogleFonts.manrope(fontSize: 12.5),
+                  ),
+                  const SizedBox(height: 10),
+                  ...optionalUnfilled.map((item) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.sectionTitle,
+                            style: GoogleFonts.manrope(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.warning,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            item.fieldLabel,
+                            style: GoogleFonts.manrope(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(ctx, false);
+                final first = optionalUnfilled.first;
+                if (first.questionIndex != null && first.questionIndex! >= 0) {
+                  _goToQuestion(first.questionIndex!);
+                } else if (first.sectionCode != null) {
+                  _goToSectionByCode(first.sectionCode!);
+                }
+              },
+              child: const Text('Go to First Unfilled'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Submit Anyway'),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true || !mounted) return;
+    }
+
     if (_isCorrectionMode && _currentSurveyId != null) {
       final reasonCtrl = TextEditingController();
       final confirmed = await showDialog<bool>(
@@ -6368,6 +6453,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
         context.pop();
         return;
       }
+
+      try {
+        await SyncService.instance.uploadLocalImagesInPayload(_answers);
+      } catch (_) {}
 
       final encryptedResponses = PrivacyMaskUtils.transformAadhaarInResponses(
         _answers,
@@ -6541,6 +6630,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
       debugPrint('currentSurveyId = $_currentSurveyId');
       debugPrint('════════════════════════════════════════════');
       // ── END DIAGNOSTIC LOGGING ───────────────────────────────────────────
+
+      try {
+        await SyncService.instance.uploadLocalImagesInPayload(_answers);
+      } catch (_) {}
 
       final hasValidSurveyId =
           _currentSurveyId != null && _currentSurveyId!.isNotEmpty;
@@ -7333,6 +7426,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
                       onEditSection: _isReadOnly ? null : _goToSectionByCode,
                       missingItems:
                           _isReadOnly ? const [] : _computeMissingFields(),
+                      unfilledItems: _isReadOnly
+                          ? const []
+                          : _computeMissingFields(includeOptional: true),
                       isReadOnly: _isReadOnly,
                       orderedSections: _orderedSections,
                       householdId: widget.householdId,

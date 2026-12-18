@@ -17,13 +17,17 @@ RUN if [ ! -d "web" ]; then flutter create --platforms=web .; fi
 
 ARG SUPABASE_URL=""
 ARG SUPABASE_ANON_KEY=""
+ARG AADHAAR_AT_REST_KEY=""
 
-RUN if [ -f env.json ]; then \
+RUN if [ -f .env ]; then \
+      flutter build web --release --pwa-strategy=none --dart-define-from-file=.env; \
+    elif [ -f env.json ]; then \
       flutter build web --release --pwa-strategy=none --dart-define-from-file=env.json; \
     else \
       flutter build web --release --pwa-strategy=none \
         --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
-        --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"; \
+        --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}" \
+        --dart-define=AADHAAR_AT_REST_KEY="${AADHAAR_AT_REST_KEY}"; \
     fi
 
 # --- Stage 2: Serve with Nginx ---

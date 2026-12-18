@@ -28,6 +28,7 @@ class AssignedHouseholdsScreen extends StatefulWidget {
 
 class _AssignedHouseholdsScreenState extends State<AssignedHouseholdsScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
 
   final List<String> _filters = [
     'All',
@@ -42,6 +43,7 @@ class _AssignedHouseholdsScreenState extends State<AssignedHouseholdsScreen> {
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkRoleAndLoad();
     });
@@ -49,8 +51,22 @@ class _AssignedHouseholdsScreenState extends State<AssignedHouseholdsScreen> {
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final maxScroll = _scrollController.position.maxScrollExtent;
+    final currentScroll = _scrollController.position.pixels;
+    if (currentScroll >= maxScroll - 300) {
+      final state = context.read<HouseholdsBloc>().state;
+      if (state is HouseholdsLoaded && state.hasMore && !state.isLoadingMore) {
+        context.read<HouseholdsBloc>().add(const HouseholdsLoadMoreRequested());
+      }
+    }
   }
 
   void _checkRoleAndLoad() {
@@ -241,6 +257,7 @@ class _AssignedHouseholdsScreenState extends State<AssignedHouseholdsScreen> {
                 context.read<HouseholdsBloc>().add(const HouseholdsFetchRequested());
               },
               child: CustomScrollView(
+                controller: _scrollController,
                 slivers: [
                   SliverToBoxAdapter(
                     child: GreetingAppBarWidget(
@@ -264,7 +281,8 @@ class _AssignedHouseholdsScreenState extends State<AssignedHouseholdsScreen> {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                       child: HeroBannerCardWidget(
-                        totalAssigned: allHouseholds.length,
+                        totalAssigned:
+                            loaded?.totalAssignedCount ?? allHouseholds.length,
                         pendingCount: pendingCount,
                         correctionCount: correctionCount,
                         approvedCount: approvedCount,
@@ -427,6 +445,56 @@ class _AssignedHouseholdsScreenState extends State<AssignedHouseholdsScreen> {
                           ),
                         );
                       }, childCount: grouped.length),
+                    ),
+                  if (loaded != null && loaded.isLoadingMore)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppTheme.primary,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              'Loading more households...',
+                              style: GoogleFonts.manrope(
+                                fontSize: 13,
+                                color: const Color(0xFF6B7280),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else if (loaded != null &&
+                      loaded.hasMore &&
+                      loaded.selectedFilter == 'All' &&
+                      loaded.searchQuery.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Center(
+                          child: OutlinedButton.icon(
+                            onPressed: () {
+                              context
+                                  .read<HouseholdsBloc>()
+                                  .add(const HouseholdsLoadMoreRequested());
+                            },
+                            icon: const Icon(Icons.expand_more_rounded, size: 18),
+                            label: Text(
+                              'Load more (${loaded.allHouseholds.length} of ${loaded.totalAssignedCount})',
+                              style: GoogleFonts.manrope(fontSize: 13),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   const SliverToBoxAdapter(child: SizedBox(height: 24)),
                 ],

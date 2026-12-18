@@ -100,5 +100,139 @@ void main() {
       expect(missing.first.groupId, 'Q');
       expect(missing.first.questionIndex, 0);
     });
+
+    test('includeOptional returns both required and optional unfilled fields', () {
+      final questions = [
+        _q(
+          id: 'q_req',
+          sectionId: 'sec-u',
+          sectionTitle: 'U: Skill and Training',
+          code: 'U-01',
+          text: 'Required question',
+          required: true,
+        ),
+        _q(
+          id: 'q_opt',
+          sectionId: 'sec-u',
+          sectionTitle: 'U: Skill and Training',
+          code: 'U-02',
+          text: 'Optional notes',
+          required: false,
+        ),
+        _q(
+          id: 'q_hidden',
+          sectionId: 'sec-u',
+          sectionTitle: 'U: Skill and Training',
+          code: 'U-03',
+          text: 'Hidden optional',
+          required: false,
+        ),
+      ];
+
+      final unfilled = SurveyValidationHelper.findMissingFields(
+        questions: questions,
+        answers: {},
+        isQuestionVisible: (q) => q.id != 'q_hidden',
+        includeOptional: true,
+        orderedSections: [
+          {'id': 'sec-u', 'code': 'U', 'title': 'U: Skill and Training'},
+        ],
+      );
+
+      expect(unfilled.length, 2);
+      expect(unfilled.where((m) => m.isRequired).length, 1);
+      expect(unfilled.where((m) => !m.isRequired).length, 1);
+      expect(unfilled.last.fieldLabel, 'U-02: Optional notes');
+    });
+
+    test('includeOptional flags individual unfilled fields in custom sections and respects conditions', () {
+      final sections = [
+        {'id': 'sec-f', 'code': 'F', 'title': 'F: Climate Change'},
+        {'id': 'sec-w', 'code': 'W', 'title': 'W: Household priority needs'},
+        {'id': 'sec-x', 'code': 'X', 'title': 'X: Enumerator observation and closure'},
+      ];
+
+      final unfilled = SurveyValidationHelper.findMissingFields(
+        questions: const [],
+        answers: {
+          'F-CLIMATE-CHANGE': {
+            'F1_observed_change': 'No',
+            // F4_changes_observed should NOT be flagged because F1 is No
+            // F2_crop_loss, F5_impacts_experienced, F7_adopted_practices are missing
+          },
+          'Y-HOUSEHOLD-PRIORITY-NEEDS': {
+            'rank1': 'Irrigation / water facilities',
+            // rank2 and rank3 are missing
+          },
+          'Z-ENUMERATOR-OBSERVATION': {
+            'rank1': 'Irrigation / water facilities',
+            'rank2': 'Market access',
+            'rank3': 'Roads',
+            'gps_latitude': '27.5',
+            'remarks': 'Verified',
+            'respondent_declaration': true,
+            // enumerator_declaration is false/missing
+          },
+        },
+        isQuestionVisible: (_) => true,
+        skippedSectionIds: {'sec-f', 'sec-w', 'sec-x'},
+        orderedSections: sections,
+        includeOptional: true,
+      );
+
+      final labels = unfilled.map((m) => m.fieldLabel).toList();
+      expect(labels, containsAll([
+        'F2: Experienced Crop Loss',
+        'F5: Climatic Impacts Experienced',
+        'F7: Adopted Coping Practices',
+        'W2: Rank 2 Priority Need',
+        'W3: Rank 3 Priority Need',
+        'X7: Enumerator Declaration',
+      ]));
+      expect(labels, isNot(contains('F4: Specific Climate Changes Observed')));
+      expect(labels, isNot(contains('W1: Rank 1 Priority Need')));
+      expect(unfilled.every((m) => !m.isRequired), isTrue);
+    });
+
+    test('findMissingFields returns items in strict canonical A -> X order', () {
+      final sections = [
+        {'id': 'sec-x', 'code': 'X', 'title': 'X: Enumerator observation'},
+        {'id': 'sec-s', 'code': 'S', 'title': 'S: Operational Gap'},
+        {'id': 'sec-k', 'code': 'K', 'title': 'K: Seasonality'},
+        {'id': 'sec-a', 'code': 'A', 'title': 'A: Respondent Details'},
+      ];
+      final questions = [
+        _q(
+          id: 'u1',
+          sectionId: 'sec-s',
+          sectionTitle: 'S: Operational Gap',
+          code: 'U-01',
+          text: 'Inputs on time?',
+          required: false,
+        ),
+      ];
+
+      final unfilled = SurveyValidationHelper.findMissingFields(
+        questions: questions,
+        answers: {'A3_respondent_name': 'Test'},
+        isQuestionVisible: (_) => true,
+        skippedSectionIds: {'sec-k', 'sec-x'},
+        hasASection: true,
+        aSectionId: 'sec-a',
+        orderedSections: sections,
+        includeOptional: true,
+      );
+
+      final codes = unfilled.map((m) => m.sectionCode).toList();
+      final firstA = codes.indexOf('A');
+      final firstK = codes.indexOf('K');
+      final firstS = codes.indexOf('S');
+      final firstX = codes.indexOf('X');
+
+      expect(firstA, greaterThanOrEqualTo(0));
+      expect(firstA, lessThan(firstK));
+      expect(firstK, lessThan(firstS));
+      expect(firstS, lessThan(firstX));
+    });
   });
 }
