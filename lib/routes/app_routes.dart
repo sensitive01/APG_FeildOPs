@@ -69,9 +69,13 @@ String defaultRouteForRole(String role) {
 String? _routeGuard(BuildContext context, GoRouterState state) {
   final isSignedIn = SupabaseService.instance.isSignedIn;
   final path = state.matchedLocation;
+  final authState = context.read<AuthBloc>().state;
 
-  // Always allow login screen
+  // Redirect already-authenticated users away from login screen
   if (path == AppRoutes.initial || path == AppRoutes.signUpLoginScreen) {
+    if (isSignedIn && authState is AuthAuthenticated) {
+      return defaultRouteForRole(authState.role);
+    }
     return null;
   }
 
@@ -81,7 +85,6 @@ String? _routeGuard(BuildContext context, GoRouterState state) {
   }
 
   // Enforce role-based route boundaries when AuthBloc holds the resolved role
-  final authState = context.read<AuthBloc>().state;
   if (authState is AuthAuthenticated) {
     final role = authState.role;
     if (path.startsWith('/admin') && role != 'ADMIN') {

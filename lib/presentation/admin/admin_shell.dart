@@ -8,6 +8,7 @@ import '../../bloc/blocs.dart';
 import '../../routes/app_routes.dart';
 import '../../services/supabase_service.dart';
 import '../../theme/app_theme.dart';
+import './widgets/admin_confirm_dialog.dart';
 
 class AdminShell extends StatefulWidget {
   final Widget child;
@@ -101,6 +102,14 @@ class _AdminShellState extends State<AdminShell> {
   }
 
   Future<void> _handleLogout() async {
+    final confirmed = await AdminConfirmDialog.show(
+      context,
+      title: 'Logout',
+      message: 'Are you sure you want to log out of the Admin Portal?',
+      confirmLabel: 'Logout',
+      isDangerous: true,
+    );
+    if (confirmed != true || !mounted) return;
     context.read<AuthBloc>().add(const AuthLogoutRequested());
     await SupabaseService.instance.signOut();
     if (mounted) context.go(AppRoutes.signUpLoginScreen);

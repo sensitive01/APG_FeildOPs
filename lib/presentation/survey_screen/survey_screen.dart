@@ -594,15 +594,49 @@ class _SurveyScreenState extends State<SurveyScreen> {
   ///
   /// Preserves _currentQuestionIndex as best as possible.
   void _rebuildQuestionsWithB1({bool preserveIndex = true}) {
+    final hasCurrent =
+        preserveIndex &&
+        _questions.isNotEmpty &&
+        _currentQuestionIndex >= 0 &&
+        _currentQuestionIndex < _questions.length;
+    final currentId = hasCurrent ? _questions[_currentQuestionIndex].id : null;
+    final currentSectionId = hasCurrent
+        ? _questions[_currentQuestionIndex].sectionId
+        : null;
+
+    void restoreQuestionIndex() {
+      if (!preserveIndex || _questions.isEmpty) {
+        if (_currentQuestionIndex < 0) _currentQuestionIndex = 0;
+        return;
+      }
+      if (currentId != null) {
+        final newIdx = _questions.indexWhere((q) => q.id == currentId);
+        if (newIdx >= 0) {
+          _currentQuestionIndex = newIdx;
+          return;
+        }
+      }
+      if (currentSectionId != null) {
+        final secIdx = _questions.indexWhere(
+          (q) => q.sectionId == currentSectionId,
+        );
+        if (secIdx >= 0) {
+          _currentQuestionIndex = secIdx;
+          return;
+        }
+      }
+      if (_currentQuestionIndex >= _questions.length) {
+        _currentQuestionIndex = _questions.length - 1;
+      }
+      if (_currentQuestionIndex < 0) _currentQuestionIndex = 0;
+    }
+
     // When Section B1 is rendered via the dedicated HouseholdProfileSectionWidget,
     // do not inject legacy VIRTUAL_B1 questions into _questions (prevents B1 from
     // appearing mid-survey if Q-BASIC-01 resides in a later DB section).
     if (_hasBSection) {
       _questions = List<SurveyQuestion>.from(_dbQuestions);
-      if (preserveIndex && _questions.isNotEmpty && _currentQuestionIndex >= _questions.length) {
-        _currentQuestionIndex = _questions.length - 1;
-      }
-      if (_currentQuestionIndex < 0) _currentQuestionIndex = 0;
+      restoreQuestionIndex();
       return;
     }
 
@@ -628,28 +662,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
       newQuestions.addAll(_dbQuestions.sublist(insertAfterIdx + 1));
     }
 
-    if (!preserveIndex) {
-      _questions = newQuestions;
-      return;
-    }
-
-    // Try to keep the current question visible after rebuild
-    final currentId =
-        (_questions.isNotEmpty && _currentQuestionIndex < _questions.length)
-        ? _questions[_currentQuestionIndex].id
-        : null;
-
     _questions = newQuestions;
-
-    if (currentId != null) {
-      final newIdx = _questions.indexWhere((q) => q.id == currentId);
-      if (newIdx >= 0) {
-        _currentQuestionIndex = newIdx;
-      } else if (_currentQuestionIndex >= _questions.length) {
-        _currentQuestionIndex = _questions.length - 1;
-      }
-    }
-    if (_currentQuestionIndex < 0) _currentQuestionIndex = 0;
+    restoreQuestionIndex();
   }
 
   // ── B.1 virtual section helpers ────────────────────────────────────────────
@@ -2844,7 +2858,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
   /// Deactivated questions never appear in new surveys.
   /// No special FA code is needed when additional questions are activated
   /// via Admin — they will appear automatically on the next survey load.
-  Future<void> _loadQuestionsFromDb({bool showFeedback = false}) async {
+  Future<void> _loadQuestionsFromDb({
+    bool showFeedback = false,
+    bool isRefresh = false,
+  }) async {
     if (!mounted) return;
     setState(() {
       _isLoadingQuestions = true;
@@ -2947,7 +2964,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
         _orderedSections = orderedSecs;
         _isLoadingQuestions = false;
         // Build initial _questions with B.1 injected (family size = 0 initially)
-        _rebuildQuestionsWithB1(preserveIndex: false);
+        _rebuildQuestionsWithB1(preserveIndex: isRefresh);
       });
 
       final allExtras = _questions
@@ -2965,11 +2982,13 @@ class _SurveyScreenState extends State<SurveyScreen> {
           SnackBar(
             content: Text(
               allExtras.isEmpty
-                  ? 'Synced ${loadedQuestions.length} Qs ($templateName) | 0 admin-added questions found'
-                  : 'Synced ${loadedQuestions.length} Qs ($templateName) | Admin-added (${allExtras.length}): ${allExtras.join(', ')}',
+                  ? 'Survey questions synced (${loadedQuestions.length})'
+                  : 'Survey questions synced (${loadedQuestions.length} total, ${allExtras.length} custom)',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
             backgroundColor: AppTheme.success,
-            duration: const Duration(seconds: 6),
+            duration: const Duration(seconds: 3),
           ),
         );
       }
@@ -2989,13 +3008,14 @@ class _SurveyScreenState extends State<SurveyScreen> {
           widget.parentSurveyId!.isNotEmpty;
       final shouldCheckExistingDraft =
           widget.surveyMode != 'resurvey' && !_isReadOnly;
-      if ((_currentSurveyId != null &&
-              (widget.surveyMode == 'view' ||
-                  widget.surveyMode == 'submitted' ||
-                  widget.surveyMode == 'correction' ||
-                  widget.surveyMode == 'edit')) ||
-          shouldLoadParentBaseline ||
-          shouldCheckExistingDraft) {
+      if (!isRefresh &&
+          ((_currentSurveyId != null &&
+                  (widget.surveyMode == 'view' ||
+                      widget.surveyMode == 'submitted' ||
+                      widget.surveyMode == 'correction' ||
+                      widget.surveyMode == 'edit')) ||
+              shouldLoadParentBaseline ||
+              shouldCheckExistingDraft)) {
         setState(() => _isLoadingAnswers = true);
         _loadExistingAnswers();
       }
@@ -3015,6 +3035,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
         await _loadQuestionsFromCache(
           fallbackError:
               'Failed to load survey questions. Please check your connection and try again.',
+          isRefresh: isRefresh,
         );
       }
     }
@@ -3072,7 +3093,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
   /// Loads questionnaire from the local cache.
   /// Shows a clear error if no cache exists.
-  Future<void> _loadQuestionsFromCache({String? fallbackError}) async {
+  Future<void> _loadQuestionsFromCache({
+    String? fallbackError,
+    bool isRefresh = false,
+  }) async {
     if (!LocalDatabaseService.instance.isAvailable) {
       if (mounted) {
         setState(() {
@@ -3151,7 +3175,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
         _dbQuestions = loadedQuestions;
         _orderedSections = orderedSecs;
         _isLoadingQuestions = false;
-        _rebuildQuestionsWithB1(preserveIndex: false);
+        _rebuildQuestionsWithB1(preserveIndex: isRefresh);
       });
 
       debugPrint('[LocalDB] Questionnaire loaded from cache (offline).');
@@ -3164,13 +3188,14 @@ class _SurveyScreenState extends State<SurveyScreen> {
           widget.parentSurveyId!.isNotEmpty;
       final shouldCheckExistingDraftOffline =
           widget.surveyMode != 'resurvey' && !_isReadOnly;
-      if ((_currentSurveyId != null &&
-              (widget.surveyMode == 'view' ||
-                  widget.surveyMode == 'submitted' ||
-                  widget.surveyMode == 'correction' ||
-                  widget.surveyMode == 'edit')) ||
-          shouldLoadParentBaselineOffline ||
-          shouldCheckExistingDraftOffline) {
+      if (!isRefresh &&
+          ((_currentSurveyId != null &&
+                  (widget.surveyMode == 'view' ||
+                      widget.surveyMode == 'submitted' ||
+                      widget.surveyMode == 'correction' ||
+                      widget.surveyMode == 'edit')) ||
+              shouldLoadParentBaselineOffline ||
+              shouldCheckExistingDraftOffline)) {
         setState(() => _isLoadingAnswers = true);
         _loadExistingAnswers();
       }
@@ -9037,7 +9062,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
               tooltip: 'Refresh survey questions',
               onPressed: _isLoadingQuestions
                   ? null
-                  : () => _loadQuestionsFromDb(showFeedback: true),
+                  : () => _loadQuestionsFromDb(
+                      showFeedback: true,
+                      isRefresh: true,
+                    ),
               color: AppTheme.primary,
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 32, minHeight: 32),

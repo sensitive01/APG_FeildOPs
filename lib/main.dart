@@ -24,8 +24,6 @@ void main() async {
     debugPrint(
       '[Supabase] Initialized successfully with URL: ${SupabaseService.supabaseUrl}',
     );
-    // Always start fresh on the login screen
-    await SupabaseService.instance.signOut();
   } catch (e) {
     debugPrint('[Supabase] Failed to initialize: $e');
   }
@@ -87,7 +85,9 @@ void main() async {
   runApp(
     MultiBlocProvider(
       providers: [
-        BlocProvider<AuthBloc>(create: (context) => AuthBloc()),
+        BlocProvider<AuthBloc>(
+          create: (context) => AuthBloc()..add(const AuthCheckRequested()),
+        ),
         BlocProvider<ConnectivityBloc>(
           create: (context) =>
               ConnectivityBloc()

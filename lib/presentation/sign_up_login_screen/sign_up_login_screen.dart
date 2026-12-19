@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../bloc/blocs.dart';
 import '../../routes/app_routes.dart';
+import '../../services/supabase_service.dart';
 import '../../theme/app_theme.dart';
 import './widgets/login_form_widget.dart';
 
@@ -42,6 +43,14 @@ class _SignUpLoginScreenState extends State<SignUpLoginScreen>
       end: 1.0,
     ).animate(CurvedAnimation(parent: _logoController, curve: Curves.easeOut));
     _logoController.forward();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final state = context.read<AuthBloc>().state;
+      if (state is AuthAuthenticated) {
+        context.go(defaultRouteForRole(state.role));
+      }
+    });
   }
 
   @override
@@ -96,6 +105,12 @@ class _SignUpLoginScreenState extends State<SignUpLoginScreen>
       },
       builder: (context, state) {
         final isLoading = state is AuthLoading;
+        if (isLoading && SupabaseService.instance.isSignedIn) {
+          return const Scaffold(
+            backgroundColor: AppTheme.backgroundLight,
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
         return Scaffold(
           backgroundColor: AppTheme.backgroundLight,
           body: SafeArea(

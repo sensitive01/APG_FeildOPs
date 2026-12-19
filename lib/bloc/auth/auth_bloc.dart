@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 import '../../services/supabase_service.dart';
 import 'auth_event.dart';
@@ -19,6 +22,51 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthLogoutRequested>(_onAuthLogoutRequested);
   }
 
+  static const String _cachedUserIdKey = 'cached_auth_user_id';
+  static const String _cachedRoleKey = 'cached_auth_role';
+  static const String _cachedProfileKey = 'cached_auth_profile';
+
+  Future<void> _cacheAuthSession(
+    String userId,
+    String role,
+    Map<String, dynamic>? profile,
+  ) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_cachedUserIdKey, userId);
+      await prefs.setString(_cachedRoleKey, role);
+      if (profile != null) {
+        await prefs.setString(_cachedProfileKey, jsonEncode(profile));
+      } else {
+        await prefs.remove(_cachedProfileKey);
+      }
+    } catch (_) {}
+  }
+
+  Future<({String role, Map<String, dynamic>? profile})?> _loadCachedAuthSession(
+    String userId,
+  ) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cachedUserId = prefs.getString(_cachedUserIdKey);
+      final cachedRole = prefs.getString(_cachedRoleKey);
+      if (cachedUserId != userId || cachedRole == null || cachedRole.isEmpty) {
+        return null;
+      }
+      Map<String, dynamic>? cachedProfile;
+      final profileJson = prefs.getString(_cachedProfileKey);
+      if (profileJson != null && profileJson.isNotEmpty) {
+        final decoded = jsonDecode(profileJson);
+        if (decoded is Map) {
+          cachedProfile = Map<String, dynamic>.from(decoded);
+        }
+      }
+      return (role: cachedRole, profile: cachedProfile);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _onAuthCheckRequested(
     AuthCheckRequested event,
     Emitter<AuthState> emit,
@@ -28,24 +76,38 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       return;
     }
 
-    try {
-      final user = _supabaseService.currentUser;
-      if (user == null) {
-        emit(const AuthUnauthenticated());
-        return;
-      }
-
-      final role = await _supabaseService.fetchCurrentUserRole();
-      if (role == null) {
-        emit(const AuthUnauthenticated());
-        return;
-      }
-
-      final profile = await _supabaseService.fetchCurrentUserProfile();
-      emit(AuthAuthenticated(user: user, role: role, profile: profile));
-    } catch (_) {
+    final user = _supabaseService.currentUser;
+    if (user == null) {
       emit(const AuthUnauthenticated());
+      return;
     }
+
+    emit(const AuthLoading());
+
+    try {
+      final role = await _supabaseService.fetchCurrentUserRole();
+      if (role != null) {
+        final profile = await _supabaseService.fetchCurrentUserProfile();
+        await _cacheAuthSession(user.id, role, profile);
+        emit(AuthAuthenticated(user: user, role: role, profile: profile));
+        return;
+      }
+    } catch (_) {}
+
+    // Offline / network failure fallback: restore cached role for this user.
+    final cached = await _loadCachedAuthSession(user.id);
+    if (cached != null) {
+      emit(
+        AuthAuthenticated(
+          user: user,
+          role: cached.role,
+          profile: cached.profile,
+        ),
+      );
+      return;
+    }
+
+    emit(const AuthUnauthenticated());
   }
 
   Future<void> _onAuthLoginSubmitted(
@@ -53,6 +115,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     emit(const AuthLoading());
+
+    if (!SupabaseService.isInitialized) {
+      emit(const AuthFailure(
+        'App is not configured. Launch with --dart-define-from-file=.env.',
+      ));
+      return;
+    }
 
     try {
       final response = await _supabaseService.signIn(
@@ -74,6 +143,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       }
 
       final profile = await _supabaseService.fetchCurrentUserProfile();
+      await _cacheAuthSession(user.id, role, profile);
       emit(AuthAuthenticated(user: user, role: role, profile: profile));
     } on AuthException catch (e) {
       debugPrint('[AuthBloc] AuthException during sign in: ${e.message} (status: ${e.statusCode})');

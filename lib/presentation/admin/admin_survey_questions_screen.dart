@@ -53,12 +53,22 @@ class _AdminSurveyQuestionsScreenState
         _templates = List<Map<String, dynamic>>.from(data as List);
         _isLoading = false;
         if (_templates.isNotEmpty) {
-          final active = _templates.firstWhere(
-            (t) => t['is_active'] == true,
-            orElse: () => _templates.first,
-          );
-          _selectedTemplateId = active['id'] as String;
+          final hasExisting =
+              _selectedTemplateId != null &&
+              _templates.any((t) => t['id'] == _selectedTemplateId);
+          if (!hasExisting) {
+            final active = _templates.firstWhere(
+              (t) => t['is_active'] == true,
+              orElse: () => _templates.first,
+            );
+            _selectedTemplateId = active['id'] as String;
+          }
           _loadSections(_selectedTemplateId!);
+        } else {
+          _selectedTemplateId = null;
+          _sections = [];
+          _selectedSectionId = null;
+          _questions = [];
         }
       });
     } catch (e) {
@@ -118,7 +128,12 @@ class _AdminSurveyQuestionsScreenState
       setState(() {
         _sections = loaded;
         if (_sections.isNotEmpty) {
-          _selectedSectionId = _sections.first['id'] as String;
+          final hasExisting =
+              _selectedSectionId != null &&
+              _sections.any((s) => s['id'] == _selectedSectionId);
+          if (!hasExisting) {
+            _selectedSectionId = _sections.first['id'] as String;
+          }
           _loadQuestions(_selectedSectionId!);
         } else {
           _selectedSectionId = null;
@@ -360,10 +375,11 @@ class _AdminSurveyQuestionsScreenState
     final isActive = q['is_active'] as bool? ?? true;
     final confirmed = await AdminConfirmDialog.show(
       context,
-      title: isActive ? 'Deactivate Question' : 'Activate Question',
+      title: isActive ? 'Hide Question' : 'Show Question',
       message: isActive
-          ? 'Deactivating this question will exclude it from new surveys. Existing answers are preserved.'
-          : 'Activate this question?',
+          ? 'Hiding this question will exclude it from Field Agent surveys. Existing answers are preserved.'
+          : 'Make this question visible in Field Agent surveys again?',
+      confirmLabel: isActive ? 'Hide' : 'Show',
     );
     if (confirmed != true) return;
     try {
@@ -372,11 +388,94 @@ class _AdminSurveyQuestionsScreenState
           .update({'is_active': !isActive})
           .eq('id', q['id'] as String);
       if (_selectedSectionId != null) _loadQuestions(_selectedSectionId!);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(isActive ? 'Question hidden' : 'Question visible'),
+          ),
+        );
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Failed: $e')));
+      }
+    }
+  }
+
+  Future<void> _deleteQuestion(Map<String, dynamic> q) async {
+    final questionId = q['id'] as String;
+    final isActive = q['is_active'] as bool? ?? true;
+    final hasAnswers = await _questionHasAnswers(questionId);
+    if (!mounted) return;
+
+    if (hasAnswers) {
+      if (!isActive) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Cannot delete a question with recorded answers. It is already hidden.',
+            ),
+          ),
+        );
+        return;
+      }
+      final hideInstead = await AdminConfirmDialog.show(
+        context,
+        title: 'Cannot Delete Question',
+        message:
+            'This question already has recorded survey answers, so it cannot be permanently deleted. Would you like to hide it from Field Agent surveys instead?',
+        confirmLabel: 'Hide Question',
+      );
+      if (hideInstead != true) return;
+      try {
+        await SupabaseService.instance.client
+            .from('survey_questions')
+            .update({'is_active': false})
+            .eq('id', questionId);
+        if (_selectedSectionId != null) _loadQuestions(_selectedSectionId!);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Question hidden')),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Failed to hide: $e')));
+        }
+      }
+      return;
+    }
+
+    final confirmed = await AdminConfirmDialog.show(
+      context,
+      title: 'Delete Question',
+      message:
+          'Permanently delete "${q['question_text'] ?? 'this question'}"? This cannot be undone.',
+      confirmLabel: 'Delete',
+      isDangerous: true,
+    );
+    if (confirmed != true) return;
+
+    try {
+      await SupabaseService.instance.client
+          .from('survey_questions')
+          .delete()
+          .eq('id', questionId);
+      if (_selectedSectionId != null) _loadQuestions(_selectedSectionId!);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Question deleted')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to delete: $e')));
       }
     }
   }
@@ -989,7 +1088,7 @@ class _AdminSurveyQuestionsScreenState
                 ),
                 const SizedBox(width: 8),
                 _Badge(
-                  label: isActive ? 'Active' : 'Inactive',
+                  label: isActive ? 'Active' : 'Hidden',
                   bg: isActive
                       ? const Color(0xFFDCFCE7)
                       : AppTheme.statusDraftContainer,
@@ -1005,9 +1104,15 @@ class _AdminSurveyQuestionsScreenState
                   icon: isActive
                       ? Icons.visibility_off_outlined
                       : Icons.visibility_outlined,
-                  tooltip: isActive ? 'Deactivate' : 'Activate',
-                  color: isActive ? AppTheme.error : AppTheme.success,
+                  tooltip: isActive ? 'Hide question' : 'Show question',
+                  color: isActive ? AppTheme.warning : AppTheme.success,
                   onTap: () => _toggleQuestionActive(q),
+                ),
+                _MiniIconButton(
+                  icon: Icons.delete_outline_rounded,
+                  tooltip: 'Delete question',
+                  color: AppTheme.error,
+                  onTap: () => _deleteQuestion(q),
                 ),
               ],
             ),

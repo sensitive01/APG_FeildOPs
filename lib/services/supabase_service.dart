@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/foundation.dart';
 
@@ -60,7 +61,15 @@ class SupabaseService {
   }
 
   Future<void> signOut() async {
-    await client.auth.signOut();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('cached_auth_user_id');
+      await prefs.remove('cached_auth_role');
+      await prefs.remove('cached_auth_profile');
+    } catch (_) {}
+    if (_isInitialized) {
+      await client.auth.signOut();
+    }
   }
 
   // ── User Profile ──────────────────────────────────────────────────────────
