@@ -1,6 +1,9 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:flutter/foundation.dart';
+
+import '../core/utils/privacy_mask_utils.dart';
 
 class _CachedSignedUrl {
   final String url;
@@ -14,20 +17,76 @@ class SupabaseService {
 
   SupabaseService._();
 
-  static const String supabaseUrl = String.fromEnvironment(
+  static const String _envSupabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
     defaultValue: '',
   );
-  static const String supabaseAnonKey = String.fromEnvironment(
+  static const String _envSupabaseAnonKey = String.fromEnvironment(
     'SUPABASE_ANON_KEY',
     defaultValue: '',
   );
 
+  static String _fallbackSupabaseUrl = '';
+  static String _fallbackSupabaseAnonKey = '';
+
+  static String get supabaseUrl =>
+      _envSupabaseUrl.isNotEmpty ? _envSupabaseUrl : _fallbackSupabaseUrl;
+  static String get supabaseAnonKey => _envSupabaseAnonKey.isNotEmpty
+      ? _envSupabaseAnonKey
+      : _fallbackSupabaseAnonKey;
+
   static bool _isInitialized = false;
   static bool get isInitialized => _isInitialized;
 
+  static Map<String, String> _parseDotEnv(String raw) {
+    final result = <String, String>{};
+    for (final rawLine in raw.split(RegExp(r'\r?\n'))) {
+      final line = rawLine.trim();
+      if (line.isEmpty || line.startsWith('#')) continue;
+      final eqIdx = line.indexOf('=');
+      if (eqIdx <= 0) continue;
+      final key = line.substring(0, eqIdx).trim();
+      var value = line.substring(eqIdx + 1).trim();
+      if ((value.startsWith('"') && value.endsWith('"')) ||
+          (value.startsWith("'") && value.endsWith("'"))) {
+        if (value.length >= 2) {
+          value = value.substring(1, value.length - 1);
+        }
+      }
+      if (key.isNotEmpty && value.isNotEmpty) {
+        result[key] = value;
+      }
+    }
+    return result;
+  }
+
+  static Future<void> _loadDotEnvFallbackIfNeeded() async {
+    if (_envSupabaseUrl.isNotEmpty &&
+        _envSupabaseAnonKey.isNotEmpty &&
+        PrivacyMaskUtils.effectiveAppKey.isNotEmpty) {
+      return;
+    }
+    try {
+      final raw = await rootBundle.loadString('.env');
+      final parsed = _parseDotEnv(raw);
+      if (_envSupabaseUrl.isEmpty && parsed['SUPABASE_URL'] != null) {
+        _fallbackSupabaseUrl = parsed['SUPABASE_URL']!;
+      }
+      if (_envSupabaseAnonKey.isEmpty && parsed['SUPABASE_ANON_KEY'] != null) {
+        _fallbackSupabaseAnonKey = parsed['SUPABASE_ANON_KEY']!;
+      }
+      if (PrivacyMaskUtils.effectiveAppKey.isEmpty &&
+          parsed['AADHAAR_AT_REST_KEY'] != null) {
+        PrivacyMaskUtils.setFallbackAppKey(parsed['AADHAAR_AT_REST_KEY']!);
+      }
+    } catch (_) {
+      // .env asset not bundled or unreadable; rely on --dart-define values.
+    }
+  }
+
   static Future<void> initialize() async {
     if (_isInitialized) return;
+    await _loadDotEnvFallbackIfNeeded();
     if (supabaseUrl.isEmpty || supabaseAnonKey.isEmpty) {
       throw Exception(
         'SUPABASE_URL and SUPABASE_ANON_KEY must be defined in .env (--dart-define-from-file=.env) or --dart-define.',

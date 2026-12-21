@@ -110,8 +110,7 @@ class _AdminShellState extends State<AdminShell> {
       isDangerous: true,
     );
     if (confirmed != true || !mounted) return;
-    context.read<AuthBloc>().add(const AuthLogoutRequested());
-    await SupabaseService.instance.signOut();
+    await context.read<AuthBloc>().logout();
     if (mounted) context.go(AppRoutes.signUpLoginScreen);
   }
 

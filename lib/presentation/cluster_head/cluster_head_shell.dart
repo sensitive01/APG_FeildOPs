@@ -90,8 +90,7 @@ class _ClusterHeadShellState extends State<ClusterHeadShell> {
   }
 
   Future<void> _handleLogout() async {
-    context.read<AuthBloc>().add(const AuthLogoutRequested());
-    await SupabaseService.instance.signOut();
+    await context.read<AuthBloc>().logout();
     if (mounted) context.go(AppRoutes.signUpLoginScreen);
   }
 

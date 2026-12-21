@@ -181,6 +181,16 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
+  Future<void> logout() async {
+    if (state is AuthUnauthenticated) {
+      await _supabaseService.signOut();
+      return;
+    }
+    final done = stream.firstWhere((s) => s is AuthUnauthenticated);
+    add(const AuthLogoutRequested());
+    await done;
+  }
+
   Future<void> _onAuthLogoutRequested(
     AuthLogoutRequested event,
     Emitter<AuthState> emit,

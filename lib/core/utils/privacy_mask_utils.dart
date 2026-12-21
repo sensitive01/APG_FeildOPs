@@ -7,18 +7,29 @@ class PrivacyMaskUtils {
 
   static const String _encPrefixV1 = 'ENC1:';
   static const String _encPrefixV2 = 'ENC2:';
-  static const String _appKey = String.fromEnvironment(
+  static const String _envAppKey = String.fromEnvironment(
     'AADHAAR_AT_REST_KEY',
     defaultValue: '',
   );
+  static String _fallbackAppKey = '';
+
+  static String get effectiveAppKey =>
+      _envAppKey.isNotEmpty ? _envAppKey : _fallbackAppKey;
+
+  static void setFallbackAppKey(String key) {
+    if (key.isNotEmpty) {
+      _fallbackAppKey = key;
+    }
+  }
 
   static List<int> _deriveKeystream(List<int> iv, int length) {
-    if (_appKey.isEmpty) {
+    final appKey = effectiveAppKey;
+    if (appKey.isEmpty) {
       throw StateError(
         'AADHAAR_AT_REST_KEY must be defined in .env (--dart-define-from-file=.env).',
       );
     }
-    final keyBytes = utf8.encode(_appKey);
+    final keyBytes = utf8.encode(appKey);
     final state = List<int>.filled(32, 0);
     for (int i = 0; i < 32; i++) {
       state[i] =
@@ -84,7 +95,7 @@ class PrivacyMaskUtils {
     if (!stored.startsWith(_encPrefixV1)) return stored;
     try {
       final cipherBytes = base64Decode(stored.substring(_encPrefixV1.length));
-      final keyBytes = utf8.encode(_appKey);
+      final keyBytes = utf8.encode(effectiveAppKey);
       final out = List<int>.generate(
         cipherBytes.length,
         (i) =>

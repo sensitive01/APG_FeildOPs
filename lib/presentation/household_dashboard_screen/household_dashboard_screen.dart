@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../bloc/blocs.dart';
 import '../../routes/app_routes.dart';
 import '../../services/supabase_service.dart';
 import '../../theme/app_theme.dart';
@@ -171,8 +173,8 @@ class _HouseholdDashboardScreenState extends State<HouseholdDashboardScreen> {
         ],
       ),
     );
-    if (confirmed != true) return;
-    await SupabaseService.instance.signOut();
+    if (confirmed != true || !mounted) return;
+    await context.read<AuthBloc>().logout();
     if (mounted) context.go(AppRoutes.signUpLoginScreen);
   }
 

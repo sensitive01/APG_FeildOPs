@@ -202,8 +202,8 @@ class _AssignedHouseholdsScreenState extends State<AssignedHouseholdsScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    context.read<AuthBloc>().add(const AuthLogoutRequested());
-    context.go(AppRoutes.signUpLoginScreen);
+    await context.read<AuthBloc>().logout();
+    if (mounted) context.go(AppRoutes.signUpLoginScreen);
   }
 
   void _applyFilter(String filter) {
