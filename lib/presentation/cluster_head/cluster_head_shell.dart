@@ -8,6 +8,7 @@ import '../../bloc/blocs.dart';
 import '../../routes/app_routes.dart';
 import '../../services/supabase_service.dart';
 import '../../theme/app_theme.dart';
+import '../admin/widgets/admin_confirm_dialog.dart';
 
 class ClusterHeadShell extends StatefulWidget {
   final Widget child;
@@ -90,6 +91,14 @@ class _ClusterHeadShellState extends State<ClusterHeadShell> {
   }
 
   Future<void> _handleLogout() async {
+    final confirmed = await AdminConfirmDialog.show(
+      context,
+      title: 'Logout',
+      message: 'Are you sure you want to log out of the Cluster Head Portal?',
+      confirmLabel: 'Logout',
+      isDangerous: true,
+    );
+    if (confirmed != true || !mounted) return;
     await context.read<AuthBloc>().logout();
     if (mounted) context.go(AppRoutes.signUpLoginScreen);
   }
