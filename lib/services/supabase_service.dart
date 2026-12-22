@@ -127,7 +127,7 @@ class SupabaseService {
       await prefs.remove('cached_auth_profile');
     } catch (_) {}
     if (_isInitialized) {
-      await client.auth.signOut();
+      await client.auth.signOut(scope: SignOutScope.local);
     }
   }
 
