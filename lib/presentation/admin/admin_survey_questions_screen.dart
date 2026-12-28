@@ -30,6 +30,9 @@ class _AdminSurveyQuestionsScreenState
   String? _selectedTemplateId;
   String? _selectedSectionId;
 
+  List<Map<String, dynamic>> get _visibleSections =>
+      _sections.where((s) => s['is_active'] as bool? ?? true).toList();
+
   @override
   void initState() {
     super.initState();
@@ -727,7 +730,7 @@ class _AdminSurveyQuestionsScreenState
             onAdd: _showCreateSectionDialog,
           ),
           Expanded(
-            child: _sections.isEmpty
+            child: _visibleSections.isEmpty
                 ? Padding(
                     padding: const EdgeInsets.all(16),
                     child: Text(
@@ -740,9 +743,9 @@ class _AdminSurveyQuestionsScreenState
                   )
                 : ReorderableListView.builder(
                     padding: const EdgeInsets.symmetric(vertical: 4),
-                    itemCount: _sections.length,
+                    itemCount: _visibleSections.length,
                     onReorderItem: _reorderSection,
-                    itemBuilder: (_, i) => _sectionTile(_sections[i], i),
+                    itemBuilder: (_, i) => _sectionTile(_visibleSections[i], i),
                   ),
           ),
         ],

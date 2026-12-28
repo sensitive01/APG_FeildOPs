@@ -376,6 +376,7 @@ class _AdminHouseholdsScreenState extends State<AdminHouseholdsScreen> {
       padding: const EdgeInsets.all(24),
       child: AdminDataTable(
         columns: const [
+          'S.No',
           'HH_ID',
           'Name',
           'Respondent',
@@ -386,10 +387,12 @@ class _AdminHouseholdsScreenState extends State<AdminHouseholdsScreen> {
           'Field Agent',
           'Actions',
         ],
-        rows: rows.map((h) {
+        rows: List.generate(rows.length, (index) {
+          final h = rows[index];
           final agent = h['user_profiles'] as Map<String, dynamic>?;
           final members = h['household_members'] as List?;
           return [
+            '${_currentPage * _pageSize + index + 1}',
             h['hh_id'] ?? '—',
             h['name'] ?? '—',
             h['respondent_name'] ?? '—',
@@ -414,7 +417,7 @@ class _AdminHouseholdsScreenState extends State<AdminHouseholdsScreen> {
               ],
             ),
           ];
-        }).toList(),
+        }),
         onRowTap: (i) => setState(() => _selectedHousehold = rows[i]),
       ),
     );

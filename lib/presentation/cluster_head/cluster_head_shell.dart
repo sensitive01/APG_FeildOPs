@@ -178,101 +178,166 @@ class _ClusterHeadShellState extends State<ClusterHeadShell> {
   }
 
   Widget _buildSidebar({bool isDrawer = false}) {
-    return Container(
-      color: const Color(0xFF1D4ED8), // Blue for Cluster Head
-      child: SafeArea(
-        child: Column(
-          children: [
-            _buildSidebarHeader(isDrawer: isDrawer),
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                itemCount: _navItems.length,
-                itemBuilder: (context, i) =>
-                    _buildNavTile(_navItems[i], i, isDrawer: isDrawer),
+    return ClipRect(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final effectiveCollapsed =
+              isDrawer ? false : (_sidebarCollapsed || constraints.maxWidth < 160);
+          return Container(
+            color: const Color(0xFF1D4ED8), // Blue for Cluster Head
+            child: SafeArea(
+              child: Column(
+                children: [
+                  _buildSidebarHeader(
+                    isDrawer: isDrawer,
+                    collapsed: effectiveCollapsed,
+                  ),
+                  Expanded(
+                    child: ListView.builder(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      itemCount: _navItems.length,
+                      itemBuilder: (context, i) => _buildNavTile(
+                        _navItems[i],
+                        i,
+                        isDrawer: isDrawer,
+                        collapsed: effectiveCollapsed,
+                      ),
+                    ),
+                  ),
+                  _buildSidebarFooter(
+                    isDrawer: isDrawer,
+                    collapsed: effectiveCollapsed,
+                  ),
+                ],
               ),
             ),
-            _buildSidebarFooter(isDrawer: isDrawer),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
 
-  Widget _buildSidebarHeader({bool isDrawer = false}) {
-    final collapsed = isDrawer ? false : _sidebarCollapsed;
+  Widget _buildSidebarHeader({
+    bool isDrawer = false,
+    bool? collapsed,
+  }) {
+    final isCollapsed = collapsed ?? (isDrawer ? false : _sidebarCollapsed);
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: Colors.white.withAlpha(38))),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: Colors.white.withAlpha(51),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(
-              Icons.supervisor_account_rounded,
-              color: Colors.white,
-              size: 20,
-            ),
-          ),
-          if (!collapsed) ...[
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'AdityaPrabhaGram',
-                    style: GoogleFonts.manrope(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    overflow: TextOverflow.ellipsis,
+      child: isCollapsed && !isDrawer
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withAlpha(51),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  Text(
-                    _clusterName.isNotEmpty ? _clusterName : 'Cluster Head',
-                    style: GoogleFonts.manrope(
-                      color: Colors.white.withAlpha(179),
-                      fontSize: 10,
-                      fontWeight: FontWeight.w500,
+                  child: const Icon(
+                    Icons.supervisor_account_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                IconButton(
+                  onPressed: () =>
+                      setState(() => _sidebarCollapsed = !_sidebarCollapsed),
+                  icon: Icon(
+                    Icons.chevron_right_rounded,
+                    color: Colors.white.withAlpha(204),
+                    size: 20,
+                  ),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 28,
+                    minHeight: 28,
+                  ),
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withAlpha(51),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.supervisor_account_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+                if (!isCollapsed) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'AdityaPrabhaGram',
+                          style: GoogleFonts.manrope(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          _clusterName.isNotEmpty
+                              ? _clusterName
+                              : 'Cluster Head',
+                          style: GoogleFonts.manrope(
+                            color: Colors.white.withAlpha(179),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ),
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
-              ),
+                if (!isDrawer)
+                  IconButton(
+                    onPressed: () =>
+                        setState(() => _sidebarCollapsed = !_sidebarCollapsed),
+                    icon: Icon(
+                      _sidebarCollapsed
+                          ? Icons.chevron_right_rounded
+                          : Icons.chevron_left_rounded,
+                      color: Colors.white.withAlpha(204),
+                      size: 20,
+                    ),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 28,
+                      minHeight: 28,
+                    ),
+                  ),
+              ],
             ),
-          ],
-          if (!isDrawer)
-            IconButton(
-              onPressed: () =>
-                  setState(() => _sidebarCollapsed = !_sidebarCollapsed),
-              icon: Icon(
-                _sidebarCollapsed
-                    ? Icons.chevron_right_rounded
-                    : Icons.chevron_left_rounded,
-                color: Colors.white.withAlpha(204),
-                size: 20,
-              ),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-            ),
-        ],
-      ),
     );
   }
 
-  Widget _buildNavTile(_NavItem item, int index, {bool isDrawer = false}) {
+  Widget _buildNavTile(
+    _NavItem item,
+    int index, {
+    bool isDrawer = false,
+    bool? collapsed,
+  }) {
     final isSelected = widget.selectedIndex == index;
-    final collapsed = isDrawer ? false : _sidebarCollapsed;
+    final isCollapsed = collapsed ?? (isDrawer ? false : _sidebarCollapsed);
     return Tooltip(
-      message: collapsed ? item.label : '',
+      message: isCollapsed ? item.label : '',
       child: InkWell(
         onTap: () {
           if (isDrawer) Navigator.of(context).pop();
@@ -293,7 +358,7 @@ class _ClusterHeadShellState extends State<ClusterHeadShell> {
                 color: isSelected ? Colors.white : Colors.white.withAlpha(166),
                 size: 20,
               ),
-              if (!collapsed) ...[
+              if (!isCollapsed) ...[
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -318,8 +383,11 @@ class _ClusterHeadShellState extends State<ClusterHeadShell> {
     );
   }
 
-  Widget _buildSidebarFooter({bool isDrawer = false}) {
-    final collapsed = isDrawer ? false : _sidebarCollapsed;
+  Widget _buildSidebarFooter({
+    bool isDrawer = false,
+    bool? collapsed,
+  }) {
+    final isCollapsed = collapsed ?? (isDrawer ? false : _sidebarCollapsed);
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -339,7 +407,7 @@ class _ClusterHeadShellState extends State<ClusterHeadShell> {
               ),
             ),
           ),
-          if (!collapsed) ...[
+          if (!isCollapsed) ...[
             const SizedBox(width: 10),
             Expanded(
               child: Text(

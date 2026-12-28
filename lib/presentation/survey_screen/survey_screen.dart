@@ -458,8 +458,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
       GlobalKey<HouseholdAssetsSectionWidgetState>();
 
   /// GlobalKey for Section D (Agricultural Information) widget.
-  final GlobalKey<AgriculturalInformationSectionWidgetState> _agriculturalInfoKey =
-      GlobalKey<AgriculturalInformationSectionWidgetState>();
+  final GlobalKey<AgriculturalInformationSectionWidgetState>
+  _agriculturalInfoKey = GlobalKey<AgriculturalInformationSectionWidgetState>();
 
   /// Sub-page index for Section D (0: Practices & Seeds, 1: Cropping Matrix & Crop Details).
   int _dSectionPageIndex = 0;
@@ -468,8 +468,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
   int _eSectionPageIndex = 0;
 
   /// GlobalKey and sub-page index for Section Q (0: Q1, 1: Q2, 2: Q3).
-  final GlobalKey<GenderParticipationSectionWidgetState> _genderParticipationKey =
-      GlobalKey<GenderParticipationSectionWidgetState>();
+  final GlobalKey<GenderParticipationSectionWidgetState>
+  _genderParticipationKey = GlobalKey<GenderParticipationSectionWidgetState>();
   int _qSectionPageIndex = 0;
 
   /// GlobalKey for Section F (Climate Change) widget.
@@ -486,7 +486,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
   /// GlobalKey for Section I (Processing & Value Addition) widget.
   final GlobalKey<ProcessingValueAdditionSectionWidgetState>
-      _processingSectionKey =
+  _processingSectionKey =
       GlobalKey<ProcessingValueAdditionSectionWidgetState>();
 
   /// GlobalKey for Section M (Seed Production) widget.
@@ -511,7 +511,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
       return;
     }
     try {
-      final ops = await LocalDatabaseService.instance.getPendingSyncOperations();
+      final ops = await LocalDatabaseService.instance
+          .getPendingSyncOperations();
       final surveyId = _currentSurveyId;
       final relevant = surveyId == null || surveyId.isEmpty
           ? ops
@@ -792,7 +793,11 @@ class _SurveyScreenState extends State<SurveyScreen> {
   bool get _hasKSection => _orderedSections.any((s) {
     final c = (s['code'] as String? ?? '').toUpperCase();
     final t = (s['title'] as String? ?? '').toLowerCase();
-    return c == 'J' || c == 'SEC-J' || c == 'K' || c == 'SEC-K' || t.contains('income');
+    return c == 'J' ||
+        c == 'SEC-J' ||
+        c == 'K' ||
+        c == 'SEC-K' ||
+        t.contains('income');
   });
 
   /// The section_id of Section J / Income section, or null if not found.
@@ -800,7 +805,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
       final t = (s['title'] as String? ?? '').toLowerCase();
-      if (c == 'J' || c == 'SEC-J' || (c == 'K' && t.contains('income')) || t.contains('income distribution')) {
+      if (c == 'J' ||
+          c == 'SEC-J' ||
+          (c == 'K' && t.contains('income')) ||
+          t.contains('income distribution')) {
         return s['id'] as String?;
       }
     }
@@ -816,7 +824,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
       final t = (s['title'] as String? ?? '').toLowerCase();
-      if (c == 'J' || c == 'SEC-J' || (c == 'K' && t.contains('income')) || t.contains('income distribution')) {
+      if (c == 'J' ||
+          c == 'SEC-J' ||
+          (c == 'K' && t.contains('income')) ||
+          t.contains('income distribution')) {
         return (s['displayOrder'] as int? ?? -1);
       }
     }
@@ -846,19 +857,27 @@ class _SurveyScreenState extends State<SurveyScreen> {
   // ── Section K (Employment Seasonality) helpers ────────────────────────────
 
   /// Returns true when Section K / Seasonality exists in the active sections.
-  bool get _hasLSection =>
-      _orderedSections.any((s) {
-        final c = (s['code'] as String? ?? '').toUpperCase();
-        final t = (s['title'] as String? ?? '').toLowerCase();
-        return c == 'K' || c == 'SEC-K' || c == 'L' || c == 'SEC-L' || t.contains('seasonality') || t.contains('calendar');
-      });
+  bool get _hasLSection => _orderedSections.any((s) {
+    final c = (s['code'] as String? ?? '').toUpperCase();
+    final t = (s['title'] as String? ?? '').toLowerCase();
+    return c == 'K' ||
+        c == 'SEC-K' ||
+        c == 'L' ||
+        c == 'SEC-L' ||
+        t.contains('seasonality') ||
+        t.contains('calendar');
+  });
 
   /// The section_id of Section K / Seasonality, or null if not found.
   String? get _lSectionId {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
       final t = (s['title'] as String? ?? '').toLowerCase();
-      if (c == 'K' || c == 'SEC-K' || (c == 'L' && t.contains('seasonality')) || t.contains('seasonality') || t.contains('calendar')) {
+      if (c == 'K' ||
+          c == 'SEC-K' ||
+          (c == 'L' && t.contains('seasonality')) ||
+          t.contains('seasonality') ||
+          t.contains('calendar')) {
         return s['id'] as String?;
       }
     }
@@ -874,7 +893,11 @@ class _SurveyScreenState extends State<SurveyScreen> {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
       final t = (s['title'] as String? ?? '').toLowerCase();
-      if (c == 'K' || c == 'SEC-K' || (c == 'L' && t.contains('seasonality')) || t.contains('seasonality') || t.contains('calendar')) {
+      if (c == 'K' ||
+          c == 'SEC-K' ||
+          (c == 'L' && t.contains('seasonality')) ||
+          t.contains('seasonality') ||
+          t.contains('calendar')) {
         return (s['displayOrder'] as int? ?? -1);
       }
     }
@@ -913,7 +936,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
   String? get _aSectionId {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
-      if (c == 'A' || c == 'SEC-A' || c.startsWith('A-')) return s['id'] as String?;
+      if (c == 'A' || c == 'SEC-A' || c.startsWith('A-')) {
+        return s['id'] as String?;
+      }
     }
     return null;
   }
@@ -978,14 +1003,22 @@ class _SurveyScreenState extends State<SurveyScreen> {
   /// Returns true when Section B exists in active sections.
   bool get _hasBSection => _orderedSections.any((s) {
     final c = (s['code'] as String? ?? '').toUpperCase();
-    return c == 'B' || c == 'SEC-B' || c.startsWith('B-') || c == 'B1' || c == 'SEC-B1';
+    return c == 'B' ||
+        c == 'SEC-B' ||
+        c.startsWith('B-') ||
+        c == 'B1' ||
+        c == 'SEC-B1';
   });
 
   /// The section_id of Section B, or null if not found.
   String? get _bSectionId {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
-      if (c == 'B' || c == 'SEC-B' || c.startsWith('B-') || c == 'B1' || c == 'SEC-B1') {
+      if (c == 'B' ||
+          c == 'SEC-B' ||
+          c.startsWith('B-') ||
+          c == 'B1' ||
+          c == 'SEC-B1') {
         return s['id'] as String?;
       }
     }
@@ -996,7 +1029,11 @@ class _SurveyScreenState extends State<SurveyScreen> {
   int get _bSectionDisplayOrder {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
-      if (c == 'B' || c == 'SEC-B' || c.startsWith('B-') || c == 'B1' || c == 'SEC-B1') {
+      if (c == 'B' ||
+          c == 'SEC-B' ||
+          c.startsWith('B-') ||
+          c == 'B1' ||
+          c == 'SEC-B1') {
         return (s['displayOrder'] as int? ?? -1);
       }
     }
@@ -1032,14 +1069,22 @@ class _SurveyScreenState extends State<SurveyScreen> {
   /// Returns true when Section C exists in the active sections.
   bool get _hasCSection => _orderedSections.any((s) {
     final c = (s['code'] as String? ?? '').toUpperCase();
-    return c == 'C' || c == 'SEC-C' || c.startsWith('C-') || c == 'C10' || c == 'SEC-C10';
+    return c == 'C' ||
+        c == 'SEC-C' ||
+        c.startsWith('C-') ||
+        c == 'C10' ||
+        c == 'SEC-C10';
   });
 
   /// The section_id of Section C, or null if not found.
   String? get _cSectionId {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
-      if (c == 'C' || c == 'SEC-C' || c.startsWith('C-') || c == 'C10' || c == 'SEC-C10') {
+      if (c == 'C' ||
+          c == 'SEC-C' ||
+          c.startsWith('C-') ||
+          c == 'C10' ||
+          c == 'SEC-C10') {
         return s['id'] as String?;
       }
     }
@@ -1050,7 +1095,11 @@ class _SurveyScreenState extends State<SurveyScreen> {
   int get _cSectionDisplayOrder {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
-      if (c == 'C' || c == 'SEC-C' || c.startsWith('C-') || c == 'C10' || c == 'SEC-C10') {
+      if (c == 'C' ||
+          c == 'SEC-C' ||
+          c.startsWith('C-') ||
+          c == 'C10' ||
+          c == 'SEC-C10') {
         return (s['displayOrder'] as int? ?? -1);
       }
     }
@@ -1092,7 +1141,11 @@ class _SurveyScreenState extends State<SurveyScreen> {
   /// True when the questionnaire is showing Section D (Agricultural Information)
   /// as a unified 2-page experience (Practices/Seeds & Cropping Pattern/Repeatable Crops).
   bool get _isDSectionMode {
-    if (_isReviewMode || _isAnySpecializedModeActive || _isLivestockSectionMode) return false;
+    if (_isReviewMode ||
+        _isAnySpecializedModeActive ||
+        _isLivestockSectionMode) {
+      return false;
+    }
     if (_questions.isEmpty) return false;
     final dId = _dSectionId;
     if (dId == null) return false;
@@ -1101,7 +1154,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
   /// True when the questionnaire is showing Section F (Climate Change).
   bool get _isClimateSectionMode {
-    if (_isReviewMode || _isAnySpecializedModeActive || _isLivestockSectionMode) {
+    if (_isReviewMode ||
+        _isAnySpecializedModeActive ||
+        _isLivestockSectionMode) {
       return false;
     }
     if (_questions.isEmpty) return false;
@@ -1130,7 +1185,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
   /// True when the questionnaire is showing Section G (Organic & Natural Farming).
   bool get _isOrganicSectionMode {
-    if (_isReviewMode || _isAnySpecializedModeActive || _isLivestockSectionMode) {
+    if (_isReviewMode ||
+        _isAnySpecializedModeActive ||
+        _isLivestockSectionMode) {
       return false;
     }
     if (_questions.isEmpty) return false;
@@ -1159,7 +1216,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
   /// True when the questionnaire is showing Section H (ITK).
   bool get _isItkSectionMode {
-    if (_isReviewMode || _isAnySpecializedModeActive || _isLivestockSectionMode) {
+    if (_isReviewMode ||
+        _isAnySpecializedModeActive ||
+        _isLivestockSectionMode) {
       return false;
     }
     if (_questions.isEmpty) return false;
@@ -1188,7 +1247,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
   /// True when the questionnaire is showing Section I (Processing & Value Addition).
   bool get _isProcessingSectionMode {
-    if (_isReviewMode || _isAnySpecializedModeActive || _isLivestockSectionMode) {
+    if (_isReviewMode ||
+        _isAnySpecializedModeActive ||
+        _isLivestockSectionMode) {
       return false;
     }
     if (_questions.isEmpty) return false;
@@ -1223,7 +1284,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
   /// True when the questionnaire is showing Section M (Seed Production).
   bool get _isSeedProductionSectionMode {
-    if (_isReviewMode || _isAnySpecializedModeActive || _isLivestockSectionMode) {
+    if (_isReviewMode ||
+        _isAnySpecializedModeActive ||
+        _isLivestockSectionMode) {
       return false;
     }
     if (_questions.isEmpty) return false;
@@ -1239,7 +1302,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
       final t = (s['title'] as String? ?? '').toLowerCase();
-      if ((c == 'L' || c == 'SEC-L') && (t.contains('marketing') || t.contains('produce') || t.contains('farm produce'))) {
+      if ((c == 'L' || c == 'SEC-L') &&
+          (t.contains('marketing') ||
+              t.contains('produce') ||
+              t.contains('farm produce'))) {
         return s['id'] as String?;
       }
     }
@@ -1252,7 +1318,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
       final t = (s['title'] as String? ?? '').toLowerCase();
-      if ((c == 'L' || c == 'SEC-L') && !t.contains('seasonality') && !t.contains('calendar')) {
+      if ((c == 'L' || c == 'SEC-L') &&
+          !t.contains('seasonality') &&
+          !t.contains('calendar')) {
         return s['id'] as String?;
       }
     }
@@ -1299,7 +1367,11 @@ class _SurveyScreenState extends State<SurveyScreen> {
   bool get _hasOSection => _orderedSections.any((s) {
     final c = (s['code'] as String? ?? '').toUpperCase();
     final t = (s['title'] as String? ?? '').toLowerCase();
-    return c == 'N' || c == 'SEC-N' || c == 'O' || c == 'SEC-O' || t.contains('scheme');
+    return c == 'N' ||
+        c == 'SEC-N' ||
+        c == 'O' ||
+        c == 'SEC-O' ||
+        t.contains('scheme');
   });
 
   /// The section_id of Section N / O (Government Schemes), or null if not found.
@@ -1307,7 +1379,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
       final t = (s['title'] as String? ?? '').toLowerCase();
-      if (c == 'N' || c == 'SEC-N' || (c == 'O' && t.contains('scheme')) || t.contains('schemes & services')) {
+      if (c == 'N' ||
+          c == 'SEC-N' ||
+          (c == 'O' && t.contains('scheme')) ||
+          t.contains('schemes & services')) {
         return s['id'] as String?;
       }
     }
@@ -1333,7 +1408,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
       final t = (s['title'] as String? ?? '').toLowerCase();
-      if (c == 'N' || c == 'SEC-N' || (c == 'O' && t.contains('scheme')) || t.contains('schemes & services')) {
+      if (c == 'N' ||
+          c == 'SEC-N' ||
+          (c == 'O' && t.contains('scheme')) ||
+          t.contains('schemes & services')) {
         return (s['displayOrder'] as int? ?? -1);
       }
     }
@@ -1366,7 +1444,12 @@ class _SurveyScreenState extends State<SurveyScreen> {
   bool get _hasPSection => _orderedSections.any((s) {
     final c = (s['code'] as String? ?? '').toUpperCase();
     final t = (s['title'] as String? ?? '').toLowerCase();
-    return c == 'U' || c == 'SEC-U' || c == 'P2' || c == 'SEC-P2' || t.contains('training') || t.contains('skill');
+    return c == 'U' ||
+        c == 'SEC-U' ||
+        c == 'P2' ||
+        c == 'SEC-P2' ||
+        t.contains('training') ||
+        t.contains('skill');
   });
 
   /// The section_id of Section U / Training Needs, or null if not found.
@@ -1374,7 +1457,12 @@ class _SurveyScreenState extends State<SurveyScreen> {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
       final t = (s['title'] as String? ?? '').toLowerCase();
-      if (c == 'U' || c == 'SEC-U' || c == 'P2' || c == 'SEC-P2' || t.contains('training') || t.contains('skill')) {
+      if (c == 'U' ||
+          c == 'SEC-U' ||
+          c == 'P2' ||
+          c == 'SEC-P2' ||
+          t.contains('training') ||
+          t.contains('skill')) {
         return s['id'] as String?;
       }
     }
@@ -1386,7 +1474,12 @@ class _SurveyScreenState extends State<SurveyScreen> {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
       final t = (s['title'] as String? ?? '').toLowerCase();
-      if (c == 'U' || c == 'SEC-U' || c == 'P2' || c == 'SEC-P2' || t.contains('training') || t.contains('skill')) {
+      if (c == 'U' ||
+          c == 'SEC-U' ||
+          c == 'P2' ||
+          c == 'SEC-P2' ||
+          t.contains('training') ||
+          t.contains('skill')) {
         return (s['displayOrder'] as int? ?? -1);
       }
     }
@@ -1416,7 +1509,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
       final t = (s['title'] as String? ?? '').toLowerCase();
-      if (c == 'Q' || c == 'SEC-Q' || t.contains('gender') || t.contains('women & youth')) {
+      if (c == 'Q' ||
+          c == 'SEC-Q' ||
+          t.contains('gender') ||
+          t.contains('women & youth')) {
         return s['id'] as String?;
       }
     }
@@ -1519,7 +1615,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
       final t = (s['title'] as String? ?? '').toLowerCase();
-      if (c == 'R' || c == 'SEC-R' || t.contains('expenditure')) return s['id'] as String?;
+      if (c == 'R' || c == 'SEC-R' || t.contains('expenditure')) {
+        return s['id'] as String?;
+      }
     }
     return null;
   }
@@ -1529,7 +1627,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
       final t = (s['title'] as String? ?? '').toLowerCase();
-      if (c == 'R' || c == 'SEC-R' || t.contains('expenditure')) return (s['displayOrder'] as int? ?? -1);
+      if (c == 'R' || c == 'SEC-R' || t.contains('expenditure')) {
+        return (s['displayOrder'] as int? ?? -1);
+      }
     }
     return -1;
   }
@@ -1581,7 +1681,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
       final t = (s['title'] as String? ?? '').toLowerCase();
-      if ((c == 'S' || c == 'SEC-S') && t.contains('expenditure')) return s['id'] as String?;
+      if ((c == 'S' || c == 'SEC-S') && t.contains('expenditure')) {
+        return s['id'] as String?;
+      }
     }
     return null;
   }
@@ -1591,7 +1693,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
       final t = (s['title'] as String? ?? '').toLowerCase();
-      if ((c == 'S' || c == 'SEC-S') && t.contains('expenditure')) return (s['displayOrder'] as int? ?? -1);
+      if ((c == 'S' || c == 'SEC-S') && t.contains('expenditure')) {
+        return (s['displayOrder'] as int? ?? -1);
+      }
     }
     return -1;
   }
@@ -1700,7 +1804,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
       final t = (s['title'] as String? ?? '').toLowerCase();
-      if (c == 'V' || c == 'SEC-V' || t.contains('border')) return s['id'] as String?;
+      if (c == 'V' || c == 'SEC-V' || t.contains('border')) {
+        return s['id'] as String?;
+      }
     }
     return null;
   }
@@ -1710,7 +1816,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
       final t = (s['title'] as String? ?? '').toLowerCase();
-      if (c == 'V' || c == 'SEC-V' || t.contains('border')) return (s['displayOrder'] as int? ?? -1);
+      if (c == 'V' || c == 'SEC-V' || t.contains('border')) {
+        return (s['displayOrder'] as int? ?? -1);
+      }
     }
     return -1;
   }
@@ -1753,7 +1861,12 @@ class _SurveyScreenState extends State<SurveyScreen> {
   bool get _hasYSection => _orderedSections.any((s) {
     final c = (s['code'] as String? ?? '').toUpperCase();
     final t = (s['title'] as String? ?? '').toLowerCase();
-    return c == 'W' || c == 'SEC-W' || c == 'Y' || c == 'SEC-Y' || c.startsWith('Y-') || t.contains('priority needs');
+    return c == 'W' ||
+        c == 'SEC-W' ||
+        c == 'Y' ||
+        c == 'SEC-Y' ||
+        c.startsWith('Y-') ||
+        t.contains('priority needs');
   });
 
   /// The section_id of Section W / Y, or null if not found.
@@ -1761,7 +1874,14 @@ class _SurveyScreenState extends State<SurveyScreen> {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
       final t = (s['title'] as String? ?? '').toLowerCase();
-      if (c == 'W' || c == 'SEC-W' || c == 'Y' || c == 'SEC-Y' || c.startsWith('Y-') || t.contains('priority needs')) return s['id'] as String?;
+      if (c == 'W' ||
+          c == 'SEC-W' ||
+          c == 'Y' ||
+          c == 'SEC-Y' ||
+          c.startsWith('Y-') ||
+          t.contains('priority needs')) {
+        return s['id'] as String?;
+      }
     }
     return null;
   }
@@ -1771,7 +1891,14 @@ class _SurveyScreenState extends State<SurveyScreen> {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
       final t = (s['title'] as String? ?? '').toLowerCase();
-      if (c == 'W' || c == 'SEC-W' || c == 'Y' || c == 'SEC-Y' || c.startsWith('Y-') || t.contains('priority needs')) return (s['displayOrder'] as int? ?? -1);
+      if (c == 'W' ||
+          c == 'SEC-W' ||
+          c == 'Y' ||
+          c == 'SEC-Y' ||
+          c.startsWith('Y-') ||
+          t.contains('priority needs')) {
+        return (s['displayOrder'] as int? ?? -1);
+      }
     }
     return -1;
   }
@@ -1814,7 +1941,12 @@ class _SurveyScreenState extends State<SurveyScreen> {
   bool get _hasZSection => _orderedSections.any((s) {
     final c = (s['code'] as String? ?? '').toUpperCase();
     final t = (s['title'] as String? ?? '').toLowerCase();
-    return c == 'X' || c == 'SEC-X' || c == 'Z' || c == 'SEC-Z' || c.startsWith('Z-') || t.contains('enumerator observation');
+    return c == 'X' ||
+        c == 'SEC-X' ||
+        c == 'Z' ||
+        c == 'SEC-Z' ||
+        c.startsWith('Z-') ||
+        t.contains('enumerator observation');
   });
 
   /// The section_id of Section X / Z, or null if not found.
@@ -1822,7 +1954,14 @@ class _SurveyScreenState extends State<SurveyScreen> {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
       final t = (s['title'] as String? ?? '').toLowerCase();
-      if (c == 'X' || c == 'SEC-X' || c == 'Z' || c == 'SEC-Z' || c.startsWith('Z-') || t.contains('enumerator observation')) return s['id'] as String?;
+      if (c == 'X' ||
+          c == 'SEC-X' ||
+          c == 'Z' ||
+          c == 'SEC-Z' ||
+          c.startsWith('Z-') ||
+          t.contains('enumerator observation')) {
+        return s['id'] as String?;
+      }
     }
     return null;
   }
@@ -1832,7 +1971,14 @@ class _SurveyScreenState extends State<SurveyScreen> {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
       final t = (s['title'] as String? ?? '').toLowerCase();
-      if (c == 'X' || c == 'SEC-X' || c == 'Z' || c == 'SEC-Z' || c.startsWith('Z-') || t.contains('enumerator observation')) return (s['displayOrder'] as int? ?? -1);
+      if (c == 'X' ||
+          c == 'SEC-X' ||
+          c == 'Z' ||
+          c == 'SEC-Z' ||
+          c.startsWith('Z-') ||
+          t.contains('enumerator observation')) {
+        return (s['displayOrder'] as int? ?? -1);
+      }
     }
     return -1;
   }
@@ -1963,7 +2109,11 @@ class _SurveyScreenState extends State<SurveyScreen> {
   String? get _eSectionId {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
-      if (c == 'E' || c == 'SEC-E' || c.startsWith('E-') || c == 'C10' || c == 'SEC-C10') {
+      if (c == 'E' ||
+          c == 'SEC-E' ||
+          c.startsWith('E-') ||
+          c == 'C10' ||
+          c == 'SEC-C10') {
         return s['id'] as String?;
       }
     }
@@ -1974,7 +2124,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
   int get _dSectionDisplayOrder {
     for (final s in _orderedSections) {
       final c = (s['code'] as String? ?? '').toUpperCase();
-      if (c == 'D' || c == 'SEC-D' || c.startsWith('D-')) return (s['displayOrder'] as int? ?? -1);
+      if (c == 'D' || c == 'SEC-D' || c.startsWith('D-')) {
+        return (s['displayOrder'] as int? ?? -1);
+      }
     }
     return -1;
   }
@@ -2060,7 +2212,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
       ];
       final subTitle = _cSectionPageIndex < subTitles.length
           ? subTitles[_cSectionPageIndex]
-          : (canonical?.title ?? 'C: Household Assets (Land, Water, Machinery)');
+          : (canonical?.title ??
+                'C: Household Assets (Land, Water, Machinery)');
       return subTitle;
     }
 
@@ -2183,12 +2336,16 @@ class _SurveyScreenState extends State<SurveyScreen> {
           (_familySizeQuestion != null &&
               _isAnswerFilled(_answers[_familySizeQuestion!.id])) ||
           _questions
-              .where((q) => q.sectionId == _bSectionId || q.sectionId == _kB1SectionId)
+              .where(
+                (q) =>
+                    q.sectionId == _bSectionId || q.sectionId == _kB1SectionId,
+              )
               .any((q) => _isAnswerFilled(_answers[q.id]));
     }
     if (key.startsWith('sec:C:')) {
       return _answers.keys.any(
-            (k) => (k.startsWith('c_') || k.startsWith('C_')) &&
+            (k) =>
+                (k.startsWith('c_') || k.startsWith('C_')) &&
                 _isAnswerFilled(_answers[k]),
           ) ||
           _questions
@@ -2197,7 +2354,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
     }
     if (key.startsWith('sec:D:') || key == 'sec:PEST') {
       return _answers.keys.any(
-            (k) => (k.startsWith('d_') || k.startsWith('D_')) &&
+            (k) =>
+                (k.startsWith('d_') || k.startsWith('D_')) &&
                 _isAnswerFilled(_answers[k]),
           ) ||
           _questions
@@ -2206,7 +2364,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
     }
     if (key.startsWith('sec:E:')) {
       return _answers.keys.any(
-            (k) => (k.startsWith('e_') ||
+            (k) =>
+                (k.startsWith('e_') ||
                     k.startsWith('E_') ||
                     k.contains('livestock')) &&
                 _isAnswerFilled(_answers[k]),
@@ -2217,7 +2376,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
     }
     if (key == 'sec:F') {
       return _answers.keys.any(
-            (k) => (k.startsWith('f_') || k.startsWith('F_')) &&
+            (k) =>
+                (k.startsWith('f_') || k.startsWith('F_')) &&
                 _isAnswerFilled(_answers[k]),
           ) ||
           _questions
@@ -2226,7 +2386,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
     }
     if (key == 'sec:G') {
       return _answers.keys.any(
-            (k) => (k.startsWith('g_') || k.startsWith('G_')) &&
+            (k) =>
+                (k.startsWith('g_') || k.startsWith('G_')) &&
                 _isAnswerFilled(_answers[k]),
           ) ||
           _questions
@@ -2235,7 +2396,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
     }
     if (key == 'sec:H') {
       return _answers.keys.any(
-            (k) => (k.startsWith('h_') || k.startsWith('H_') || k.contains('itk')) &&
+            (k) =>
+                (k.startsWith('h_') ||
+                    k.startsWith('H_') ||
+                    k.contains('itk')) &&
                 _isAnswerFilled(_answers[k]),
           ) ||
           _questions
@@ -2244,7 +2408,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
     }
     if (key == 'sec:I') {
       return _answers.keys.any(
-            (k) => (k.startsWith('i_') || k.startsWith('I_')) &&
+            (k) =>
+                (k.startsWith('i_') || k.startsWith('I_')) &&
                 _isAnswerFilled(_answers[k]),
           ) ||
           _questions
@@ -2284,7 +2449,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
     }
     if (key.startsWith('sec:Q:')) {
       return _answers.keys.any(
-            (k) => (k.startsWith('q_') || k.startsWith('Q_')) &&
+            (k) =>
+                (k.startsWith('q_') || k.startsWith('Q_')) &&
                 _isAnswerFilled(_answers[k]),
           ) ||
           _questions
@@ -2584,9 +2750,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
         addPage(_SurveyLogicalPage(key: 'sec:Y', sectionId: secId));
         continue;
       }
-      if (_hasZSection &&
-          secId == _zSectionId &&
-          !_questions.any((q) => q.sectionId == secId)) {
+      if (_hasZSection && secId == _zSectionId) {
         addPage(_SurveyLogicalPage(key: 'sec:Z', sectionId: secId));
         continue;
       }
@@ -2893,8 +3057,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
       }
 
       final templateId = templateRow['id'] as String;
-      final templateName =
-          (templateRow['name'] as String?) ?? templateId;
+      final templateName = (templateRow['name'] as String?) ?? templateId;
 
       // Step 2: Get active sections for this template, ordered by display_order
       final sectionsData = await client
@@ -3217,9 +3380,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
   Map<String, dynamic> _captureNavState() {
     final currentQ =
         (_currentQuestionIndex >= 0 &&
-                _currentQuestionIndex < _questions.length)
-            ? _questions[_currentQuestionIndex]
-            : null;
+            _currentQuestionIndex < _questions.length)
+        ? _questions[_currentQuestionIndex]
+        : null;
     return {
       'question_index': _currentQuestionIndex,
       'question_id': currentQ?.id,
@@ -3295,10 +3458,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
   Future<void> _loadExistingAnswers() async {
     final sourceSurveyId =
         (_currentSurveyId != null && _currentSurveyId!.isNotEmpty)
-            ? _currentSurveyId!
-            : (widget.surveyMode == 'resurvey'
-                ? (widget.parentSurveyId ?? '')
-                : '');
+        ? _currentSurveyId!
+        : (widget.surveyMode == 'resurvey'
+              ? (widget.parentSurveyId ?? '')
+              : '');
     // _isLoadingAnswers is already true (set synchronously in initState)
     try {
       // ── Offline path: load from local DB ─────────────────────────────────
@@ -3433,10 +3596,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
   Future<void> _loadExistingAnswersFromLocal() async {
     final sourceSurveyId =
         (_currentSurveyId != null && _currentSurveyId!.isNotEmpty)
-            ? _currentSurveyId!
-            : (widget.surveyMode == 'resurvey'
-                ? (widget.parentSurveyId ?? '')
-                : '');
+        ? _currentSurveyId!
+        : (widget.surveyMode == 'resurvey'
+              ? (widget.parentSurveyId ?? '')
+              : '');
     try {
       Map<String, dynamic>? localRow;
       if (sourceSurveyId.isNotEmpty) {
@@ -3493,7 +3656,6 @@ class _SurveyScreenState extends State<SurveyScreen> {
       }
     }
   }
-
 
   void _onAnswer(String questionId, dynamic value) {
     _answers[questionId] = value;
@@ -3604,7 +3766,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
         }
       }
       final nextIdx = _questions.indexWhere(
-          (q) => q.sectionId != _bSectionId && q.sectionId != _aSectionId);
+        (q) => q.sectionId != _bSectionId && q.sectionId != _aSectionId,
+      );
       if (nextIdx >= 0) {
         setState(() {
           _currentQuestionIndex = nextIdx;
@@ -3646,7 +3809,11 @@ class _SurveyScreenState extends State<SurveyScreen> {
         }
       }
       final nextIdx = _questions.indexWhere(
-          (q) => q.sectionId != _cSectionId && q.sectionId != _bSectionId && q.sectionId != _aSectionId);
+        (q) =>
+            q.sectionId != _cSectionId &&
+            q.sectionId != _bSectionId &&
+            q.sectionId != _aSectionId,
+      );
       if (nextIdx >= 0) {
         setState(() {
           _dSectionPageIndex = 0;
@@ -3663,7 +3830,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
     // ── Section D33–D36 (Crop Pest & Disease) mode: advance to Section E ──
     if (_isPestSectionMode) {
       final eId = _eSectionId;
-      final eIdx = eId != null ? _questions.indexWhere((q) => q.sectionId == eId) : -1;
+      final eIdx = eId != null
+          ? _questions.indexWhere((q) => q.sectionId == eId)
+          : -1;
       setState(() {
         _isPestSectionMode = false;
         _eSectionPageIndex = 0;
@@ -3679,10 +3848,13 @@ class _SurveyScreenState extends State<SurveyScreen> {
       int nextVisibleAfterF = -1;
       for (int i = 0; i < _questions.length; i++) {
         final q = _questions[i];
-        final secOrder = (_orderedSections.firstWhere(
-          (s) => s['id'] == q.sectionId,
-          orElse: () => {'displayOrder': -1},
-        )['displayOrder'] as int?) ?? -1;
+        final secOrder =
+            (_orderedSections.firstWhere(
+                  (s) => s['id'] == q.sectionId,
+                  orElse: () => {'displayOrder': -1},
+                )['displayOrder']
+                as int?) ??
+            -1;
         if (secOrder > fOrder && _isQuestionVisible(q)) {
           nextVisibleAfterF = i;
           break;
@@ -3734,7 +3906,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
         return;
       }
       final eId = _eSectionId;
-      final eIdx = eId != null ? _questions.indexWhere((q) => q.sectionId == eId) : -1;
+      final eIdx = eId != null
+          ? _questions.indexWhere((q) => q.sectionId == eId)
+          : -1;
       // Advance to canonical Section E: Livestock Inventory & Management
       setState(() {
         _eSectionPageIndex = 0;
@@ -4027,7 +4201,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
       state?.saveData();
       _eSectionPageIndex = 0;
       final fId = _fSectionId;
-      int fIdx = fId != null ? _questions.indexWhere((q) => q.sectionId == fId) : -1;
+      int fIdx = fId != null
+          ? _questions.indexWhere((q) => q.sectionId == fId)
+          : -1;
       if (fIdx < 0) {
         for (int i = 0; i < _questions.length; i++) {
           final s = _orderedSections.firstWhere(
@@ -4362,148 +4538,97 @@ class _SurveyScreenState extends State<SurveyScreen> {
       return;
     }
 
-    // ── Section T mode: advance to section after T (or review) ───────────
+    // ── Section T / X / Y / Z modes: advance by strict display_order ─────
+    void advanceAfterSectionOrder(
+      int currentOrder,
+      VoidCallback clearCurrentMode,
+    ) {
+      ({int index, int secOrder})? nextQ;
+      for (int i = 0; i < _questions.length; i++) {
+        final q = _questions[i];
+        final secOrder =
+            (_orderedSections.firstWhere(
+                  (s) => s['id'] == q.sectionId,
+                  orElse: () => {'displayOrder': -1},
+                )['displayOrder']
+                as int?) ??
+            -1;
+        if (secOrder > currentOrder && _isQuestionVisible(q)) {
+          if (nextQ == null || secOrder < nextQ.secOrder) {
+            nextQ = (index: i, secOrder: secOrder);
+          }
+        }
+      }
+
+      ({int order, VoidCallback activate})? nextSpec;
+      void considerSpec(bool enabled, int order, VoidCallback activate) {
+        if (!enabled || order <= currentOrder) return;
+        if (nextSpec == null || order < nextSpec!.order) {
+          nextSpec = (order: order, activate: activate);
+        }
+      }
+
+      considerSpec(_hasPSection, _pSectionDisplayOrder, () {
+        _isPSectionMode = true;
+      });
+      considerSpec(_hasXSection, _xSectionDisplayOrder, () {
+        _isXSectionMode = true;
+      });
+      considerSpec(_hasYSection, _ySectionDisplayOrder, () {
+        _isYSectionMode = true;
+      });
+      considerSpec(_hasZSection, _zSectionDisplayOrder, () {
+        _isZSectionMode = true;
+      });
+
+      if (nextQ != null &&
+          (nextSpec == null || nextQ.secOrder < nextSpec!.order)) {
+        setState(() {
+          clearCurrentMode();
+          _currentQuestionIndex = nextQ!.index;
+        });
+      } else if (nextSpec != null) {
+        setState(() {
+          clearCurrentMode();
+          nextSpec!.activate();
+        });
+      } else {
+        setState(() {
+          clearCurrentMode();
+          _isReviewMode = true;
+        });
+      }
+    }
+
     if (_isTSectionMode) {
-      final tOrder = _tSectionDisplayOrder;
-      if (_hasPSection && _pSectionDisplayOrder > tOrder) {
-        setState(() {
-          _isTSectionMode = false;
-          _isPSectionMode = true;
-        });
-        return;
-      }
-      if (_hasXSection && _xSectionDisplayOrder > tOrder) {
-        setState(() {
-          _isTSectionMode = false;
-          _isXSectionMode = true;
-        });
-        return;
-      }
-      if (_hasYSection && _ySectionDisplayOrder > tOrder) {
-        setState(() {
-          _isTSectionMode = false;
-          _isYSectionMode = true;
-        });
-        return;
-      }
-      if (_hasZSection && _zSectionDisplayOrder > tOrder) {
-        setState(() {
-          _isTSectionMode = false;
-          _isZSectionMode = true;
-        });
-        return;
-      }
-      int nextVisibleAfterT = -1;
-      for (int i = 0; i < _questions.length; i++) {
-        final q = _questions[i];
-        final secOrder = (_orderedSections.firstWhere(
-          (s) => s['id'] == q.sectionId,
-          orElse: () => {'displayOrder': -1},
-        )['displayOrder'] as int?) ?? -1;
-        if (secOrder > tOrder && _isQuestionVisible(q)) {
-          nextVisibleAfterT = i;
-          break;
-        }
-      }
-      if (nextVisibleAfterT >= 0) {
-        setState(() {
-          _isTSectionMode = false;
-          _currentQuestionIndex = nextVisibleAfterT;
-        });
-        return;
-      }
-      setState(() {
-        _isTSectionMode = false;
-        _isReviewMode = true;
-      });
+      advanceAfterSectionOrder(
+        _tSectionDisplayOrder,
+        () => _isTSectionMode = false,
+      );
       return;
     }
 
-    // ── Section X mode: advance to section after X (or review) ───────────
     if (_isXSectionMode) {
-      final xOrder = _xSectionDisplayOrder;
-      if (_hasYSection && _ySectionDisplayOrder > xOrder) {
-        setState(() {
-          _isXSectionMode = false;
-          _isYSectionMode = true;
-        });
-        return;
-      }
-      if (_hasZSection && _zSectionDisplayOrder > xOrder) {
-        setState(() {
-          _isXSectionMode = false;
-          _isZSectionMode = true;
-        });
-        return;
-      }
-      int nextVisibleAfterX = -1;
-      for (int i = 0; i < _questions.length; i++) {
-        final q = _questions[i];
-        final secOrder = (_orderedSections.firstWhere(
-          (s) => s['id'] == q.sectionId,
-          orElse: () => {'displayOrder': -1},
-        )['displayOrder'] as int?) ?? -1;
-        if (secOrder > xOrder && _isQuestionVisible(q)) {
-          nextVisibleAfterX = i;
-          break;
-        }
-      }
-      if (nextVisibleAfterX >= 0) {
-        setState(() {
-          _isXSectionMode = false;
-          _currentQuestionIndex = nextVisibleAfterX;
-        });
-        return;
-      }
-      setState(() {
-        _isXSectionMode = false;
-        _isReviewMode = true;
-      });
+      advanceAfterSectionOrder(
+        _xSectionDisplayOrder,
+        () => _isXSectionMode = false,
+      );
       return;
     }
 
-    // ── Section Y mode: advance to section after Y (or review) ───────────
     if (_isYSectionMode) {
-      final yOrder = _ySectionDisplayOrder;
-      if (_hasZSection && _zSectionDisplayOrder > yOrder) {
-        setState(() {
-          _isYSectionMode = false;
-          _isZSectionMode = true;
-        });
-        return;
-      }
-      int nextVisibleAfterY = -1;
-      for (int i = 0; i < _questions.length; i++) {
-        final q = _questions[i];
-        final secOrder = (_orderedSections.firstWhere(
-          (s) => s['id'] == q.sectionId,
-          orElse: () => {'displayOrder': -1},
-        )['displayOrder'] as int?) ?? -1;
-        if (secOrder > yOrder && _isQuestionVisible(q)) {
-          nextVisibleAfterY = i;
-          break;
-        }
-      }
-      if (nextVisibleAfterY >= 0) {
-        setState(() {
-          _isYSectionMode = false;
-          _currentQuestionIndex = nextVisibleAfterY;
-        });
-        return;
-      }
-      setState(() {
-        _isYSectionMode = false;
-        _isReviewMode = true;
-      });
+      advanceAfterSectionOrder(
+        _ySectionDisplayOrder,
+        () => _isYSectionMode = false,
+      );
       return;
     }
 
-    // ── Section Z mode: advance to review ────────────────────────────────
     if (_isZSectionMode) {
-      setState(() {
-        _isZSectionMode = false;
-        _isReviewMode = true;
-      });
+      advanceAfterSectionOrder(
+        _zSectionDisplayOrder,
+        () => _isZSectionMode = false,
+      );
       return;
     }
 
@@ -4705,7 +4830,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
         }
       }
       // Check Section D (Cropping Pattern Q9) boundary: after last D question → show Q9 (only if Section D unified widget is not active)
-      if (!_hasDSection && _hasCroppingPatternSection && !_isCroppingPatternMode) {
+      if (!_hasDSection &&
+          _hasCroppingPatternSection &&
+          !_isCroppingPatternMode) {
         final dSecId = _dSectionId;
         final currentSecId = _questions[_currentQuestionIndex].sectionId;
         final nextSecId = _questions[next].sectionId;
@@ -4841,49 +4968,72 @@ class _SurveyScreenState extends State<SurveyScreen> {
       }
 
       final currentSecId = _questions[_currentQuestionIndex].sectionId;
-      final currentSecOrder = (_orderedSections.firstWhere(
-            (s) => s['id'] == currentSecId,
-            orElse: () => {'displayOrder': -1},
-          )['displayOrder'] as int?) ?? -1;
+      final currentSecOrder =
+          (_orderedSections.firstWhere(
+                (s) => s['id'] == currentSecId,
+                orElse: () => {'displayOrder': -1},
+              )['displayOrder']
+              as int?) ??
+          -1;
 
       // 2. Advance to the next specialized screen that comes strictly after currentSecOrder
-      if (_hasPestSection && _pestSectionDisplayOrder > currentSecOrder && !_isPestSectionMode) {
+      if (_hasPestSection &&
+          _pestSectionDisplayOrder > currentSecOrder &&
+          !_isPestSectionMode) {
         setState(() => _isPestSectionMode = true);
         return;
       }
-      if (_hasFSection && _fSectionDisplayOrder > currentSecOrder && !_isFSectionMode) {
+      if (_hasFSection &&
+          _fSectionDisplayOrder > currentSecOrder &&
+          !_isFSectionMode) {
         setState(() => _isFSectionMode = true);
         return;
       }
-      if (_hasKSection && _kSectionDisplayOrder > currentSecOrder && !_isKSectionMode) {
+      if (_hasKSection &&
+          _kSectionDisplayOrder > currentSecOrder &&
+          !_isKSectionMode) {
         setState(() => _isKSectionMode = true);
         return;
       }
-      if (_hasLSection && _lSectionDisplayOrder > currentSecOrder && !_isLSectionMode) {
+      if (_hasLSection &&
+          _lSectionDisplayOrder > currentSecOrder &&
+          !_isLSectionMode) {
         setState(() => _isLSectionMode = true);
         return;
       }
-      if (_hasRSection && _rSectionDisplayOrder > currentSecOrder && !_isRSectionMode) {
+      if (_hasRSection &&
+          _rSectionDisplayOrder > currentSecOrder &&
+          !_isRSectionMode) {
         setState(() => _isRSectionMode = true);
         return;
       }
-      if (_hasSSSection && _sSectionDisplayOrder > currentSecOrder && !_isSSectionMode) {
+      if (_hasSSSection &&
+          _sSectionDisplayOrder > currentSecOrder &&
+          !_isSSectionMode) {
         setState(() => _isSSectionMode = true);
         return;
       }
-      if (_hasTSection && _tSectionDisplayOrder > currentSecOrder && !_isTSectionMode) {
+      if (_hasTSection &&
+          _tSectionDisplayOrder > currentSecOrder &&
+          !_isTSectionMode) {
         setState(() => _isTSectionMode = true);
         return;
       }
-      if (_hasXSection && _xSectionDisplayOrder > currentSecOrder && !_isXSectionMode) {
+      if (_hasXSection &&
+          _xSectionDisplayOrder > currentSecOrder &&
+          !_isXSectionMode) {
         setState(() => _isXSectionMode = true);
         return;
       }
-      if (_hasYSection && _ySectionDisplayOrder > currentSecOrder && !_isYSectionMode) {
+      if (_hasYSection &&
+          _ySectionDisplayOrder > currentSecOrder &&
+          !_isYSectionMode) {
         setState(() => _isYSectionMode = true);
         return;
       }
-      if (_hasZSection && _zSectionDisplayOrder > currentSecOrder && !_isZSectionMode) {
+      if (_hasZSection &&
+          _zSectionDisplayOrder > currentSecOrder &&
+          !_isZSectionMode) {
         setState(() => _isZSectionMode = true);
         return;
       }
@@ -4906,8 +5056,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
             .where((s) => ((s['displayOrder'] as int?) ?? -1) < currentOrder)
             .toList()
           ..sort(
-            (a, b) => ((b['displayOrder'] as int?) ?? -1)
-                .compareTo((a['displayOrder'] as int?) ?? -1),
+            (a, b) => ((b['displayOrder'] as int?) ?? -1).compareTo(
+              (a['displayOrder'] as int?) ?? -1,
+            ),
           );
 
     for (final sec in prevSections) {
@@ -5310,7 +5461,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
           _lSectionDisplayOrder < mOrder) {
         final hasQuestionsBetween = _questions.any((q) {
           final qo = _sectionDisplayOrder(q.sectionId);
-          return qo > _lSectionDisplayOrder && qo < mOrder && _isQuestionVisible(q);
+          return qo > _lSectionDisplayOrder &&
+              qo < mOrder &&
+              _isQuestionVisible(q);
         });
         if (!hasQuestionsBetween) {
           setState(() => _isLSectionMode = true);
@@ -5599,7 +5752,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
         return;
       }
       final dId = _dSectionId;
-      final dIdx = dId != null ? _questions.indexWhere((q) => q.sectionId == dId) : -1;
+      final dIdx = dId != null
+          ? _questions.indexWhere((q) => q.sectionId == dId)
+          : -1;
       setState(() {
         _isLivestockSectionMode = false;
         _dSectionPageIndex = 2;
@@ -5902,18 +6057,24 @@ class _SurveyScreenState extends State<SurveyScreen> {
     if (_hasFSection) {
       final fOrder = _fSectionDisplayOrder;
       final currentSecId = _questions[_currentQuestionIndex].sectionId;
-      final currentSecOrder = (_orderedSections.firstWhere(
-        (s) => s['id'] == currentSecId,
-        orElse: () => {'displayOrder': -1},
-      )['displayOrder'] as int?) ?? -1;
+      final currentSecOrder =
+          (_orderedSections.firstWhere(
+                (s) => s['id'] == currentSecId,
+                orElse: () => {'displayOrder': -1},
+              )['displayOrder']
+              as int?) ??
+          -1;
 
       if (currentSecOrder > fOrder && fOrder >= 0) {
         int firstVisibleAfterF = -1;
         for (int i = 0; i < _questions.length; i++) {
-          final secOrder = (_orderedSections.firstWhere(
-            (s) => s['id'] == _questions[i].sectionId,
-            orElse: () => {'displayOrder': -1},
-          )['displayOrder'] as int?) ?? -1;
+          final secOrder =
+              (_orderedSections.firstWhere(
+                    (s) => s['id'] == _questions[i].sectionId,
+                    orElse: () => {'displayOrder': -1},
+                  )['displayOrder']
+                  as int?) ??
+              -1;
           if (secOrder > fOrder && _isQuestionVisible(_questions[i])) {
             firstVisibleAfterF = i;
             break;
@@ -5927,18 +6088,24 @@ class _SurveyScreenState extends State<SurveyScreen> {
     } else if (_hasPestSection) {
       final pestOrder = _pestSectionDisplayOrder;
       final currentSecId = _questions[_currentQuestionIndex].sectionId;
-      final currentSecOrder = (_orderedSections.firstWhere(
-        (s) => s['id'] == currentSecId,
-        orElse: () => {'displayOrder': -1},
-      )['displayOrder'] as int?) ?? -1;
+      final currentSecOrder =
+          (_orderedSections.firstWhere(
+                (s) => s['id'] == currentSecId,
+                orElse: () => {'displayOrder': -1},
+              )['displayOrder']
+              as int?) ??
+          -1;
 
       if (currentSecOrder > pestOrder && pestOrder >= 0) {
         int firstVisibleAfterPest = -1;
         for (int i = 0; i < _questions.length; i++) {
-          final secOrder = (_orderedSections.firstWhere(
-            (s) => s['id'] == _questions[i].sectionId,
-            orElse: () => {'displayOrder': -1},
-          )['displayOrder'] as int?) ?? -1;
+          final secOrder =
+              (_orderedSections.firstWhere(
+                    (s) => s['id'] == _questions[i].sectionId,
+                    orElse: () => {'displayOrder': -1},
+                  )['displayOrder']
+                  as int?) ??
+              -1;
           if (secOrder > pestOrder && _isQuestionVisible(_questions[i])) {
             firstVisibleAfterPest = i;
             break;
@@ -5962,7 +6129,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
           );
           if (firstVisibleInAfterC == _currentQuestionIndex) {
             final cId = _cSectionId;
-            final cIdx = cId != null ? _questions.indexWhere((q) => q.sectionId == cId) : -1;
+            final cIdx = cId != null
+                ? _questions.indexWhere((q) => q.sectionId == cId)
+                : -1;
             setState(() {
               _cSectionPageIndex = 2;
               if (cIdx >= 0) _currentQuestionIndex = cIdx;
@@ -6022,10 +6191,13 @@ class _SurveyScreenState extends State<SurveyScreen> {
             if (_hasFSection) {
               final fOrder = _fSectionDisplayOrder;
               final dOrder = _dSectionDisplayOrder;
-              final currentSecOrder = (_orderedSections.firstWhere(
-                (s) => s['id'] == currentSecId,
-                orElse: () => {'displayOrder': -1},
-              )['displayOrder'] as int?) ?? -1;
+              final currentSecOrder =
+                  (_orderedSections.firstWhere(
+                        (s) => s['id'] == currentSecId,
+                        orElse: () => {'displayOrder': -1},
+                      )['displayOrder']
+                      as int?) ??
+                  -1;
               if (fOrder > dOrder && fOrder < currentSecOrder) {
                 setState(() => _isFSectionMode = true);
                 return;
@@ -6035,17 +6207,22 @@ class _SurveyScreenState extends State<SurveyScreen> {
             if (_hasPestSection) {
               final pestOrder = _pestSectionDisplayOrder;
               final dOrder = _dSectionDisplayOrder;
-              final currentSecOrder = (_orderedSections.firstWhere(
-                (s) => s['id'] == currentSecId,
-                orElse: () => {'displayOrder': -1},
-              )['displayOrder'] as int?) ?? -1;
+              final currentSecOrder =
+                  (_orderedSections.firstWhere(
+                        (s) => s['id'] == currentSecId,
+                        orElse: () => {'displayOrder': -1},
+                      )['displayOrder']
+                      as int?) ??
+                  -1;
               if (pestOrder > dOrder && pestOrder < currentSecOrder) {
                 setState(() => _isPestSectionMode = true);
                 return;
               }
             }
             final dId = _dSectionId;
-            final dIdx = dId != null ? _questions.indexWhere((q) => q.sectionId == dId) : -1;
+            final dIdx = dId != null
+                ? _questions.indexWhere((q) => q.sectionId == dId)
+                : -1;
             setState(() {
               _dSectionPageIndex = 1;
               if (dIdx >= 0) _currentQuestionIndex = dIdx;
@@ -6143,7 +6320,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
       final aId = _aSectionId;
       if (aId != null && _questions[prev].sectionId == aId) {
         final firstAIdx = _questions.indexWhere((q) => q.sectionId == aId);
-        setState(() => _currentQuestionIndex = firstAIdx >= 0 ? firstAIdx : prev);
+        setState(
+          () => _currentQuestionIndex = firstAIdx >= 0 ? firstAIdx : prev,
+        );
         return;
       }
       setState(() => _currentQuestionIndex = prev);
@@ -6188,31 +6367,31 @@ class _SurveyScreenState extends State<SurveyScreen> {
   }
 
   Set<String> get _customHandledSectionIds => <String?>{
-        if (_hasASection) _aSectionId,
-        if (_hasBSection) _bSectionId,
-        if (_hasCSection || _hasAssetMatrixSection) _cSectionId,
-        if (_hasDSection || _hasCroppingPatternSection) _dSectionId,
-        if (_hasFSection || _hasPestSection) _eSectionId,
-        _fSectionId,
-        _gSectionId,
-        _hSectionId,
-        _iSectionId,
-        _kSectionId,
-        _lSectionId,
-        _mSectionId,
-        _marketingSectionId,
-        if (_hasPSection) _pSectionId,
-        _qSectionId,
-        _extSectionId,
-        _finSectionId,
-        _opGapSectionId,
-        if (_hasRSection) _rSectionId,
-        if (_hasSSSection) _sSectionId,
-        if (_hasTSection) _tSectionId,
-        if (_hasXSection) _xSectionId,
-        if (_hasYSection) _ySectionId,
-        if (_hasZSection) _zSectionId,
-      }.whereType<String>().toSet();
+    if (_hasASection) _aSectionId,
+    if (_hasBSection) _bSectionId,
+    if (_hasCSection || _hasAssetMatrixSection) _cSectionId,
+    if (_hasDSection || _hasCroppingPatternSection) _dSectionId,
+    if (_hasFSection || _hasPestSection) _eSectionId,
+    _fSectionId,
+    _gSectionId,
+    _hSectionId,
+    _iSectionId,
+    _kSectionId,
+    _lSectionId,
+    _mSectionId,
+    _marketingSectionId,
+    if (_hasPSection) _pSectionId,
+    _qSectionId,
+    _extSectionId,
+    _finSectionId,
+    _opGapSectionId,
+    if (_hasRSection) _rSectionId,
+    if (_hasSSSection) _sSectionId,
+    if (_hasTSection) _tSectionId,
+    if (_hasXSection) _xSectionId,
+    if (_hasYSection) _ySectionId,
+    if (_hasZSection) _zSectionId,
+  }.whereType<String>().toSet();
 
   List<MissingFieldItem> _computeMissingFields({bool includeOptional = false}) {
     final skippedIds = <String>{..._customHandledSectionIds};
@@ -6337,9 +6516,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
       return;
     }
 
-    final optionalUnfilled = _computeMissingFields(includeOptional: true)
-        .where((item) => !item.isRequired)
-        .toList();
+    final optionalUnfilled = _computeMissingFields(
+      includeOptional: true,
+    ).where((item) => !item.isRequired).toList();
     if (optionalUnfilled.isNotEmpty) {
       final proceed = await showDialog<bool>(
         context: context,
@@ -6967,7 +7146,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
       'agent_id': uid,
       'status': status,
       'survey_round': widget.surveyRound,
-      if (widget.parentSurveyId != null) 'parent_survey_id': widget.parentSurveyId,
+      if (widget.parentSurveyId != null)
+        'parent_survey_id': widget.parentSurveyId,
       'responses': encryptedResponses,
       'updated_at': DateTime.now().toIso8601String(),
     });
@@ -7027,15 +7207,24 @@ class _SurveyScreenState extends State<SurveyScreen> {
     final Set<String> practicing = {};
 
     // 1. Check Section D (Agriculture & Cropping)
-    final dPractices = _answers['D2_farming_practices'] ?? _answers['farming_practices'];
-    final dominant = (_answers['D3_dominant_farming_system'] ?? _answers['dominant_farming_system'])?.toString().toLowerCase() ?? '';
-    final cropsList = _answers['D11_crops_repeatable'] ?? _answers[kSectionDCropsKey];
+    final dPractices =
+        _answers['D2_farming_practices'] ?? _answers['farming_practices'];
+    final dominant =
+        (_answers['D3_dominant_farming_system'] ??
+                _answers['dominant_farming_system'])
+            ?.toString()
+            .toLowerCase() ??
+        '';
+    final cropsList =
+        _answers['D11_crops_repeatable'] ?? _answers[kSectionDCropsKey];
 
     if (cropsList is List && cropsList.isNotEmpty) {
       practicing.add('crop_production');
       for (final crop in cropsList) {
         if (crop is Map) {
-          final cName = (crop['crop_name'] ?? crop['cropName'] ?? '').toString().toLowerCase();
+          final cName = (crop['crop_name'] ?? crop['cropName'] ?? '')
+              .toString()
+              .toLowerCase();
           final cCategory = (crop['category'] ?? '').toString().toLowerCase();
           if (cCategory.contains('horticulture') ||
               cCategory.contains('fruit') ||
@@ -7056,23 +7245,34 @@ class _SurveyScreenState extends State<SurveyScreen> {
     }
 
     if (dominant.contains('horticulture') ||
-        (dPractices is List && dPractices.any((p) => p.toString().toLowerCase().contains('horticulture')))) {
+        (dPractices is List &&
+            dPractices.any(
+              (p) => p.toString().toLowerCase().contains('horticulture'),
+            ))) {
       practicing.add('horticulture');
     }
 
     if (dominant.contains('livestock') ||
-        (dPractices is List && dPractices.any((p) => p.toString().toLowerCase().contains('livestock')))) {
+        (dPractices is List &&
+            dPractices.any(
+              (p) => p.toString().toLowerCase().contains('livestock'),
+            ))) {
       practicing.add('livestock');
     }
 
     if (dominant.contains('fish') ||
-        (dPractices is List && dPractices.any((p) => p.toString().toLowerCase().contains('fish')))) {
+        (dPractices is List &&
+            dPractices.any(
+              (p) => p.toString().toLowerCase().contains('fish'),
+            ))) {
       practicing.add('fishery');
     }
 
     // 2. Check Section E (Livestock)
     if (_livestockSectionKey.currentState != null) {
-      practicing.addAll(_livestockSectionKey.currentState!.practicedLivestockEnterprises);
+      practicing.addAll(
+        _livestockSectionKey.currentState!.practicedLivestockEnterprises,
+      );
     }
 
     // 3. Check Section I (Processing & Value Addition Interest)
@@ -7092,15 +7292,29 @@ class _SurveyScreenState extends State<SurveyScreen> {
           final status = (val['status'] ?? '').toString().toLowerCase();
           if (status == 'practicing' || status == 'seasonal') {
             final k = key.toString().toLowerCase();
-            if (k.contains('crop') || k.contains('cereal') || k.contains('millet') || k.contains('pulse') || k.contains('oilseed')) {
+            if (k.contains('crop') ||
+                k.contains('cereal') ||
+                k.contains('millet') ||
+                k.contains('pulse') ||
+                k.contains('oilseed')) {
               practicing.add('crop_production');
-            } else if (k.contains('horti') || k.contains('fruit') || k.contains('veg') || k.contains('spice')) {
+            } else if (k.contains('horti') ||
+                k.contains('fruit') ||
+                k.contains('veg') ||
+                k.contains('spice')) {
               practicing.add('horticulture');
-            } else if (k.contains('dairy') || k.contains('poultry') || k.contains('goat') || k.contains('pig') || k.contains('livestock') || k.contains('yak')) {
+            } else if (k.contains('dairy') ||
+                k.contains('poultry') ||
+                k.contains('goat') ||
+                k.contains('pig') ||
+                k.contains('livestock') ||
+                k.contains('yak')) {
               practicing.add('livestock');
             } else if (k.contains('fish')) {
               practicing.add('fishery');
-            } else if (k.contains('bee') || k.contains('honey') || k.contains('apiary')) {
+            } else if (k.contains('bee') ||
+                k.contains('honey') ||
+                k.contains('apiary')) {
               practicing.add('beekeeping');
             } else if (k.contains('mushroom')) {
               practicing.add('mushroom');
@@ -7114,9 +7328,17 @@ class _SurveyScreenState extends State<SurveyScreen> {
               practicing.add('agroforestry');
             } else if (k.contains('sericulture')) {
               practicing.add('sericulture');
-            } else if (k.contains('forest') || k.contains('ntfp') || k.contains('bamboo') || k.contains('medicinal')) {
+            } else if (k.contains('forest') ||
+                k.contains('ntfp') ||
+                k.contains('bamboo') ||
+                k.contains('medicinal')) {
               practicing.add('forest_based');
-            } else if (k.contains('tourism') || k.contains('homestay') || k.contains('handicraft') || k.contains('handloom') || k.contains('input') || k.contains('other')) {
+            } else if (k.contains('tourism') ||
+                k.contains('homestay') ||
+                k.contains('handicraft') ||
+                k.contains('handloom') ||
+                k.contains('input') ||
+                k.contains('other')) {
               practicing.add('other_enterprises');
             }
           }
@@ -7133,9 +7355,17 @@ class _SurveyScreenState extends State<SurveyScreen> {
             final s = sk.toString().toLowerCase();
             if (s.contains('bee')) practicing.add('beekeeping');
             if (s.contains('mushroom')) practicing.add('mushroom');
-            if (s.contains('food') || s.contains('process')) practicing.add('food_processing');
-            if (s.contains('horti') || s.contains('nursery')) practicing.add('horticulture');
-            if (s.contains('livestock') || s.contains('dairy') || s.contains('poultry')) practicing.add('livestock');
+            if (s.contains('food') || s.contains('process')) {
+              practicing.add('food_processing');
+            }
+            if (s.contains('horti') || s.contains('nursery')) {
+              practicing.add('horticulture');
+            }
+            if (s.contains('livestock') ||
+                s.contains('dairy') ||
+                s.contains('poultry')) {
+              practicing.add('livestock');
+            }
             if (s.contains('fish')) practicing.add('fishery');
           }
         }
@@ -7160,7 +7390,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
     final mSaved = _answers[kSeedProductionKey];
     if (mSaved is Map) {
       final m1 = (mSaved['M1_produces_seed'] ?? '').toString().toLowerCase();
-      final m4 = (mSaved['M4_interested_training'] ?? '').toString().toLowerCase();
+      final m4 = (mSaved['M4_interested_training'] ?? '')
+          .toString()
+          .toLowerCase();
       if (m1 == 'yes' || m4 == 'yes') {
         practicing.add('crop_production');
       }
@@ -7171,7 +7403,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
   List<String> _resolveAvailableCropNames() {
     final names = <String>{};
-    final crops = _answers['D11_crops_repeatable'] ?? _answers['D_crop_records'];
+    final crops =
+        _answers['D11_crops_repeatable'] ?? _answers['D_crop_records'];
     if (crops is List) {
       for (final c in crops) {
         if (c is Map) {
@@ -7185,7 +7418,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
   List<String> _resolveAvailableProduceNames() {
     final names = <String>{};
-    final crops = _answers['D11_crops_repeatable'] ?? _answers['D_crop_records'];
+    final crops =
+        _answers['D11_crops_repeatable'] ?? _answers['D_crop_records'];
     if (crops is List) {
       for (final c in crops) {
         if (c is Map) {
@@ -7195,7 +7429,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
       }
     }
     if (_livestockSectionKey.currentState != null) {
-      names.addAll(_livestockSectionKey.currentState!.practicedLivestockEnterprises);
+      names.addAll(
+        _livestockSectionKey.currentState!.practicedLivestockEnterprises,
+      );
     }
     return names.toList()..sort();
   }
@@ -7383,1094 +7619,1163 @@ class _SurveyScreenState extends State<SurveyScreen> {
         }
       },
       child: Scaffold(
-      backgroundColor: AppTheme.backgroundLight,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildAppBar(theme),
-            if (!_isReviewMode)
-              SurveyProgressHeaderWidget(
-                currentSection: _currentSectionNumber,
-                totalSections: _totalSections,
-                sectionTitle: isB1Question && b1MemberLabel != null
-                    ? b1MemberLabel
-                    : _currentSectionTitle,
-                answeredCount: _answeredCount.clamp(0, _logicalTotalQuestions),
-                totalQuestions: _logicalTotalQuestions,
-                progressPercent: _logicalTotalQuestions > 0
-                    ? (_logicalDisplayIndex / _logicalTotalQuestions).clamp(0.0, 1.0)
-                    : 0.0,
-                currentQuestionIndex: _logicalDisplayIndex - 1,
-                totalInSection:
-                    (_isASectionMode ||
-                        _isBSectionMode ||
-                        _isCSectionMode ||
-                        _isDSectionMode ||
-                        _isMarketingSectionMode ||
-                        _isQSectionMode ||
-                        _isPestSectionMode ||
-                        _isFSectionMode ||
-                        _isClimateSectionMode ||
-                        _isOrganicSectionMode ||
-                        _isItkSectionMode ||
-                        _isProcessingSectionMode ||
-                        _isSeedProductionSectionMode ||
-                        _isKSectionMode ||
-                        _isLSectionMode ||
-                        _isNSchemeSectionMode ||
-                        _isPSectionMode ||
-                        _isRSectionMode ||
-                        _isAssetMatrixMode ||
-                        _isLivestockSectionMode)
-                    ? 0
-                    : _questions
-                          .where((q) => q.sectionId == _currentSectionId)
-                          .length,
-              ),
-            Expanded(
-              child: Listener(
-                behavior: HitTestBehavior.translucent,
-                onPointerDown: (event) {
-                  final primaryFocus = FocusManager.instance.primaryFocus;
-                  if (primaryFocus == null) return;
-                  final box = primaryFocus.context?.findRenderObject();
-                  if (box is RenderBox && box.attached) {
-                    final rect = box.localToGlobal(Offset.zero) & box.size;
-                    if (!rect.contains(event.position)) {
+        backgroundColor: AppTheme.backgroundLight,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildAppBar(theme),
+              if (!_isReviewMode)
+                SurveyProgressHeaderWidget(
+                  currentSection: _currentSectionNumber,
+                  totalSections: _totalSections,
+                  sectionTitle: isB1Question && b1MemberLabel != null
+                      ? b1MemberLabel
+                      : _currentSectionTitle,
+                  answeredCount: _answeredCount.clamp(
+                    0,
+                    _logicalTotalQuestions,
+                  ),
+                  totalQuestions: _logicalTotalQuestions,
+                  progressPercent: _logicalTotalQuestions > 0
+                      ? (_logicalDisplayIndex / _logicalTotalQuestions).clamp(
+                          0.0,
+                          1.0,
+                        )
+                      : 0.0,
+                  currentQuestionIndex: _logicalDisplayIndex - 1,
+                  totalInSection:
+                      (_isASectionMode ||
+                          _isBSectionMode ||
+                          _isCSectionMode ||
+                          _isDSectionMode ||
+                          _isMarketingSectionMode ||
+                          _isQSectionMode ||
+                          _isPestSectionMode ||
+                          _isFSectionMode ||
+                          _isClimateSectionMode ||
+                          _isOrganicSectionMode ||
+                          _isItkSectionMode ||
+                          _isProcessingSectionMode ||
+                          _isSeedProductionSectionMode ||
+                          _isKSectionMode ||
+                          _isLSectionMode ||
+                          _isNSchemeSectionMode ||
+                          _isPSectionMode ||
+                          _isRSectionMode ||
+                          _isAssetMatrixMode ||
+                          _isLivestockSectionMode)
+                      ? 0
+                      : _questions
+                            .where((q) => q.sectionId == _currentSectionId)
+                            .length,
+                ),
+              Expanded(
+                child: Listener(
+                  behavior: HitTestBehavior.translucent,
+                  onPointerDown: (event) {
+                    final primaryFocus = FocusManager.instance.primaryFocus;
+                    if (primaryFocus == null) return;
+                    final box = primaryFocus.context?.findRenderObject();
+                    if (box is RenderBox && box.attached) {
+                      final rect = box.localToGlobal(Offset.zero) & box.size;
+                      if (!rect.contains(event.position)) {
+                        primaryFocus.unfocus();
+                      }
+                    } else {
                       primaryFocus.unfocus();
                     }
-                  } else {
-                    primaryFocus.unfocus();
-                  }
-                },
-                child: _isReviewMode
-                  ? SurveyReviewWidget(
-                      questions: _questions,
-                      answers: _answers,
-                      onEditQuestion: _isReadOnly ? null : _goToQuestion,
-                      onEditSection: _isReadOnly ? null : _goToSectionByCode,
-                      missingItems:
-                          _isReadOnly ? const [] : _computeMissingFields(),
-                      unfilledItems: _isReadOnly
-                          ? const []
-                          : _computeMissingFields(includeOptional: true),
-                      isReadOnly: _isReadOnly,
-                      orderedSections: _orderedSections,
-                      householdId: widget.householdId,
-                      surveyStatus: _isReadOnly ? 'Submitted' : 'Draft',
-                      enumeratorName:
-                          SupabaseService
-                              .instance
-                              .currentUser
-                              ?.userMetadata?['full_name']
-                              as String? ??
-                          'Field Agent',
-                      clusterLocation: widget.householdName,
-                      isConfirmed: _isReviewConfirmed,
-                      onConfirmationChanged: _isReadOnly
-                          ? null
-                          : (val) =>
-                              setState(() => _isReviewConfirmed = val),
-                      respondentDetailsWidget: _hasASection
-                          ? RespondentDetailsSectionWidget(
-                              householdId: widget.householdId,
-                              initialHouseholdName: widget.householdName,
-                              initialAnswers: _answers,
-                              currentAgentName: SupabaseService.instance.currentUser?.userMetadata?['full_name'] as String? ?? 'Field Agent',
-                              isReadOnly: true,
-                              onSave: (_) {},
-                            )
-                          : null,
-                      householdProfileWidget: _hasBSection
-                          ? HouseholdProfileSectionWidget(
-                              householdId: widget.householdId,
-                              initialAnswers: _answers,
-                              isReadOnly: true,
-                              onSave: (_) {},
-                            )
-                          : null,
-                      householdAssetsWidget: _hasAssetMatrixSection || _hasCSection
-                          ? HouseholdAssetsSectionWidget(
-                              householdId: widget.householdId,
-                              surveyId: _currentSurveyId,
-                              initialAnswers: _answers,
-                              isReadOnly: true,
-                            )
-                          : null,
-                      agriculturalInfoWidget: _hasDSection || _hasCroppingPatternSection
-                          ? AgriculturalInformationSectionWidget(
-                              householdId: widget.householdId,
-                              surveyId: _currentSurveyId ?? '',
-                              initialAnswers: _answers,
-                              isReadOnly: true,
-                            )
-                          : null,
-                      climateChangeWidget: _fSectionId != null
-                          ? ClimateChangeSectionWidget(
-                              initialAnswers: _answers,
-                              isReadOnly: true,
-                            )
-                          : null,
-                      organicFarmingWidget: _gSectionId != null
-                          ? OrganicFarmingSectionWidget(
-                              initialAnswers: _answers,
-                              isReadOnly: true,
-                            )
-                          : null,
-                      itkSectionWidget: _hSectionId != null
-                          ? ItkSectionWidget(
-                              initialAnswers: _answers,
-                              isReadOnly: true,
-                            )
-                          : null,
-                      processingSectionWidget: _iSectionId != null
-                          ? ProcessingValueAdditionSectionWidget(
-                              initialAnswers: _answers,
-                              isReadOnly: true,
-                            )
-                          : null,
-                      seedProductionWidget: _mSectionId != null
-                          ? SeedProductionSectionWidget(
-                              initialAnswers: _answers,
-                              isReadOnly: true,
-                            )
-                          : null,
-                      pestWidget: _currentSurveyId != null
-                          ? PestDiseaseSectionWidget(
-                              householdId: widget.householdId,
-                              surveyId: _currentSurveyId!,
-                              isReadOnly: _isReadOnly,
-                              availableCrops: _resolveAvailableCropNames(),
-                              initialAnswers: _answers,
-                            )
-                          : null,
-                      livestockWidget: _currentSurveyId != null
-                          ? LivestockSectionWidget(
-                              householdId: widget.householdId,
-                              surveyId: _currentSurveyId!,
-                              isReadOnly: true,
-                              initialAnswers: _answers,
-                            )
-                          : null,
-                      householdIncomeWidget: HouseholdIncomeSectionWidget(
-                        answer: _answers[kHouseholdIncomeKey] ?? _answers['J-HOUSEHOLD-INCOME'],
-                        allAnswers: _answers,
-                        onAnswer: (_) {},
-                        isReadOnly: true,
-                      ),
-                      seasonalityWidget: _currentSurveyId != null
-                          ? EmploymentSeasonalitySectionWidget(
-                              householdId: widget.householdId,
-                              surveyId: _currentSurveyId!,
-                              isReadOnly: true,
-                              d3bActiveEnterprises: _resolvePracticingEnterprises(),
-                            )
-                          : null,
-                      produceMarketingWidget: ProduceMarketingSectionWidget(
-                        answer: _answers[kProduceMarketingKey] ?? _answers['L-PRODUCE-MARKETING'],
-                        onAnswer: (_) {},
-                        isReadOnly: true,
-                      ),
-                      genderParticipationWidget: GenderParticipationSectionWidget(
-                        allAnswers: _answers,
-                        onSaveKey: (_, __) {},
-                        isReadOnly: true,
-                      ),
-                      foodSecurityWidget: FoodSecuritySectionWidget(
-                        answer: _answers[kFoodSecurityKey] ?? _answers['T-FOOD-SECURITY'],
-                        onAnswer: (_) {},
-                        isReadOnly: true,
-                      ),
-                      schemeMatrixWidget: _hasOSection
-                          ? SchemeMatrixSectionWidget.reviewOnly(
-                              answer: _answers[_kOSchemeMatrixKey],
-                              o01Answer: _answers[_kO01QuestionId],
-                              o01QuestionText: () {
-                                try {
-                                  return _questions
-                                      .firstWhere(
-                                        (q) => q.id == _kO01QuestionId,
-                                      )
-                                      .questionText;
-                                } catch (_) {
-                                  return 'Awareness of Govt. schemes:';
-                                }
-                              }(),
-                              o01Options: () {
-                                try {
-                                  return _questions
+                  },
+                  child: _isReviewMode
+                      ? SurveyReviewWidget(
+                          questions: _questions,
+                          answers: _answers,
+                          onEditQuestion: _isReadOnly ? null : _goToQuestion,
+                          onEditSection: _isReadOnly
+                              ? null
+                              : _goToSectionByCode,
+                          missingItems: _isReadOnly
+                              ? const []
+                              : _computeMissingFields(),
+                          unfilledItems: _isReadOnly
+                              ? const []
+                              : _computeMissingFields(includeOptional: true),
+                          isReadOnly: _isReadOnly,
+                          orderedSections: _orderedSections,
+                          householdId: widget.householdId,
+                          surveyStatus: _isReadOnly ? 'Submitted' : 'Draft',
+                          enumeratorName:
+                              SupabaseService
+                                      .instance
+                                      .currentUser
+                                      ?.userMetadata?['full_name']
+                                  as String? ??
+                              'Field Agent',
+                          clusterLocation: widget.householdName,
+                          isConfirmed: _isReviewConfirmed,
+                          onConfirmationChanged: _isReadOnly
+                              ? null
+                              : (val) =>
+                                    setState(() => _isReviewConfirmed = val),
+                          respondentDetailsWidget: _hasASection
+                              ? RespondentDetailsSectionWidget(
+                                  householdId: widget.householdId,
+                                  initialHouseholdName: widget.householdName,
+                                  initialAnswers: _answers,
+                                  currentAgentName:
+                                      SupabaseService
+                                              .instance
+                                              .currentUser
+                                              ?.userMetadata?['full_name']
+                                          as String? ??
+                                      'Field Agent',
+                                  isReadOnly: true,
+                                  onSave: (_) {},
+                                )
+                              : null,
+                          householdProfileWidget: _hasBSection
+                              ? HouseholdProfileSectionWidget(
+                                  householdId: widget.householdId,
+                                  initialAnswers: _answers,
+                                  isReadOnly: true,
+                                  onSave: (_) {},
+                                )
+                              : null,
+                          householdAssetsWidget:
+                              _hasAssetMatrixSection || _hasCSection
+                              ? HouseholdAssetsSectionWidget(
+                                  householdId: widget.householdId,
+                                  surveyId: _currentSurveyId,
+                                  initialAnswers: _answers,
+                                  isReadOnly: true,
+                                )
+                              : null,
+                          agriculturalInfoWidget:
+                              _hasDSection || _hasCroppingPatternSection
+                              ? AgriculturalInformationSectionWidget(
+                                  householdId: widget.householdId,
+                                  surveyId: _currentSurveyId ?? '',
+                                  initialAnswers: _answers,
+                                  isReadOnly: true,
+                                )
+                              : null,
+                          climateChangeWidget: _fSectionId != null
+                              ? ClimateChangeSectionWidget(
+                                  initialAnswers: _answers,
+                                  isReadOnly: true,
+                                )
+                              : null,
+                          organicFarmingWidget: _gSectionId != null
+                              ? OrganicFarmingSectionWidget(
+                                  initialAnswers: _answers,
+                                  isReadOnly: true,
+                                )
+                              : null,
+                          itkSectionWidget: _hSectionId != null
+                              ? ItkSectionWidget(
+                                  initialAnswers: _answers,
+                                  isReadOnly: true,
+                                )
+                              : null,
+                          processingSectionWidget: _iSectionId != null
+                              ? ProcessingValueAdditionSectionWidget(
+                                  initialAnswers: _answers,
+                                  isReadOnly: true,
+                                )
+                              : null,
+                          seedProductionWidget: _mSectionId != null
+                              ? SeedProductionSectionWidget(
+                                  initialAnswers: _answers,
+                                  isReadOnly: true,
+                                )
+                              : null,
+                          pestWidget: _currentSurveyId != null
+                              ? PestDiseaseSectionWidget(
+                                  householdId: widget.householdId,
+                                  surveyId: _currentSurveyId!,
+                                  isReadOnly: _isReadOnly,
+                                  availableCrops: _resolveAvailableCropNames(),
+                                  initialAnswers: _answers,
+                                )
+                              : null,
+                          livestockWidget: _currentSurveyId != null
+                              ? LivestockSectionWidget(
+                                  householdId: widget.householdId,
+                                  surveyId: _currentSurveyId!,
+                                  isReadOnly: true,
+                                  initialAnswers: _answers,
+                                )
+                              : null,
+                          householdIncomeWidget: HouseholdIncomeSectionWidget(
+                            answer:
+                                _answers[kHouseholdIncomeKey] ??
+                                _answers['J-HOUSEHOLD-INCOME'],
+                            allAnswers: _answers,
+                            onAnswer: (_) {},
+                            isReadOnly: true,
+                          ),
+                          seasonalityWidget: _currentSurveyId != null
+                              ? EmploymentSeasonalitySectionWidget(
+                                  householdId: widget.householdId,
+                                  surveyId: _currentSurveyId!,
+                                  isReadOnly: true,
+                                  d3bActiveEnterprises:
+                                      _resolvePracticingEnterprises(),
+                                )
+                              : null,
+                          produceMarketingWidget: ProduceMarketingSectionWidget(
+                            answer:
+                                _answers[kProduceMarketingKey] ??
+                                _answers['L-PRODUCE-MARKETING'],
+                            onAnswer: (_) {},
+                            isReadOnly: true,
+                          ),
+                          genderParticipationWidget:
+                              GenderParticipationSectionWidget(
+                                allAnswers: _answers,
+                                onSaveKey: (_, __) {},
+                                isReadOnly: true,
+                              ),
+                          foodSecurityWidget: FoodSecuritySectionWidget(
+                            answer:
+                                _answers[kFoodSecurityKey] ??
+                                _answers['T-FOOD-SECURITY'],
+                            onAnswer: (_) {},
+                            isReadOnly: true,
+                          ),
+                          schemeMatrixWidget: _hasOSection
+                              ? SchemeMatrixSectionWidget.reviewOnly(
+                                  answer: _answers[_kOSchemeMatrixKey],
+                                  o01Answer: _answers[_kO01QuestionId],
+                                  o01QuestionText: () {
+                                    try {
+                                      return _questions
                                           .firstWhere(
                                             (q) => q.id == _kO01QuestionId,
                                           )
-                                          .options ??
-                                      [
+                                          .questionText;
+                                    } catch (_) {
+                                      return 'Awareness of Govt. schemes:';
+                                    }
+                                  }(),
+                                  o01Options: () {
+                                    try {
+                                      return _questions
+                                              .firstWhere(
+                                                (q) => q.id == _kO01QuestionId,
+                                              )
+                                              .options ??
+                                          [
+                                            'Fully aware',
+                                            'Partially aware',
+                                            'Not aware',
+                                          ];
+                                    } catch (_) {
+                                      return [
                                         'Fully aware',
                                         'Partially aware',
                                         'Not aware',
                                       ];
-                                } catch (_) {
-                                  return [
-                                    'Fully aware',
-                                    'Partially aware',
-                                    'Not aware',
-                                  ];
-                                }
-                              }(),
-                              o02Answer: _answers[_kO02QuestionId],
-                              o02QuestionText: () {
-                                try {
-                                  return _questions
-                                      .firstWhere(
-                                        (q) => q.id == _kO02QuestionId,
-                                      )
-                                      .questionText;
-                                } catch (_) {
-                                  return 'Have you availed any scheme?';
-                                }
-                              }(),
-                            )
-                          : null,
-                      p2TrainingNeedsWidget: _hasPSection
-                          ? P2TrainingNeedsSectionWidget(
+                                    }
+                                  }(),
+                                  o02Answer: _answers[_kO02QuestionId],
+                                  o02QuestionText: () {
+                                    try {
+                                      return _questions
+                                          .firstWhere(
+                                            (q) => q.id == _kO02QuestionId,
+                                          )
+                                          .questionText;
+                                    } catch (_) {
+                                      return 'Have you availed any scheme?';
+                                    }
+                                  }(),
+                                )
+                              : null,
+                          p2TrainingNeedsWidget: _hasPSection
+                              ? P2TrainingNeedsSectionWidget(
+                                  answer: _answers[_kP2TrainingNeedsKey],
+                                  practicingEnterprises:
+                                      _resolvePracticingEnterprises(),
+                                  allAnswers: _answers,
+                                  onAnswer: (_) {},
+                                  isReadOnly: true,
+                                )
+                              : null,
+                          genderDecisionMakingWidget:
+                              (_hasRSection &&
+                                  !(_orderedSections.any(
+                                    (s) =>
+                                        ((s['code'] as String? ?? '')
+                                                    .toUpperCase() ==
+                                                'R' ||
+                                            (s['code'] as String? ?? '')
+                                                    .toUpperCase() ==
+                                                'SEC-R') &&
+                                        (s['title'] as String? ?? '')
+                                            .toLowerCase()
+                                            .contains('expenditure'),
+                                  )))
+                              ? GenderDecisionMakingReviewWidget(
+                                  answer: _answers[_kRGenderDecisionMakingKey],
+                                )
+                              : null,
+                          householdExpenditureWidget:
+                              (_hasRSection || _hasSSSection)
+                              ? HouseholdExpenditureReviewWidget(
+                                  answer: _answers[_kSHouseholdExpenditureKey],
+                                )
+                              : null,
+                          genderWorkDistributionWidget: _hasTSection
+                              ? GenderWorkDistributionReviewWidget(
+                                  answer:
+                                      _answers[_kTGenderWorkDistributionKey],
+                                )
+                              : null,
+                          borderSpecificConstraintsWidget: _hasXSection
+                              ? BorderSpecificConstraintsReviewWidget(
+                                  answer:
+                                      _answers[_kXBorderSpecificConstraintsKey],
+                                )
+                              : null,
+                          householdPriorityNeedsWidget: _hasYSection
+                              ? HouseholdPriorityNeedsReviewWidget(
+                                  answer:
+                                      _answers[_kYHouseholdPriorityNeedsKey],
+                                )
+                              : null,
+                          enumeratorObservationWidget: _hasZSection
+                              ? EnumeratorObservationReviewWidget(
+                                  answer: _answers[_kZEnumeratorObservationKey],
+                                )
+                              : null,
+                          extensionServicesWidget: _extSectionId != null
+                              ? ExtensionServicesSectionWidget(
+                                  answer: _answers[kExtensionServicesKey],
+                                  onAnswer: (_) {},
+                                  isReadOnly: true,
+                                )
+                              : null,
+                          financialInclusionWidget: _finSectionId != null
+                              ? FinancialInclusionSectionWidget(
+                                  answer: _answers[kFinancialInclusionKey],
+                                  onAnswer: (_) {},
+                                  isReadOnly: true,
+                                )
+                              : null,
+                          operationalGapWidget: _opGapSectionId != null
+                              ? OperationalGapSectionWidget(
+                                  answer: _answers[kOperationalGapKey],
+                                  practicedEnterprises:
+                                      _resolvePracticingEnterprises().toList(),
+                                  onAnswer: (_) {},
+                                  isReadOnly: true,
+                                )
+                              : null,
+                        )
+                      : _isPestSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _currentSurveyId != null
+                              ? PestDiseaseSectionWidget(
+                                  householdId: widget.householdId,
+                                  surveyId: _currentSurveyId!,
+                                  isReadOnly: _isReadOnly,
+                                  availableCrops: _resolveAvailableCropNames(),
+                                  initialAnswers: _answers,
+                                  onDataChanged: (updated) {
+                                    setState(() {
+                                      _answers.addAll(updated);
+                                    });
+                                  },
+                                )
+                              : const Center(
+                                  child: Padding(
+                                    padding: EdgeInsets.all(24),
+                                    child: Text(
+                                      'Please save a draft first to record pest/disease data.',
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                ),
+                        )
+                      : _isFSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _currentSurveyId != null
+                              ? LivestockPestDiseaseSectionWidget(
+                                  householdId: widget.householdId,
+                                  surveyId: _currentSurveyId!,
+                                  isReadOnly: _isReadOnly,
+                                  initialAnswers: _answers,
+                                  onDataChanged: (updated) {
+                                    setState(() {
+                                      _answers.addAll(updated);
+                                    });
+                                  },
+                                )
+                              : const Center(
+                                  child: Padding(
+                                    padding: EdgeInsets.all(24),
+                                    child: Text(
+                                      'Please save a draft first to record livestock data.',
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                ),
+                        )
+                      : _isKSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            _buildKSectionWidget(theme),
+                            _kSectionId,
+                          ),
+                        )
+                      : _isLSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            _currentSurveyId != null
+                                ? EmploymentSeasonalitySectionWidget(
+                                    key: _lSectionKey,
+                                    householdId: widget.householdId,
+                                    surveyId: _currentSurveyId!,
+                                    isReadOnly: _isReadOnly,
+                                    d3bActiveEnterprises:
+                                        _resolvePracticingEnterprises(),
+                                  )
+                                : const Center(
+                                    child: Padding(
+                                      padding: EdgeInsets.all(24),
+                                      child: Text(
+                                        'Please save a draft first to record employment seasonality data.',
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ),
+                                  ),
+                            _lSectionId,
+                          ),
+                        )
+                      : _isNSchemeSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: SchemeMatrixSectionWidget(
+                            // O-01
+                            o01Answer: _answers[_kO01QuestionId],
+                            o01QuestionText: () {
+                              try {
+                                return _questions
+                                    .firstWhere((q) => q.id == _kO01QuestionId)
+                                    .questionText;
+                              } catch (_) {
+                                return 'Awareness of Govt. schemes:';
+                              }
+                            }(),
+                            o01Options: () {
+                              try {
+                                return _questions
+                                        .firstWhere(
+                                          (q) => q.id == _kO01QuestionId,
+                                        )
+                                        .options ??
+                                    [
+                                      'Fully aware',
+                                      'Partially aware',
+                                      'Not aware',
+                                    ];
+                              } catch (_) {
+                                return [
+                                  'Fully aware',
+                                  'Partially aware',
+                                  'Not aware',
+                                ];
+                              }
+                            }(),
+                            onO01Answer: _isReadOnly
+                                ? (_) {}
+                                : (value) => _onAnswer(_kO01QuestionId, value),
+                            // O-02
+                            o02Answer: _answers[_kO02QuestionId],
+                            o02QuestionText: () {
+                              try {
+                                return _questions
+                                    .firstWhere((q) => q.id == _kO02QuestionId)
+                                    .questionText;
+                              } catch (_) {
+                                return 'Have you availed any scheme?';
+                              }
+                            }(),
+                            onO02Answer: _isReadOnly
+                                ? (_) {}
+                                : (value) => _onAnswer(_kO02QuestionId, value),
+                            // Matrix
+                            answer: _answers[_kOSchemeMatrixKey],
+                            allAnswers: _answers,
+                            onMatrixAnswer: _isReadOnly
+                                ? (_) {}
+                                : (value) =>
+                                      _onAnswer(_kOSchemeMatrixKey, value),
+                            isReadOnly: _isReadOnly,
+                          ),
+                        )
+                      : _isPSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            P2TrainingNeedsSectionWidget(
                               answer: _answers[_kP2TrainingNeedsKey],
-                              practicingEnterprises: _resolvePracticingEnterprises(),
+                              practicingEnterprises:
+                                  _resolvePracticingEnterprises(),
                               allAnswers: _answers,
-                              onAnswer: (_) {},
-                              isReadOnly: true,
-                            )
-                          : null,
-                      genderDecisionMakingWidget:
-                          (_hasRSection &&
-                              !(_orderedSections.any(
-                                (s) =>
-                                    ((s['code'] as String? ?? '')
-                                                .toUpperCase() ==
-                                            'R' ||
-                                        (s['code'] as String? ?? '')
-                                                .toUpperCase() ==
-                                            'SEC-R') &&
-                                    (s['title'] as String? ?? '')
-                                        .toLowerCase()
-                                        .contains('expenditure'),
-                              )))
-                          ? GenderDecisionMakingReviewWidget(
-                              answer: _answers[_kRGenderDecisionMakingKey],
-                            )
-                          : null,
-                      householdExpenditureWidget:
-                          (_hasRSection || _hasSSSection)
-                          ? HouseholdExpenditureReviewWidget(
-                              answer: _answers[_kSHouseholdExpenditureKey],
-                            )
-                          : null,
-                      genderWorkDistributionWidget: _hasTSection
-                          ? GenderWorkDistributionReviewWidget(
-                              answer: _answers[_kTGenderWorkDistributionKey],
-                            )
-                          : null,
-                      borderSpecificConstraintsWidget: _hasXSection
-                          ? BorderSpecificConstraintsReviewWidget(
-                              answer: _answers[_kXBorderSpecificConstraintsKey],
-                            )
-                          : null,
-                      householdPriorityNeedsWidget: _hasYSection
-                          ? HouseholdPriorityNeedsReviewWidget(
-                              answer: _answers[_kYHouseholdPriorityNeedsKey],
-                            )
-                          : null,
-                      enumeratorObservationWidget: _hasZSection
-                          ? EnumeratorObservationReviewWidget(
-                              answer: _answers[_kZEnumeratorObservationKey],
-                            )
-                          : null,
-                      extensionServicesWidget: _extSectionId != null
-                          ? ExtensionServicesSectionWidget(
+                              onSaveKey: _isReadOnly
+                                  ? null
+                                  : (k, v) {
+                                      _onAnswer(k, v);
+                                      _answers[k] = v;
+                                    },
+                              onAnswer: _isReadOnly
+                                  ? (_) {}
+                                  : (value) =>
+                                        _onAnswer(_kP2TrainingNeedsKey, value),
+                              isReadOnly: _isReadOnly,
+                            ),
+                            _pSectionId,
+                          ),
+                        )
+                      : _isExtSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            ExtensionServicesSectionWidget(
                               answer: _answers[kExtensionServicesKey],
-                              onAnswer: (_) {},
-                              isReadOnly: true,
-                            )
-                          : null,
-                      financialInclusionWidget: _finSectionId != null
-                          ? FinancialInclusionSectionWidget(
+                              onAnswer: _isReadOnly
+                                  ? (_) {}
+                                  : (value) =>
+                                        _onAnswer(kExtensionServicesKey, value),
+                              isReadOnly: _isReadOnly,
+                            ),
+                            _extSectionId,
+                          ),
+                        )
+                      : _isFinSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            FinancialInclusionSectionWidget(
                               answer: _answers[kFinancialInclusionKey],
-                              onAnswer: (_) {},
-                              isReadOnly: true,
-                            )
-                          : null,
-                      operationalGapWidget: _opGapSectionId != null
-                          ? OperationalGapSectionWidget(
+                              onAnswer: _isReadOnly
+                                  ? (_) {}
+                                  : (value) => _onAnswer(
+                                      kFinancialInclusionKey,
+                                      value,
+                                    ),
+                              isReadOnly: _isReadOnly,
+                            ),
+                            _finSectionId,
+                          ),
+                        )
+                      : _isOpGapSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            OperationalGapSectionWidget(
                               answer: _answers[kOperationalGapKey],
                               practicedEnterprises:
                                   _resolvePracticingEnterprises().toList(),
-                              onAnswer: (_) {},
-                              isReadOnly: true,
-                            )
-                          : null,
-                    )
-                  : _isPestSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _currentSurveyId != null
-                          ? PestDiseaseSectionWidget(
-                              householdId: widget.householdId,
-                              surveyId: _currentSurveyId!,
+                              onAnswer: _isReadOnly
+                                  ? (_) {}
+                                  : (value) =>
+                                        _onAnswer(kOperationalGapKey, value),
                               isReadOnly: _isReadOnly,
-                              availableCrops: _resolveAvailableCropNames(),
-                              initialAnswers: _answers,
-                              onDataChanged: (updated) {
-                                setState(() {
-                                  _answers.addAll(updated);
-                                });
-                              },
-                            )
-                          : const Center(
-                              child: Padding(
-                                padding: EdgeInsets.all(24),
-                                child: Text(
-                                  'Please save a draft first to record pest/disease data.',
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
                             ),
-                    )
-                  : _isFSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _currentSurveyId != null
-                          ? LivestockPestDiseaseSectionWidget(
-                              householdId: widget.householdId,
-                              surveyId: _currentSurveyId!,
-                              isReadOnly: _isReadOnly,
-                              initialAnswers: _answers,
-                              onDataChanged: (updated) {
-                                setState(() {
-                                  _answers.addAll(updated);
-                                });
-                              },
-                            )
-                          : const Center(
-                              child: Padding(
-                                padding: EdgeInsets.all(24),
-                                child: Text(
-                                  'Please save a draft first to record livestock data.',
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ),
-                    )
-                  : _isKSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        _buildKSectionWidget(theme),
-                        _kSectionId,
-                      ),
-                    )
-                  : _isLSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        _currentSurveyId != null
-                            ? EmploymentSeasonalitySectionWidget(
-                                key: _lSectionKey,
-                                householdId: widget.householdId,
-                                surveyId: _currentSurveyId!,
-                                isReadOnly: _isReadOnly,
-                                d3bActiveEnterprises: _resolvePracticingEnterprises(),
-                              )
-                            : const Center(
-                                child: Padding(
-                                  padding: EdgeInsets.all(24),
-                                  child: Text(
-                                    'Please save a draft first to record employment seasonality data.',
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
-                              ),
-                        _lSectionId,
-                      ),
-                    )
-                  : _isNSchemeSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: SchemeMatrixSectionWidget(
-                        // O-01
-                        o01Answer: _answers[_kO01QuestionId],
-                        o01QuestionText: () {
-                          try {
-                            return _questions
-                                .firstWhere((q) => q.id == _kO01QuestionId)
-                                .questionText;
-                          } catch (_) {
-                            return 'Awareness of Govt. schemes:';
-                          }
-                        }(),
-                        o01Options: () {
-                          try {
-                            return _questions
-                                    .firstWhere((q) => q.id == _kO01QuestionId)
-                                    .options ??
-                                ['Fully aware', 'Partially aware', 'Not aware'];
-                          } catch (_) {
-                            return [
-                              'Fully aware',
-                              'Partially aware',
-                              'Not aware',
-                            ];
-                          }
-                        }(),
-                        onO01Answer: _isReadOnly
-                            ? (_) {}
-                            : (value) => _onAnswer(_kO01QuestionId, value),
-                        // O-02
-                        o02Answer: _answers[_kO02QuestionId],
-                        o02QuestionText: () {
-                          try {
-                            return _questions
-                                .firstWhere((q) => q.id == _kO02QuestionId)
-                                .questionText;
-                          } catch (_) {
-                            return 'Have you availed any scheme?';
-                          }
-                        }(),
-                        onO02Answer: _isReadOnly
-                            ? (_) {}
-                            : (value) => _onAnswer(_kO02QuestionId, value),
-                        // Matrix
-                        answer: _answers[_kOSchemeMatrixKey],
-                        allAnswers: _answers,
-                        onMatrixAnswer: _isReadOnly
-                            ? (_) {}
-                            : (value) => _onAnswer(_kOSchemeMatrixKey, value),
-                        isReadOnly: _isReadOnly,
-                      ),
-                    )
-                  : _isPSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        P2TrainingNeedsSectionWidget(
-                          answer: _answers[_kP2TrainingNeedsKey],
-                          practicingEnterprises: _resolvePracticingEnterprises(),
-                          allAnswers: _answers,
-                          onSaveKey: _isReadOnly
-                              ? null
-                              : (k, v) {
-                                  _onAnswer(k, v);
-                                  _answers[k] = v;
-                                },
-                          onAnswer: _isReadOnly
-                              ? (_) {}
-                              : (value) => _onAnswer(_kP2TrainingNeedsKey, value),
-                          isReadOnly: _isReadOnly,
-                        ),
-                        _pSectionId,
-                      ),
-                    )
-                  : _isExtSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        ExtensionServicesSectionWidget(
-                          answer: _answers[kExtensionServicesKey],
-                          onAnswer: _isReadOnly
-                              ? (_) {}
-                              : (value) => _onAnswer(kExtensionServicesKey, value),
-                          isReadOnly: _isReadOnly,
-                        ),
-                        _extSectionId,
-                      ),
-                    )
-                  : _isFinSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        FinancialInclusionSectionWidget(
-                          answer: _answers[kFinancialInclusionKey],
-                          onAnswer: _isReadOnly
-                              ? (_) {}
-                              : (value) => _onAnswer(kFinancialInclusionKey, value),
-                          isReadOnly: _isReadOnly,
-                        ),
-                        _finSectionId,
-                      ),
-                    )
-                  : _isOpGapSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        OperationalGapSectionWidget(
-                          answer: _answers[kOperationalGapKey],
-                          practicedEnterprises:
-                              _resolvePracticingEnterprises().toList(),
-                          onAnswer: _isReadOnly
-                              ? (_) {}
-                              : (value) => _onAnswer(kOperationalGapKey, value),
-                          isReadOnly: _isReadOnly,
-                        ),
-                        _opGapSectionId,
-                      ),
-                    )
-                  : _isQSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        GenderParticipationSectionWidget(
-                          key: _genderParticipationKey,
-                          allAnswers: _answers,
-                          initialPage: _qSectionPageIndex,
-                          onPageChanged: (page) {
-                            setState(() => _qSectionPageIndex = page);
-                            _scrollToTop();
-                          },
-                          onSaveKey: _isReadOnly
-                              ? (_, __) {}
-                              : (k, v) {
-                                  _onAnswer(k, v);
-                                  _answers[k] = v;
-                                },
-                          isReadOnly: _isReadOnly,
-                        ),
-                        _qSectionId,
-                      ),
-                    )
-                  : _isRSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        (_currentSectionTitle.toLowerCase().contains('gender') ||
-                                _currentSectionTitle.toLowerCase().contains('decision'))
-                            ? GenderDecisionMakingSectionWidget(
-                                answer: _answers[_kRGenderDecisionMakingKey],
-                                onAnswer: _isReadOnly
-                                    ? (_) {}
-                                    : (value) =>
-                                          _onAnswer(_kRGenderDecisionMakingKey, value),
-                                isReadOnly: _isReadOnly,
-                              )
-                            : HouseholdExpenditureSectionWidget(
-                                answer: _answers[_kSHouseholdExpenditureKey],
-                                onAnswer: _isReadOnly
-                                    ? (_) {}
-                                    : (value) =>
-                                          _onAnswer(_kSHouseholdExpenditureKey, value),
-                                isReadOnly: _isReadOnly,
-                              ),
-                        _rSectionId,
-                      ),
-                    )
-                  : _isSSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        HouseholdExpenditureSectionWidget(
-                          answer: _answers[_kSHouseholdExpenditureKey],
-                          onAnswer: _isReadOnly
-                              ? (_) {}
-                              : (value) =>
-                                    _onAnswer(_kSHouseholdExpenditureKey, value),
-                          isReadOnly: _isReadOnly,
-                        ),
-                        _sSectionId,
-                      ),
-                    )
-                  : _isTSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        (_currentSectionTitle.toLowerCase().contains('gender') ||
-                                _currentSectionTitle.toLowerCase().contains('work distribution'))
-                            ? GenderWorkDistributionSectionWidget(
-                                answer: _answers[_kTGenderWorkDistributionKey],
-                                onAnswer: _isReadOnly
-                                    ? (_) {}
-                                    : (value) {
-                                        setState(() {
-                                          _answers[_kTGenderWorkDistributionKey] =
-                                              value;
-                                        });
-                                      },
-                                isReadOnly: _isReadOnly,
-                              )
-                            : FoodSecuritySectionWidget(
-                                answer: _answers[kFoodSecurityKey] ?? _answers['T-FOOD-SECURITY'],
-                                onAnswer: _isReadOnly
-                                    ? (_) {}
-                                    : (value) {
-                                        _onAnswer(kFoodSecurityKey, value);
-                                        _answers[kFoodSecurityKey] = value;
-                                      },
-                                isReadOnly: _isReadOnly,
-                              ),
-                        _tSectionId,
-                      ),
-                    )
-                  : _isXSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        BorderSpecificConstraintsSectionWidget(
-                          answer: _answers[_kXBorderSpecificConstraintsKey],
-                          onAnswer: _isReadOnly
-                              ? (_) {}
-                              : (value) => _onAnswer(
-                                  _kXBorderSpecificConstraintsKey,
-                                  value,
-                                ),
-                          isReadOnly: _isReadOnly,
-                        ),
-                        _xSectionId,
-                      ),
-                    )
-                  : _isYSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        HouseholdPriorityNeedsSectionWidget(
-                          answer: _answers[_kYHouseholdPriorityNeedsKey],
-                          onAnswer: _isReadOnly
-                              ? (_) {}
-                              : (value) => _onAnswer(
-                                  _kYHouseholdPriorityNeedsKey,
-                                  value,
-                                ),
-                          isReadOnly: _isReadOnly,
-                        ),
-                        _ySectionId,
-                      ),
-                    )
-                  : _isZSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          EnumeratorObservationSectionWidget(
-                            answer: _answers[_kZEnumeratorObservationKey],
-                            onAnswer: _isReadOnly
-                                ? (_) {}
-                                : (value) => _onAnswer(
-                                      _kZEnumeratorObservationKey,
-                                      value,
-                                    ),
-                            isReadOnly: _isReadOnly,
+                            _opGapSectionId,
                           ),
-                          ..._questions
-                              .where(
-                                (q) =>
-                                    q.sectionId == _zSectionId &&
-                                    _isQuestionVisible(q),
-                              )
-                              .map(
-                                (q) => Padding(
-                                  padding: const EdgeInsets.only(top: 16),
-                                  child: QuestionCardWidget(
-                                    question: q,
-                                    answer: _answers[q.id],
+                        )
+                      : _isQSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            GenderParticipationSectionWidget(
+                              key: _genderParticipationKey,
+                              allAnswers: _answers,
+                              initialPage: _qSectionPageIndex,
+                              onPageChanged: (page) {
+                                setState(() => _qSectionPageIndex = page);
+                                _scrollToTop();
+                              },
+                              onSaveKey: _isReadOnly
+                                  ? (_, __) {}
+                                  : (k, v) {
+                                      _onAnswer(k, v);
+                                      _answers[k] = v;
+                                    },
+                              isReadOnly: _isReadOnly,
+                            ),
+                            _qSectionId,
+                          ),
+                        )
+                      : _isRSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            (_currentSectionTitle.toLowerCase().contains(
+                                      'gender',
+                                    ) ||
+                                    _currentSectionTitle.toLowerCase().contains(
+                                      'decision',
+                                    ))
+                                ? GenderDecisionMakingSectionWidget(
+                                    answer:
+                                        _answers[_kRGenderDecisionMakingKey],
                                     onAnswer: _isReadOnly
                                         ? (_) {}
-                                        : (value) => _onAnswer(q.id, value),
+                                        : (value) => _onAnswer(
+                                            _kRGenderDecisionMakingKey,
+                                            value,
+                                          ),
+                                    isReadOnly: _isReadOnly,
+                                  )
+                                : HouseholdExpenditureSectionWidget(
+                                    answer:
+                                        _answers[_kSHouseholdExpenditureKey],
+                                    onAnswer: _isReadOnly
+                                        ? (_) {}
+                                        : (value) => _onAnswer(
+                                            _kSHouseholdExpenditureKey,
+                                            value,
+                                          ),
+                                    isReadOnly: _isReadOnly,
                                   ),
-                                ),
-                              ),
-                        ],
-                      ),
-                    )
-                  : _isMarketingSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        ProduceMarketingSectionWidget(
-                          answer: _answers[kProduceMarketingKey] ?? _answers['L-PRODUCE-MARKETING'],
-                          availableProduceNames: _resolveAvailableProduceNames(),
-                          onAnswer: _isReadOnly
-                              ? (_) {}
-                              : (value) {
-                                  _onAnswer(kProduceMarketingKey, value);
-                                  _answers[kProduceMarketingKey] = value;
-                                },
-                          isReadOnly: _isReadOnly,
-                        ),
-                        _marketingSectionId,
-                      ),
-                    )
-                  : _isDSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      key: const PageStorageKey('section_d_scroll'),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        AgriculturalInformationSectionWidget(
-                          key: _agriculturalInfoKey,
-                          householdId: widget.householdId,
-                          surveyId: _currentSurveyId ?? '',
-                          initialAnswers: _answers,
-                          isReadOnly: _isReadOnly,
-                          initialPage: _dSectionPageIndex,
-                          onPageChanged: (page) {
-                            setState(() => _dSectionPageIndex = page);
-                            _scrollToTop();
-                          },
-                          onDataChanged: (updated) {
-                            setState(() {
-                              _answers.addAll(updated);
-                            });
-                          },
-                        ),
-                        _dSectionId,
-                      ),
-                    )
-                  : _isCSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      key: const PageStorageKey('section_c_scroll'),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        HouseholdAssetsSectionWidget(
-                          key: _householdAssetsKey,
-                          householdId: widget.householdId,
-                          surveyId: _currentSurveyId,
-                          initialAnswers: _answers,
-                          isReadOnly: _isReadOnly,
-                          initialPage: _cSectionPageIndex,
-                          onPageChanged: (page) {
-                            setState(() => _cSectionPageIndex = page);
-                            _scrollToTop();
-                          },
-                          onDataChanged: (updated) {
-                            setState(() {
-                              _answers.addAll(updated);
-                            });
-                          },
-                        ),
-                        _cSectionId,
-                      ),
-                    )
-                  : _isAssetMatrixMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _currentSurveyId != null
-                          ? AssetMatrixSectionWidget(
-                              key: _assetMatrixKey,
-                              householdId: widget.householdId,
-                              surveyId: _currentSurveyId!,
+                            _rSectionId,
+                          ),
+                        )
+                      : _isSSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            HouseholdExpenditureSectionWidget(
+                              answer: _answers[_kSHouseholdExpenditureKey],
+                              onAnswer: _isReadOnly
+                                  ? (_) {}
+                                  : (value) => _onAnswer(
+                                      _kSHouseholdExpenditureKey,
+                                      value,
+                                    ),
                               isReadOnly: _isReadOnly,
-                            )
-                          : const Center(
-                              child: Padding(
-                                padding: EdgeInsets.all(24),
-                                child: Text(
-                                  'Please save a draft first to record asset data.',
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
                             ),
-                    )
-                  : _isLivestockSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      key: const PageStorageKey('livestock_section_scroll'),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _currentSurveyId != null
-                          ? LivestockSectionWidget(
-                              key: _livestockSectionKey,
-                              householdId: widget.householdId,
-                              surveyId: _currentSurveyId!,
+                            _sSectionId,
+                          ),
+                        )
+                      : _isTSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            (_currentSectionTitle.toLowerCase().contains(
+                                      'gender',
+                                    ) ||
+                                    _currentSectionTitle.toLowerCase().contains(
+                                      'work distribution',
+                                    ))
+                                ? GenderWorkDistributionSectionWidget(
+                                    answer:
+                                        _answers[_kTGenderWorkDistributionKey],
+                                    onAnswer: _isReadOnly
+                                        ? (_) {}
+                                        : (value) {
+                                            setState(() {
+                                              _answers[_kTGenderWorkDistributionKey] =
+                                                  value;
+                                            });
+                                          },
+                                    isReadOnly: _isReadOnly,
+                                  )
+                                : FoodSecuritySectionWidget(
+                                    answer:
+                                        _answers[kFoodSecurityKey] ??
+                                        _answers['T-FOOD-SECURITY'],
+                                    onAnswer: _isReadOnly
+                                        ? (_) {}
+                                        : (value) {
+                                            _onAnswer(kFoodSecurityKey, value);
+                                            _answers[kFoodSecurityKey] = value;
+                                          },
+                                    isReadOnly: _isReadOnly,
+                                  ),
+                            _tSectionId,
+                          ),
+                        )
+                      : _isXSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            BorderSpecificConstraintsSectionWidget(
+                              answer: _answers[_kXBorderSpecificConstraintsKey],
+                              onAnswer: _isReadOnly
+                                  ? (_) {}
+                                  : (value) => _onAnswer(
+                                      _kXBorderSpecificConstraintsKey,
+                                      value,
+                                    ),
                               isReadOnly: _isReadOnly,
+                            ),
+                            _xSectionId,
+                          ),
+                        )
+                      : _isYSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            HouseholdPriorityNeedsSectionWidget(
+                              answer: _answers[_kYHouseholdPriorityNeedsKey],
+                              onAnswer: _isReadOnly
+                                  ? (_) {}
+                                  : (value) => _onAnswer(
+                                      _kYHouseholdPriorityNeedsKey,
+                                      value,
+                                    ),
+                              isReadOnly: _isReadOnly,
+                            ),
+                            _ySectionId,
+                          ),
+                        )
+                      : _isZSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              EnumeratorObservationSectionWidget(
+                                answer: _answers[_kZEnumeratorObservationKey],
+                                onAnswer: _isReadOnly
+                                    ? (_) {}
+                                    : (value) => _onAnswer(
+                                        _kZEnumeratorObservationKey,
+                                        value,
+                                      ),
+                                isReadOnly: _isReadOnly,
+                              ),
+                              ..._questions
+                                  .where(
+                                    (q) =>
+                                        q.sectionId == _zSectionId &&
+                                        _isQuestionVisible(q),
+                                  )
+                                  .map(
+                                    (q) => Padding(
+                                      padding: const EdgeInsets.only(top: 16),
+                                      child: QuestionCardWidget(
+                                        question: q,
+                                        answer: _answers[q.id],
+                                        onAnswer: _isReadOnly
+                                            ? (_) {}
+                                            : (value) => _onAnswer(q.id, value),
+                                      ),
+                                    ),
+                                  ),
+                            ],
+                          ),
+                        )
+                      : _isMarketingSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            ProduceMarketingSectionWidget(
+                              answer:
+                                  _answers[kProduceMarketingKey] ??
+                                  _answers['L-PRODUCE-MARKETING'],
+                              availableProduceNames:
+                                  _resolveAvailableProduceNames(),
+                              onAnswer: _isReadOnly
+                                  ? (_) {}
+                                  : (value) {
+                                      _onAnswer(kProduceMarketingKey, value);
+                                      _answers[kProduceMarketingKey] = value;
+                                    },
+                              isReadOnly: _isReadOnly,
+                            ),
+                            _marketingSectionId,
+                          ),
+                        )
+                      : _isDSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          key: const PageStorageKey('section_d_scroll'),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            AgriculturalInformationSectionWidget(
+                              key: _agriculturalInfoKey,
+                              householdId: widget.householdId,
+                              surveyId: _currentSurveyId ?? '',
                               initialAnswers: _answers,
-                              initialPage: _eSectionPageIndex,
+                              isReadOnly: _isReadOnly,
+                              initialPage: _dSectionPageIndex,
                               onPageChanged: (page) {
-                                setState(() => _eSectionPageIndex = page);
+                                setState(() => _dSectionPageIndex = page);
                                 _scrollToTop();
                               },
                               onDataChanged: (updated) {
-                                if (!identical(updated, _answers)) {
-                                  setState(() => _answers.addAll(updated));
-                                }
+                                setState(() {
+                                  _answers.addAll(updated);
+                                });
                               },
-                            )
-                          : const Center(
-                              child: Padding(
-                                padding: EdgeInsets.all(24),
-                                child: Text(
-                                  'Please save a draft first to record livestock data.',
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
                             ),
-                    )
-                  : _isCroppingPatternMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _currentSurveyId != null
-                          ? CroppingPatternSectionWidget(
-                              key: _croppingPatternKey,
+                            _dSectionId,
+                          ),
+                        )
+                      : _isCSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          key: const PageStorageKey('section_c_scroll'),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            HouseholdAssetsSectionWidget(
+                              key: _householdAssetsKey,
                               householdId: widget.householdId,
-                              surveyId: _currentSurveyId!,
+                              surveyId: _currentSurveyId,
+                              initialAnswers: _answers,
                               isReadOnly: _isReadOnly,
-                            )
-                          : const Center(
-                              child: Padding(
-                                padding: EdgeInsets.all(24),
-                                child: Text(
-                                  'Please save a draft first to record cropping pattern data.',
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
+                              initialPage: _cSectionPageIndex,
+                              onPageChanged: (page) {
+                                setState(() => _cSectionPageIndex = page);
+                                _scrollToTop();
+                              },
+                              onDataChanged: (updated) {
+                                setState(() {
+                                  _answers.addAll(updated);
+                                });
+                              },
                             ),
-                    )
-                  : _isASectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        RespondentDetailsSectionWidget(
-                          key: _respondentDetailsKey,
-                          householdId: widget.householdId,
-                          initialHouseholdName: widget.householdName,
-                          initialAnswers: _answers,
-                          currentAgentName: SupabaseService
-                                  .instance.currentUser?.userMetadata?['full_name']
-                                  as String? ??
-                              'Field Agent',
-                          isReadOnly: _isReadOnly,
-                          onSave: (map) {
-                            setState(() {
-                              _answers.addAll(map);
-                            });
-                          },
-                        ),
-                        _aSectionId,
-                      ),
-                    )
-                  : _isBSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        HouseholdProfileSectionWidget(
-                          key: _householdProfileKey,
-                          householdId: widget.householdId,
-                          initialAnswers: _answers,
-                          isReadOnly: _isReadOnly,
-                          onSave: (map) {
-                            setState(() {
-                              _answers.addAll(map);
-                            });
-                          },
-                        ),
-                        _bSectionId,
-                      ),
-                    )
-                  : _isClimateSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      key: const PageStorageKey('section_f_scroll'),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        ClimateChangeSectionWidget(
-                          key: _climateChangeKey,
-                          initialAnswers: _answers,
-                          isReadOnly: _isReadOnly,
-                          onDataChanged: (updated) {
-                            setState(() {
-                              _answers.addAll(updated);
-                            });
-                          },
-                        ),
-                        _fSectionId,
-                      ),
-                    )
-                  : _isOrganicSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      key: const PageStorageKey('section_g_scroll'),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        OrganicFarmingSectionWidget(
-                          key: _organicFarmingKey,
-                          initialAnswers: _answers,
-                          isReadOnly: _isReadOnly,
-                          onDataChanged: (updated) {
-                            setState(() {
-                              _answers.addAll(updated);
-                            });
-                          },
-                        ),
-                        _gSectionId,
-                      ),
-                    )
-                  : _isItkSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      key: const PageStorageKey('section_h_scroll'),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        ItkSectionWidget(
-                          key: _itkSectionKey,
-                          initialAnswers: _answers,
-                          isReadOnly: _isReadOnly,
-                          onDataChanged: (updated) {
-                            setState(() {
-                              _answers.addAll(updated);
-                            });
-                          },
-                        ),
-                        _hSectionId,
-                      ),
-                    )
-                  : _isProcessingSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      key: const PageStorageKey('section_i_scroll'),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        ProcessingValueAdditionSectionWidget(
-                          key: _processingSectionKey,
-                          initialAnswers: _answers,
-                          isReadOnly: _isReadOnly,
-                          onDataChanged: (updated) {
-                            setState(() {
-                              _answers.addAll(updated);
-                            });
-                          },
-                        ),
-                        _iSectionId,
-                      ),
-                    )
-                  : _isSeedProductionSectionMode
-                  ? SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      key: const PageStorageKey('section_m_scroll'),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child: _wrapWithExtraSectionQuestions(
-                        SeedProductionSectionWidget(
-                          key: _seedProductionKey,
-                          initialAnswers: _answers,
-                          isReadOnly: _isReadOnly,
-                          onDataChanged: (updated) {
-                            setState(() {
-                              _answers.addAll(updated);
-                            });
-                          },
-                        ),
-                        _mSectionId,
-                      ),
-                    )
-                  : SingleChildScrollView(
-                      controller: _bodyScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isTablet ? 40 : 16,
-                        vertical: 16,
-                      ),
-                      child:
-                          (_questions[_currentQuestionIndex].id ==
+                            _cSectionId,
+                          ),
+                        )
+                      : _isAssetMatrixMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _currentSurveyId != null
+                              ? AssetMatrixSectionWidget(
+                                  key: _assetMatrixKey,
+                                  householdId: widget.householdId,
+                                  surveyId: _currentSurveyId!,
+                                  isReadOnly: _isReadOnly,
+                                )
+                              : const Center(
+                                  child: Padding(
+                                    padding: EdgeInsets.all(24),
+                                    child: Text(
+                                      'Please save a draft first to record asset data.',
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                ),
+                        )
+                      : _isLivestockSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          key: const PageStorageKey('livestock_section_scroll'),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _currentSurveyId != null
+                              ? LivestockSectionWidget(
+                                  key: _livestockSectionKey,
+                                  householdId: widget.householdId,
+                                  surveyId: _currentSurveyId!,
+                                  isReadOnly: _isReadOnly,
+                                  initialAnswers: _answers,
+                                  initialPage: _eSectionPageIndex,
+                                  onPageChanged: (page) {
+                                    setState(() => _eSectionPageIndex = page);
+                                    _scrollToTop();
+                                  },
+                                  onDataChanged: (updated) {
+                                    if (!identical(updated, _answers)) {
+                                      setState(() => _answers.addAll(updated));
+                                    }
+                                  },
+                                )
+                              : const Center(
+                                  child: Padding(
+                                    padding: EdgeInsets.all(24),
+                                    child: Text(
+                                      'Please save a draft first to record livestock data.',
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                ),
+                        )
+                      : _isCroppingPatternMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _currentSurveyId != null
+                              ? CroppingPatternSectionWidget(
+                                  key: _croppingPatternKey,
+                                  householdId: widget.householdId,
+                                  surveyId: _currentSurveyId!,
+                                  isReadOnly: _isReadOnly,
+                                )
+                              : const Center(
+                                  child: Padding(
+                                    padding: EdgeInsets.all(24),
+                                    child: Text(
+                                      'Please save a draft first to record cropping pattern data.',
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                ),
+                        )
+                      : _isASectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            RespondentDetailsSectionWidget(
+                              key: _respondentDetailsKey,
+                              householdId: widget.householdId,
+                              initialHouseholdName: widget.householdName,
+                              initialAnswers: _answers,
+                              currentAgentName:
+                                  SupabaseService
+                                          .instance
+                                          .currentUser
+                                          ?.userMetadata?['full_name']
+                                      as String? ??
+                                  'Field Agent',
+                              isReadOnly: _isReadOnly,
+                              onSave: (map) {
+                                setState(() {
+                                  _answers.addAll(map);
+                                });
+                              },
+                            ),
+                            _aSectionId,
+                          ),
+                        )
+                      : _isBSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            HouseholdProfileSectionWidget(
+                              key: _householdProfileKey,
+                              householdId: widget.householdId,
+                              initialAnswers: _answers,
+                              isReadOnly: _isReadOnly,
+                              onSave: (map) {
+                                setState(() {
+                                  _answers.addAll(map);
+                                });
+                              },
+                            ),
+                            _bSectionId,
+                          ),
+                        )
+                      : _isClimateSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          key: const PageStorageKey('section_f_scroll'),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            ClimateChangeSectionWidget(
+                              key: _climateChangeKey,
+                              initialAnswers: _answers,
+                              isReadOnly: _isReadOnly,
+                              onDataChanged: (updated) {
+                                setState(() {
+                                  _answers.addAll(updated);
+                                });
+                              },
+                            ),
+                            _fSectionId,
+                          ),
+                        )
+                      : _isOrganicSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          key: const PageStorageKey('section_g_scroll'),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            OrganicFarmingSectionWidget(
+                              key: _organicFarmingKey,
+                              initialAnswers: _answers,
+                              isReadOnly: _isReadOnly,
+                              onDataChanged: (updated) {
+                                setState(() {
+                                  _answers.addAll(updated);
+                                });
+                              },
+                            ),
+                            _gSectionId,
+                          ),
+                        )
+                      : _isItkSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          key: const PageStorageKey('section_h_scroll'),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            ItkSectionWidget(
+                              key: _itkSectionKey,
+                              initialAnswers: _answers,
+                              isReadOnly: _isReadOnly,
+                              onDataChanged: (updated) {
+                                setState(() {
+                                  _answers.addAll(updated);
+                                });
+                              },
+                            ),
+                            _hSectionId,
+                          ),
+                        )
+                      : _isProcessingSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          key: const PageStorageKey('section_i_scroll'),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            ProcessingValueAdditionSectionWidget(
+                              key: _processingSectionKey,
+                              initialAnswers: _answers,
+                              isReadOnly: _isReadOnly,
+                              onDataChanged: (updated) {
+                                setState(() {
+                                  _answers.addAll(updated);
+                                });
+                              },
+                            ),
+                            _iSectionId,
+                          ),
+                        )
+                      : _isSeedProductionSectionMode
+                      ? SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          key: const PageStorageKey('section_m_scroll'),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child: _wrapWithExtraSectionQuestions(
+                            SeedProductionSectionWidget(
+                              key: _seedProductionKey,
+                              initialAnswers: _answers,
+                              isReadOnly: _isReadOnly,
+                              onDataChanged: (updated) {
+                                setState(() {
+                                  _answers.addAll(updated);
+                                });
+                              },
+                            ),
+                            _mSectionId,
+                          ),
+                        )
+                      : SingleChildScrollView(
+                          controller: _bodyScrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 40 : 16,
+                            vertical: 16,
+                          ),
+                          child:
+                              (_questions[_currentQuestionIndex].id ==
                                       _kI07QuestionId ||
                                   _questions[_currentQuestionIndex]
                                           .questionCode ==
@@ -8483,332 +8788,367 @@ class _SurveyScreenState extends State<SurveyScreen> {
                                           ?.contains('ITK') ??
                                       false))
                               ? _buildI07Card(isTablet)
-                          : QuestionCardWidget(
-                              question: _questions[_currentQuestionIndex],
-                              answer:
-                                  _answers[_questions[_currentQuestionIndex]
-                                      .id],
-                              onAnswer: _isReadOnly
-                                  ? (_) {} // no-op in read-only mode
-                                  : (value) => _onAnswer(
-                                      _questions[_currentQuestionIndex].id,
-                                      value,
-                                    ),
-                            ),
-                    ),
+                              : QuestionCardWidget(
+                                  question: _questions[_currentQuestionIndex],
+                                  answer:
+                                      _answers[_questions[_currentQuestionIndex]
+                                          .id],
+                                  onAnswer: _isReadOnly
+                                      ? (_) {} // no-op in read-only mode
+                                      : (value) => _onAnswer(
+                                          _questions[_currentQuestionIndex].id,
+                                          value,
+                                        ),
+                                ),
+                        ),
+                ),
               ),
-            ),
-            if (!_isReadOnly)
-              SurveyNavBarWidget(
-                currentIndex: _logicalDisplayIndex - 1,
-                totalQuestions: _logicalTotalQuestions,
-                isReviewMode: _isReviewMode,
-                isSubmitting: _isSubmitting,
-                canGoNext:
-                    _canGoNext ||
-                    _isASectionMode ||
-                    _isBSectionMode ||
-                    _isReviewMode ||
-                    _isPestSectionMode ||
-                    _isFSectionMode ||
-                    _isClimateSectionMode ||
-                    _isOrganicSectionMode ||
-                    _isItkSectionMode ||
-                    _isProcessingSectionMode ||
-                    _isSeedProductionSectionMode ||
-                    _isKSectionMode ||
-                    _isLSectionMode ||
-                    _isNSchemeSectionMode ||
-                    _isPSectionMode ||
-                    _isRSectionMode ||
-                    _isSSectionMode ||
-                    (_isTSectionMode && _isTSectionComplete) ||
-                    _isXSectionMode ||
-                    _isYSectionMode ||
-                    _isZSectionMode ||
-                    _isDSectionMode ||
-                    _isMarketingSectionMode ||
-                    _isQSectionMode ||
-                    _isCSectionMode ||
-                    _isAssetMatrixMode ||
-                    _isLivestockSectionMode ||
-                    _isCroppingPatternMode,
-                onPrev:
-                    _logicalDisplayIndex > 1 ||
-                        _isReviewMode ||
-                        _isBSectionMode ||
-                        _isPestSectionMode ||
-                        _isFSectionMode ||
-                        _isClimateSectionMode ||
-                        _isOrganicSectionMode ||
-                        _isItkSectionMode ||
-                        _isProcessingSectionMode ||
-                        _isSeedProductionSectionMode ||
-                        _isKSectionMode ||
-                        _isLSectionMode ||
-                        _isNSchemeSectionMode ||
-                        _isPSectionMode ||
-                        _isRSectionMode ||
-                        _isSSectionMode ||
-                        _isTSectionMode ||
-                        _isXSectionMode ||
-                        _isYSectionMode ||
-                        _isZSectionMode ||
-                        _isDSectionMode ||
-                        _isMarketingSectionMode ||
-                        _isQSectionMode ||
-                        _isCSectionMode ||
-                        _isAssetMatrixMode ||
-                        _isLivestockSectionMode ||
-                        _isCroppingPatternMode
-                    ? _goPrev
-                    : null,
-                onNext: _isReviewMode ? null : _goNext,
-                onReview: () {
-                  if (_isReviewMode) return null;
-                  // In Section C mode, show Review only if no section after C
-                  if (_isCSectionMode) {
-                    final afterCId = _sectionAfterAssetMatrix;
-                    if (afterCId == null) {
+              if (!_isReadOnly)
+                SurveyNavBarWidget(
+                  currentIndex: _logicalDisplayIndex - 1,
+                  totalQuestions: _logicalTotalQuestions,
+                  isReviewMode: _isReviewMode,
+                  isSubmitting: _isSubmitting,
+                  canGoNext:
+                      _canGoNext ||
+                      _isASectionMode ||
+                      _isBSectionMode ||
+                      _isReviewMode ||
+                      _isPestSectionMode ||
+                      _isFSectionMode ||
+                      _isClimateSectionMode ||
+                      _isOrganicSectionMode ||
+                      _isItkSectionMode ||
+                      _isProcessingSectionMode ||
+                      _isSeedProductionSectionMode ||
+                      _isKSectionMode ||
+                      _isLSectionMode ||
+                      _isNSchemeSectionMode ||
+                      _isPSectionMode ||
+                      _isRSectionMode ||
+                      _isSSectionMode ||
+                      (_isTSectionMode && _isTSectionComplete) ||
+                      _isXSectionMode ||
+                      _isYSectionMode ||
+                      _isZSectionMode ||
+                      _isDSectionMode ||
+                      _isMarketingSectionMode ||
+                      _isQSectionMode ||
+                      _isCSectionMode ||
+                      _isAssetMatrixMode ||
+                      _isLivestockSectionMode ||
+                      _isCroppingPatternMode,
+                  onPrev:
+                      _logicalDisplayIndex > 1 ||
+                          _isReviewMode ||
+                          _isBSectionMode ||
+                          _isPestSectionMode ||
+                          _isFSectionMode ||
+                          _isClimateSectionMode ||
+                          _isOrganicSectionMode ||
+                          _isItkSectionMode ||
+                          _isProcessingSectionMode ||
+                          _isSeedProductionSectionMode ||
+                          _isKSectionMode ||
+                          _isLSectionMode ||
+                          _isNSchemeSectionMode ||
+                          _isPSectionMode ||
+                          _isRSectionMode ||
+                          _isSSectionMode ||
+                          _isTSectionMode ||
+                          _isXSectionMode ||
+                          _isYSectionMode ||
+                          _isZSectionMode ||
+                          _isDSectionMode ||
+                          _isMarketingSectionMode ||
+                          _isQSectionMode ||
+                          _isCSectionMode ||
+                          _isAssetMatrixMode ||
+                          _isLivestockSectionMode ||
+                          _isCroppingPatternMode
+                      ? _goPrev
+                      : null,
+                  onNext: _isReviewMode ? null : _goNext,
+                  onReview: () {
+                    if (_isReviewMode) return null;
+                    // In Section C mode, show Review only if no section after C
+                    if (_isCSectionMode) {
+                      final afterCId = _sectionAfterAssetMatrix;
+                      if (afterCId == null) {
+                        return () => setState(() {
+                          _isReviewMode = true;
+                        });
+                      }
+                      return null;
+                    }
+                    // In Asset Matrix mode, show Review only if no section after C
+                    if (_isAssetMatrixMode) {
+                      final afterCId = _sectionAfterAssetMatrix;
+                      if (afterCId == null) {
+                        return () => setState(() {
+                          _isAssetMatrixMode = false;
+                          _isReviewMode = true;
+                        });
+                      }
+                      return null;
+                    }
+                    // In C-10 Livestock mode, show Review only if no section after C
+                    if (_isLivestockSectionMode) {
+                      final afterCId = _sectionAfterAssetMatrix;
+                      if (afterCId == null) {
+                        return () => setState(() {
+                          _isLivestockSectionMode = false;
+                          _isReviewMode = true;
+                        });
+                      }
+                      return null;
+                    }
+                    // In Q9 Cropping Pattern mode, show Review only if no section after D
+                    // and no E/F/L/K sections
+                    if (_isCroppingPatternMode) {
+                      final afterDId = _sectionAfterD;
+                      if (afterDId == null &&
+                          !_hasPestSection &&
+                          !_hasFSection &&
+                          !_hasLSection) {
+                        return () => setState(() {
+                          _isCroppingPatternMode = false;
+                          _isReviewMode = true;
+                        });
+                      }
+                      return null;
+                    }
+                    // In L section mode, show Review only if no section after L
+                    if (_isLSectionMode) {
+                      final afterLId = _sectionAfterL;
+                      if (afterLId == null) {
+                        return () => setState(() {
+                          _isLSectionMode = false;
+                          _isReviewMode = true;
+                        });
+                      }
+                      return null;
+                    }
+                    // In O section mode, show Review only if no section after O
+                    if (_isOSectionMode) {
+                      final afterOId = _sectionAfterO;
+                      if (afterOId == null) {
+                        return () => setState(() {
+                          _isOSectionMode = false;
+                          _isReviewMode = true;
+                        });
+                      }
+                      return null;
+                    }
+                    // In P section mode, show Review only if no section after P
+                    if (_isPSectionMode) {
+                      final afterPId = _sectionAfterP;
+                      if (afterPId == null) {
+                        return () => setState(() {
+                          _isPSectionMode = false;
+                          _isReviewMode = true;
+                        });
+                      }
+                      return null;
+                    }
+                    // In R section mode, show Review only if no section after R
+                    if (_isRSectionMode) {
+                      final afterRId = _sectionAfterR;
+                      if (afterRId == null) {
+                        return () => setState(() {
+                          _isRSectionMode = false;
+                          _isReviewMode = true;
+                        });
+                      }
+                      return null;
+                    }
+                    // In S section mode, show Review only if no section after S
+                    if (_isSSectionMode) {
+                      final afterSId = _sectionAfterS;
+                      if (afterSId == null) {
+                        return () => setState(() {
+                          _isSSectionMode = false;
+                          _isReviewMode = true;
+                        });
+                      }
+                      return null;
+                    }
+                    // In T section mode, show Review only if no section after T
+                    if (_isTSectionMode) {
+                      final afterTId = _sectionAfterT;
+                      if (afterTId == null) {
+                        return () => setState(() {
+                          _isTSectionMode = false;
+                          _isReviewMode = true;
+                        });
+                      }
+                      return null;
+                    }
+                    // In X section mode, show Review only if no section after X
+                    if (_isXSectionMode) {
+                      final afterXId = _sectionAfterX;
+                      if (afterXId == null) {
+                        return () => setState(() {
+                          _isXSectionMode = false;
+                          _isReviewMode = true;
+                        });
+                      }
+                      return null;
+                    }
+                    // In Y section mode, show Review only if no section after Y
+                    if (_isYSectionMode) {
+                      final afterYId = _sectionAfterY;
+                      if (afterYId == null) {
+                        return () => setState(() {
+                          _isYSectionMode = false;
+                          _isReviewMode = true;
+                        });
+                      }
+                      return null;
+                    }
+                    // In Z section mode, show Review
+                    if (_isZSectionMode) {
                       return () => setState(() {
+                        _isZSectionMode = false;
                         _isReviewMode = true;
                       });
                     }
-                    return null;
-                  }
-                  // In Asset Matrix mode, show Review only if no section after C
-                  if (_isAssetMatrixMode) {
-                    final afterCId = _sectionAfterAssetMatrix;
-                    if (afterCId == null) {
-                      return () => setState(() {
-                        _isAssetMatrixMode = false;
-                        _isReviewMode = true;
-                      });
+                    // In K section mode, show Review only if no section after K and no E/F/L
+                    if (_isKSectionMode) {
+                      final afterKId = _sectionAfterK;
+                      if (afterKId == null &&
+                          !_hasPestSection &&
+                          !_hasFSection &&
+                          !_hasLSection) {
+                        return () => setState(() {
+                          _isKSectionMode = false;
+                          _isReviewMode = true;
+                        });
+                      }
+                      return null;
                     }
-                    return null;
-                  }
-                  // In C-10 Livestock mode, show Review only if no section after C
-                  if (_isLivestockSectionMode) {
-                    final afterCId = _sectionAfterAssetMatrix;
-                    if (afterCId == null) {
-                      return () => setState(() {
-                        _isLivestockSectionMode = false;
-                        _isReviewMode = true;
-                      });
+                    // In F section mode, show Review only if no section after F and no L
+                    if (_isFSectionMode) {
+                      final afterFId = _sectionAfterF;
+                      if (afterFId == null && !_hasLSection) {
+                        return () => setState(() {
+                          _isFSectionMode = false;
+                          _isReviewMode = true;
+                        });
+                      }
+                      return null;
                     }
-                    return null;
-                  }
-                  // In Q9 Cropping Pattern mode, show Review only if no section after D
-                  // and no E/F/L/K sections
-                  if (_isCroppingPatternMode) {
-                    final afterDId = _sectionAfterD;
-                    if (afterDId == null &&
-                        !_hasPestSection &&
-                        !_hasFSection &&
-                        !_hasLSection) {
-                      return () => setState(() {
-                        _isCroppingPatternMode = false;
-                        _isReviewMode = true;
-                      });
+                    // In pest section mode, show Review only if no section after E and no F/L
+                    if (_isPestSectionMode) {
+                      final afterId = _sectionAfterPest;
+                      if (afterId == null && !_hasFSection && !_hasLSection) {
+                        return () => setState(() {
+                          _isPestSectionMode = false;
+                          _isReviewMode = true;
+                        });
+                      }
+                      return null;
                     }
-                    return null;
-                  }
-                  // In L section mode, show Review only if no section after L
-                  if (_isLSectionMode) {
-                    final afterLId = _sectionAfterL;
-                    if (afterLId == null) {
-                      return () => setState(() {
-                        _isLSectionMode = false;
-                        _isReviewMode = true;
-                      });
+                    int next = _currentQuestionIndex + 1;
+                    while (next < _questions.length &&
+                        !_isQuestionVisible(_questions[next])) {
+                      next++;
                     }
-                    return null;
-                  }
-                  // In O section mode, show Review only if no section after O
-                  if (_isOSectionMode) {
-                    final afterOId = _sectionAfterO;
-                    if (afterOId == null) {
-                      return () => setState(() {
-                        _isOSectionMode = false;
-                        _isReviewMode = true;
-                      });
-                    }
-                    return null;
-                  }
-                  // In P section mode, show Review only if no section after P
-                  if (_isPSectionMode) {
-                    final afterPId = _sectionAfterP;
-                    if (afterPId == null) {
-                      return () => setState(() {
-                        _isPSectionMode = false;
-                        _isReviewMode = true;
-                      });
-                    }
-                    return null;
-                  }
-                  // In R section mode, show Review only if no section after R
-                  if (_isRSectionMode) {
-                    final afterRId = _sectionAfterR;
-                    if (afterRId == null) {
-                      return () => setState(() {
-                        _isRSectionMode = false;
-                        _isReviewMode = true;
-                      });
-                    }
-                    return null;
-                  }
-                  // In S section mode, show Review only if no section after S
-                  if (_isSSectionMode) {
-                    final afterSId = _sectionAfterS;
-                    if (afterSId == null) {
-                      return () => setState(() {
-                        _isSSectionMode = false;
-                        _isReviewMode = true;
-                      });
-                    }
-                    return null;
-                  }
-                  // In T section mode, show Review only if no section after T
-                  if (_isTSectionMode) {
-                    final afterTId = _sectionAfterT;
-                    if (afterTId == null) {
-                      return () => setState(() {
-                        _isTSectionMode = false;
-                        _isReviewMode = true;
-                      });
-                    }
-                    return null;
-                  }
-                  // In X section mode, show Review only if no section after X
-                  if (_isXSectionMode) {
-                    final afterXId = _sectionAfterX;
-                    if (afterXId == null) {
-                      return () => setState(() {
-                        _isXSectionMode = false;
-                        _isReviewMode = true;
-                      });
-                    }
-                    return null;
-                  }
-                  // In Y section mode, show Review only if no section after Y
-                  if (_isYSectionMode) {
-                    final afterYId = _sectionAfterY;
-                    if (afterYId == null) {
-                      return () => setState(() {
-                        _isYSectionMode = false;
-                        _isReviewMode = true;
-                      });
-                    }
-                    return null;
-                  }
-                  // In Z section mode, show Review
-                  if (_isZSectionMode) {
-                    return () => setState(() {
-                      _isZSectionMode = false;
-                      _isReviewMode = true;
-                    });
-                  }
-                  // In K section mode, show Review only if no section after K and no E/F/L
-                  if (_isKSectionMode) {
-                    final afterKId = _sectionAfterK;
-                    if (afterKId == null &&
-                        !_hasPestSection &&
-                        !_hasFSection &&
-                        !_hasLSection) {
-                      return () => setState(() {
-                        _isKSectionMode = false;
-                        _isReviewMode = true;
-                      });
-                    }
-                    return null;
-                  }
-                  // In F section mode, show Review only if no section after F and no L
-                  if (_isFSectionMode) {
-                    final afterFId = _sectionAfterF;
-                    if (afterFId == null && !_hasLSection) {
-                      return () => setState(() {
-                        _isFSectionMode = false;
-                        _isReviewMode = true;
-                      });
-                    }
-                    return null;
-                  }
-                  // In pest section mode, show Review only if no section after E and no F/L
-                  if (_isPestSectionMode) {
-                    final afterId = _sectionAfterPest;
-                    if (afterId == null && !_hasFSection && !_hasLSection) {
-                      return () => setState(() {
-                        _isPestSectionMode = false;
-                        _isReviewMode = true;
-                      });
-                    }
-                    return null;
-                  }
-                  int next = _currentQuestionIndex + 1;
-                  while (next < _questions.length &&
-                      !_isQuestionVisible(_questions[next])) {
-                    next++;
-                  }
-                  final isLastVisible = next >= _questions.length;
-                  if (!isLastVisible) return null;
+                    final isLastVisible = next >= _questions.length;
+                    if (!isLastVisible) return null;
 
-                  final currentSecId = _questions[_currentQuestionIndex].sectionId;
-                  final currentSecOrder = (_orderedSections.firstWhere(
-                    (s) => s['id'] == currentSecId,
-                    orElse: () => {'displayOrder': -1},
-                  )['displayOrder'] as int?) ?? -1;
+                    final currentSecId =
+                        _questions[_currentQuestionIndex].sectionId;
+                    final currentSecOrder =
+                        (_orderedSections.firstWhere(
+                              (s) => s['id'] == currentSecId,
+                              orElse: () => {'displayOrder': -1},
+                            )['displayOrder']
+                            as int?) ??
+                        -1;
 
-                  // If any specialized screen is pending strictly after current section, don't show review yet
-                  if (_hasPestSection && _pestSectionDisplayOrder > currentSecOrder) return null;
-                  if (_hasFSection && _fSectionDisplayOrder > currentSecOrder) return null;
-                  if (_hasKSection && _kSectionDisplayOrder > currentSecOrder) return null;
-                  if (_hasLSection && _lSectionDisplayOrder > currentSecOrder) return null;
-                  if (_hasRSection && _rSectionDisplayOrder > currentSecOrder) return null;
-                  if (_hasSSSection && _sSectionDisplayOrder > currentSecOrder) return null;
-                  if (_hasTSection && _tSectionDisplayOrder > currentSecOrder) return null;
-                  if (_hasXSection && _xSectionDisplayOrder > currentSecOrder) return null;
-                  if (_hasYSection && _ySectionDisplayOrder > currentSecOrder) return null;
-                  if (_hasZSection && _zSectionDisplayOrder > currentSecOrder) return null;
+                    // If any specialized screen is pending strictly after current section, don't show review yet
+                    if (_hasPestSection &&
+                        _pestSectionDisplayOrder > currentSecOrder) {
+                      return null;
+                    }
+                    if (_hasFSection &&
+                        _fSectionDisplayOrder > currentSecOrder) {
+                      return null;
+                    }
+                    if (_hasKSection &&
+                        _kSectionDisplayOrder > currentSecOrder) {
+                      return null;
+                    }
+                    if (_hasLSection &&
+                        _lSectionDisplayOrder > currentSecOrder) {
+                      return null;
+                    }
+                    if (_hasRSection &&
+                        _rSectionDisplayOrder > currentSecOrder) {
+                      return null;
+                    }
+                    if (_hasSSSection &&
+                        _sSectionDisplayOrder > currentSecOrder) {
+                      return null;
+                    }
+                    if (_hasTSection &&
+                        _tSectionDisplayOrder > currentSecOrder) {
+                      return null;
+                    }
+                    if (_hasXSection &&
+                        _xSectionDisplayOrder > currentSecOrder) {
+                      return null;
+                    }
+                    if (_hasYSection &&
+                        _ySectionDisplayOrder > currentSecOrder) {
+                      return null;
+                    }
+                    if (_hasZSection &&
+                        _zSectionDisplayOrder > currentSecOrder) {
+                      return null;
+                    }
 
-                  return () => setState(() => _isReviewMode = true);
-                }(),
-                onSubmit: (_isReviewMode && (_isReviewConfirmed || _isReadOnly))
-                    ? _submitSurvey
-                    : null,
-                onSaveDraft: _saveDraft,
-              )
-            else
-              // Read-only bottom bar: just a close/back button
-              Container(
-                color: theme.colorScheme.surface,
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 44,
-                  child: OutlinedButton.icon(
-                    onPressed: () => context.pop(),
-                    icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                    label: Text(
-                      'Back to Households',
-                      style: GoogleFonts.manrope(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                    return () => setState(() => _isReviewMode = true);
+                  }(),
+                  onSubmit:
+                      (_isReviewMode && (_isReviewConfirmed || _isReadOnly))
+                      ? _submitSurvey
+                      : null,
+                  onSaveDraft: _saveDraft,
+                )
+              else
+                // Read-only bottom bar: just a close/back button
+                Container(
+                  color: theme.colorScheme.surface,
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 44,
+                    child: OutlinedButton.icon(
+                      onPressed: () => context.pop(),
+                      icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                      label: Text(
+                        'Back to Households',
+                        style: GoogleFonts.manrope(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppTheme.primary,
-                      side: const BorderSide(color: AppTheme.primary),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.primary,
+                        side: const BorderSide(color: AppTheme.primary),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
     );
   }
 
@@ -8922,7 +9262,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
     final code = q.questionCode?.trim() ?? '';
     if (code.isEmpty) return true;
     if (_kSeededHyphenCodeRegex.hasMatch(code)) return false;
-    if (q.sectionId == _aSectionId && _kSeededSectionACodeRegex.hasMatch(code)) {
+    if (q.sectionId == _aSectionId &&
+        _kSeededSectionACodeRegex.hasMatch(code)) {
       return false;
     }
     return true;
@@ -8967,7 +9308,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
   /// Builds the Section J grouped income distribution screen.
   Widget _buildKSectionWidget(ThemeData theme) {
     return HouseholdIncomeSectionWidget(
-      answer: _answers[kHouseholdIncomeKey] ??
+      answer:
+          _answers[kHouseholdIncomeKey] ??
           _answers['J-HOUSEHOLD-INCOME'] ??
           _answers['k_section_income'],
       allAnswers: _answers,
@@ -9085,8 +9427,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               ),
             ),
-          ]
-          else if (!widget.isHouseholdView)
+          ] else if (!widget.isHouseholdView)
             // Show a status chip for read-only modes (Field Agent only)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

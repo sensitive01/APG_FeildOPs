@@ -329,6 +329,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
         padding: const EdgeInsets.all(24),
         child: AdminDataTable(
           columns: const [
+            'S.No',
             'Code',
             'Name',
             'District',
@@ -337,7 +338,8 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
             'Status',
             'Actions',
           ],
-          rows: filtered.map((c) {
+          rows: List.generate(filtered.length, (index) {
+            final c = filtered[index];
             final heads = c['cluster_heads'] as List?;
             final activeHead = heads?.firstWhere(
               (h) => h['is_active'] == true,
@@ -346,6 +348,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
             final headName =
                 activeHead?['user_profiles']?['full_name'] as String? ?? '—';
             return [
+              '${index + 1}',
               c['cluster_code'] ?? '—',
               c['cluster_name'] ?? '—',
               c['district'] ?? '—',
@@ -358,7 +361,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
                 isActive: c['is_active'] == true,
               ),
             ];
-          }).toList(),
+          }),
         ),
       ),
     );
@@ -388,8 +391,16 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(24),
         child: AdminDataTable(
-          columns: const ['Name', 'Email', 'Cluster', 'Status', 'Actions'],
-          rows: filtered.map((ch) {
+          columns: const [
+            'S.No',
+            'Name',
+            'Email',
+            'Cluster',
+            'Status',
+            'Actions',
+          ],
+          rows: List.generate(filtered.length, (index) {
+            final ch = filtered[index];
             final assignments = ch['cluster_heads'] as List?;
             final activeAssign = assignments?.firstWhere(
               (a) => a['is_active'] == true,
@@ -398,6 +409,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
             final clusterName =
                 activeAssign?['clusters']?['cluster_name'] as String? ?? '—';
             return [
+              '${index + 1}',
               ch['full_name'] ?? '—',
               ch['email'] ?? '—',
               clusterName,
@@ -411,7 +423,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
                 isActive: ch['is_active'] == true,
               ),
             ];
-          }).toList(),
+          }),
         ),
       ),
     );
@@ -443,6 +455,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
         padding: const EdgeInsets.all(24),
         child: AdminDataTable(
           columns: const [
+            'S.No',
             'Name',
             'Email',
             'Username',
@@ -450,7 +463,8 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
             'Status',
             'Actions',
           ],
-          rows: filtered.map((fa) {
+          rows: List.generate(filtered.length, (index) {
+            final fa = filtered[index];
             final assignments = fa['field_agent_cluster_assignments'] as List?;
             final activeAssign = assignments?.firstWhere(
               (a) => a['is_active'] == true,
@@ -459,6 +473,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
             final clusterName =
                 activeAssign?['clusters']?['cluster_name'] as String? ?? '—';
             return [
+              '${index + 1}',
               fa['full_name'] ?? '—',
               fa['email'] ?? '—',
               fa['username'] ?? '—',
@@ -473,7 +488,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
                 isActive: fa['is_active'] == true,
               ),
             ];
-          }).toList(),
+          }),
         ),
       ),
     );
