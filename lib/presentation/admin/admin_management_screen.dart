@@ -28,6 +28,8 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
   List<Map<String, dynamic>> _clusters = [];
   List<Map<String, dynamic>> _clusterHeads = [];
   List<Map<String, dynamic>> _fieldAgents = [];
+  Map<String, List<String>> _villagesByClusterId = {};
+  Map<String, List<String>> _villagesByAgentId = {};
 
   final _searchController = TextEditingController();
   String _searchQuery = '';
@@ -91,12 +93,38 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
             )
             .eq('role', 'FIELD_AGENT')
             .order('full_name'),
+        client
+            .from('households')
+            .select('cluster_id, assigned_agent_id, village'),
       ]);
+      final clusterVillageSets = <String, Set<String>>{};
+      final agentVillageSets = <String, Set<String>>{};
+      for (final row in (results[3] as List)) {
+        final hh = row as Map;
+        final village = (hh['village'] as String?)?.trim() ?? '';
+        if (village.isEmpty) continue;
+        final cid = hh['cluster_id'] as String?;
+        if (cid != null && cid.isNotEmpty) {
+          clusterVillageSets.putIfAbsent(cid, () => <String>{}).add(village);
+        }
+        final aid = hh['assigned_agent_id'] as String?;
+        if (aid != null && aid.isNotEmpty) {
+          agentVillageSets.putIfAbsent(aid, () => <String>{}).add(village);
+        }
+      }
       if (mounted) {
         setState(() {
           _clusters = List<Map<String, dynamic>>.from(results[0] as List);
           _clusterHeads = List<Map<String, dynamic>>.from(results[1] as List);
           _fieldAgents = List<Map<String, dynamic>>.from(results[2] as List);
+          _villagesByClusterId = {
+            for (final e in clusterVillageSets.entries)
+              e.key: (e.value.toList()..sort()),
+          };
+          _villagesByAgentId = {
+            for (final e in agentVillageSets.entries)
+              e.key: (e.value.toList()..sort()),
+          };
           _isLoading = false;
         });
       }
@@ -334,6 +362,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
             'Name',
             'District',
             'State',
+            'Village',
             'Cluster Head',
             'Status',
             'Actions',
@@ -347,15 +376,18 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
             );
             final headName =
                 activeHead?['user_profiles']?['full_name'] as String? ?? '—';
+            final villages = _buildVillageCell(_villagesByClusterId[c['id']]);
             return [
               '${index + 1}',
               c['cluster_code'] ?? '—',
               c['cluster_name'] ?? '—',
               c['district'] ?? '—',
               c['state'] ?? '—',
+              villages,
               headName,
               c['is_active'] == true ? 'Active' : 'Inactive',
               _buildActionButtons(
+                onAddAgent: () => _showCreateFieldAgentForClusterDialog(c),
                 onEdit: () => _showEditClusterDialog(c),
                 onToggle: () => _toggleClusterStatus(c),
                 isActive: c['is_active'] == true,
@@ -396,6 +428,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
             'Name',
             'Email',
             'Cluster',
+            'Village',
             'Status',
             'Actions',
           ],
@@ -406,13 +439,18 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
               (a) => a['is_active'] == true,
               orElse: () => null,
             );
+            final clusterId = activeAssign?['cluster_id'] as String?;
             final clusterName =
                 activeAssign?['clusters']?['cluster_name'] as String? ?? '—';
+            final villages = _buildVillageCell(
+              clusterId != null ? _villagesByClusterId[clusterId] : null,
+            );
             return [
               '${index + 1}',
               ch['full_name'] ?? '—',
               ch['email'] ?? '—',
               clusterName,
+              villages,
               ch['is_active'] == true ? 'Active' : 'Inactive',
               _buildActionButtons(
                 onEdit: () => _showEditClusterHeadDialog(ch),
@@ -460,6 +498,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
             'Email',
             'Username',
             'Cluster',
+            'Village',
             'Status',
             'Actions',
           ],
@@ -470,14 +509,22 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
               (a) => a['is_active'] == true,
               orElse: () => null,
             );
+            final clusterId = activeAssign?['cluster_id'] as String?;
             final clusterName =
                 activeAssign?['clusters']?['cluster_name'] as String? ?? '—';
+            final agentVillages = _villagesByAgentId[fa['id']];
+            final villages = _buildVillageCell(
+              (agentVillages != null && agentVillages.isNotEmpty)
+                  ? agentVillages
+                  : (clusterId != null ? _villagesByClusterId[clusterId] : null),
+            );
             return [
               '${index + 1}',
               fa['full_name'] ?? '—',
               fa['email'] ?? '—',
               fa['username'] ?? '—',
               clusterName,
+              villages,
               fa['is_active'] == true ? 'Active' : 'Inactive',
               _buildActionButtons(
                 onEdit: () => _showEditFieldAgentDialog(fa),
@@ -494,7 +541,60 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
     );
   }
 
+  dynamic _buildVillageCell(List<String>? villages) {
+    if (villages == null || villages.isEmpty) return '—';
+    if (villages.length == 1) return villages.first;
+    return PopupMenuButton<String>(
+      tooltip: 'View all ${villages.length} villages',
+      padding: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      itemBuilder: (_) => List.generate(
+        villages.length,
+        (i) => PopupMenuItem<String>(
+          value: villages[i],
+          height: 36,
+          child: Text(
+            '${i + 1}. ${villages[i]}',
+            style: GoogleFonts.manrope(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: const Color(0xFF1F2937),
+            ),
+          ),
+        ),
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: AppTheme.surfaceVariantLight,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '${villages.first} (+${villages.length - 1})',
+              style: GoogleFonts.manrope(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFF374151),
+              ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 16,
+              color: Color(0xFF6B7280),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildActionButtons({
+    VoidCallback? onAddAgent,
     required VoidCallback onEdit,
     required VoidCallback onToggle,
     required bool isActive,
@@ -502,6 +602,20 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (onAddAgent != null) ...[
+          IconButton(
+            onPressed: onAddAgent,
+            icon: const Icon(
+              Icons.person_add_alt_1_rounded,
+              size: 16,
+              color: AppTheme.primary,
+            ),
+            tooltip: 'Add Field Agent (SAU)',
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+          ),
+          const SizedBox(width: 4),
+        ],
         IconButton(
           onPressed: onEdit,
           icon: const Icon(Icons.edit_rounded, size: 16),
@@ -534,6 +648,18 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
       builder: (_) => AdminCreateUserDialog(
         type: types[tabIndex],
         clusters: _clusters,
+        onCreated: _loadAll,
+      ),
+    );
+  }
+
+  void _showCreateFieldAgentForClusterDialog(Map<String, dynamic> cluster) {
+    showDialog(
+      context: context,
+      builder: (_) => AdminCreateUserDialog(
+        type: 'field_agent',
+        clusters: _clusters,
+        initialClusterId: cluster['id'] as String?,
         onCreated: _loadAll,
       ),
     );

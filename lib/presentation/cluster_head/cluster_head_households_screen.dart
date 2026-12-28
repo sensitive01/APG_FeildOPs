@@ -5,6 +5,7 @@ import '../../services/supabase_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/empty_state_widget.dart';
 import '../admin/widgets/admin_data_table.dart';
+import '../admin/widgets/assign_village_work_dialog.dart';
 import '../admin/widgets/create_household_dialog.dart';
 import '../admin/widgets/household_detail_panel.dart';
 import './cluster_head_shell.dart';
@@ -246,6 +247,14 @@ class _ClusterHeadHouseholdsScreenState
                       ),
                     ),
                     IconButton(
+                      onPressed: _clusterId != null ? _showAssignVillageDialog : null,
+                      icon: const Icon(
+                        Icons.location_city_rounded,
+                        color: AppTheme.primary,
+                      ),
+                      tooltip: 'Assign Village Work',
+                    ),
+                    IconButton(
                       onPressed: _clusterId != null ? _showCreateHouseholdDialog : null,
                       icon: const Icon(Icons.add_circle_rounded, color: AppTheme.primary),
                       tooltip: 'Create Household',
@@ -318,6 +327,15 @@ class _ClusterHeadHouseholdsScreenState
                   ),
                 ),
                 const SizedBox(width: 12),
+                OutlinedButton.icon(
+                  onPressed: _clusterId != null ? _showAssignVillageDialog : null,
+                  icon: const Icon(Icons.location_city_rounded, size: 18),
+                  label: Text(
+                    'Assign Village',
+                    style: GoogleFonts.manrope(fontSize: 13),
+                  ),
+                ),
+                const SizedBox(width: 8),
                 FilledButton.icon(
                   onPressed: _clusterId != null ? _showCreateHouseholdDialog : null,
                   icon: const Icon(Icons.add_rounded, size: 18),
@@ -344,6 +362,17 @@ class _ClusterHeadHouseholdsScreenState
         clusters: _clusterList,
         lockedClusterId: _clusterId,
         onCreated: _loadData,
+      ),
+    );
+  }
+
+  void _showAssignVillageDialog() {
+    showDialog(
+      context: context,
+      builder: (_) => AssignVillageWorkDialog(
+        clusters: _clusterList,
+        lockedClusterId: _clusterId,
+        onAssigned: _loadData,
       ),
     );
   }

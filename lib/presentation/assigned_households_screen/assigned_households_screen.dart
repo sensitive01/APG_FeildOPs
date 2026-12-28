@@ -509,20 +509,25 @@ class _AssignedHouseholdsScreenState extends State<AssignedHouseholdsScreen> {
 
 /// Builds the navigation extra map based on the household's survey status.
 Map<String, dynamic> _buildSurveyExtra(HouseholdModel household) {
+  final base = <String, dynamic>{
+    'householdId': household.id,
+    'householdName': household.name,
+    'state': household.state,
+    'district': household.district,
+    'block': household.block.isNotEmpty ? household.block : household.cluster,
+  };
   switch (household.surveyStatus) {
     case SurveyStatus.noSurvey:
       // No survey exists yet — start fresh, no surveyId
       return {
-        'householdId': household.id,
-        'householdName': household.name,
+        ...base,
         'surveyId': null,
         'surveyMode': 'start',
       };
     case SurveyStatus.approved:
       // View-only: show saved answers, no editing
       return {
-        'householdId': household.id,
-        'householdName': household.name,
+        ...base,
         'surveyId': household.surveyId,
         'surveyMode': 'view',
       };
@@ -530,16 +535,14 @@ Map<String, dynamic> _buildSurveyExtra(HouseholdModel household) {
     case SurveyStatus.underReview:
       // Awaiting review: show submitted answers, read-only for field agent
       return {
-        'householdId': household.id,
-        'householdName': household.name,
+        ...base,
         'surveyId': household.surveyId,
         'surveyMode': 'submitted',
       };
     case SurveyStatus.correctionRequired:
       // Correction workflow: load existing answers, allow editing and resubmit
       return {
-        'householdId': household.id,
-        'householdName': household.name,
+        ...base,
         'surveyId': household.surveyId,
         'surveyMode': 'correction',
       };
@@ -548,8 +551,7 @@ Map<String, dynamic> _buildSurveyExtra(HouseholdModel household) {
       // Fix 4: local drafts use surveyMode 'edit' so _loadExistingAnswers
       // will fall back to local DB when the survey isn't in Supabase yet.
       return {
-        'householdId': household.id,
-        'householdName': household.name,
+        ...base,
         'surveyId': household.surveyId,
         'surveyMode': 'edit',
       };

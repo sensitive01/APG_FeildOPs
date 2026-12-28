@@ -272,7 +272,7 @@ class SupabaseService {
       final households = await client
           .from('households')
           .select(
-            'id, name, head_name, village, cluster, district, family_size, members_count, lat, lng, avatar_url, avatar_semantic_label',
+            'id, name, head_name, village, cluster, block, district, state, family_size, members_count, lat, lng, avatar_url, avatar_semantic_label',
           )
           .inFilter('id', pageIds);
 

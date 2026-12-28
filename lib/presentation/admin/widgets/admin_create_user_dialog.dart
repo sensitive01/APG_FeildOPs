@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../services/supabase_service.dart';
 import '../../../theme/app_theme.dart';
@@ -9,6 +10,7 @@ class AdminCreateUserDialog extends StatefulWidget {
   final String type; // 'cluster' | 'cluster_head' | 'field_agent'
   final List<Map<String, dynamic>> clusters;
   final Map<String, dynamic>? existingData;
+  final String? initialClusterId;
   final VoidCallback onCreated;
 
   const AdminCreateUserDialog({
@@ -16,6 +18,7 @@ class AdminCreateUserDialog extends StatefulWidget {
     required this.type,
     required this.clusters,
     this.existingData,
+    this.initialClusterId,
     required this.onCreated,
   });
 
@@ -47,7 +50,11 @@ class _AdminCreateUserDialogState extends State<AdminCreateUserDialog> {
   @override
   void initState() {
     super.initState();
-    if (_isEdit) _prefillData();
+    if (_isEdit) {
+      _prefillData();
+    } else {
+      _selectedClusterId = widget.initialClusterId;
+    }
   }
 
   void _prefillData() {
@@ -111,9 +118,21 @@ class _AdminCreateUserDialogState extends State<AdminCreateUserDialog> {
         Navigator.pop(context);
         widget.onCreated();
       }
+    } on PostgrestException catch (e) {
+      var msg = e.message;
+      if (e.code == '23505' && msg.contains('username')) {
+        final entered = _usernameCtrl.text.trim();
+        msg = entered.isNotEmpty
+            ? 'Username "$entered" is already taken. Please choose a different username.'
+            : 'That username is already taken. Please choose a different username.';
+      }
+      setState(() {
+        _error = msg;
+        _isLoading = false;
+      });
     } catch (e) {
       setState(() {
-        _error = e.toString();
+        _error = e.toString().replaceFirst('Exception: ', '');
         _isLoading = false;
       });
     }
@@ -150,30 +169,121 @@ class _AdminCreateUserDialogState extends State<AdminCreateUserDialog> {
           })
           .eq('id', profile['id'] as String);
     } else {
-      // Create path: delegate ALL privileged Auth Admin operations to the Edge Function.
-      // The service-role key is NEVER exposed to Flutter/client code.
+      // Create path: try Edge Function first; fall back to admin_create_user RPC
+      // when the Edge Runtime is unavailable (e.g. 500 InvalidWorkerCreation).
       final role = widget.type == 'cluster_head'
           ? 'CLUSTER_HEAD'
           : 'FIELD_AGENT';
 
-      final response = await client.functions.invoke(
-        'create-field-agent',
-        body: {
-          'fullName': _fullNameCtrl.text.trim(),
-          'email': _emailCtrl.text.trim(),
-          'password': _passwordCtrl.text,
-          'phone': _phoneCtrl.text.trim(),
-          'username': _usernameCtrl.text.trim(),
-          'clusterId': _selectedClusterId,
+      try {
+        final response = await client.functions.invoke(
+          'create-field-agent',
+          body: {
+            'fullName': _fullNameCtrl.text.trim(),
+            'email': _emailCtrl.text.trim(),
+            'password': _passwordCtrl.text,
+            'phone': _phoneCtrl.text.trim(),
+            'username': _usernameCtrl.text.trim(),
+            'clusterId': _selectedClusterId,
+            'role': role,
+          },
+        );
+
+        final data = response.data;
+        if (data is Map && data['error'] != null) {
+          throw Exception(data['error'].toString());
+        }
+      } on FunctionException {
+        try {
+          await client.rpc(
+            'admin_create_user',
+            params: {
+              'p_full_name': _fullNameCtrl.text.trim(),
+              'p_email': _emailCtrl.text.trim(),
+              'p_password': _passwordCtrl.text,
+              'p_phone': _phoneCtrl.text.trim(),
+              'p_username': _usernameCtrl.text.trim(),
+              'p_cluster_id': _selectedClusterId,
+              'p_role': role,
+            },
+          );
+        } on PostgrestException catch (pgErr) {
+          if (pgErr.code != 'PGRST202') rethrow;
+          await _signUpUserFallback(client, role);
+        }
+      }
+    }
+  }
+
+  String _deriveUsername(String fullName, String email, String role) {
+    final prefix = role == 'CLUSTER_HEAD' ? 'ch' : 'fa';
+    final firstWord = fullName.trim().split(RegExp(r'\s+')).first;
+    final cleanFirst = firstWord.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    final base = cleanFirst.isNotEmpty
+        ? cleanFirst
+        : email.split('@').first.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    return '$prefix.$base';
+  }
+
+  Future<void> _signUpUserFallback(dynamic client, String role) async {
+    final fullName = _fullNameCtrl.text.trim();
+    final email = _emailCtrl.text.trim();
+    final password = _passwordCtrl.text;
+    final phone = _phoneCtrl.text.trim();
+    final rawUsername = _usernameCtrl.text.trim();
+    final username = rawUsername.isNotEmpty
+        ? rawUsername
+        : _deriveUsername(fullName, email, role);
+
+    final tempAuth = GoTrueClient(
+      url: '${SupabaseService.supabaseUrl}/auth/v1',
+      headers: {
+        'apikey': SupabaseService.supabaseAnonKey,
+        'Authorization': 'Bearer ${SupabaseService.supabaseAnonKey}',
+      },
+      asyncStorage: _MemoryGotrueStorage(),
+    );
+
+    try {
+      final res = await tempAuth.signUp(
+        email: email,
+        password: password,
+        data: {
+          'username': username,
+          'full_name': fullName,
           'role': role,
+          'must_change_password': true,
         },
       );
-
-      // functions.invoke throws on HTTP errors, but check the response body too
-      final data = response.data;
-      if (data is Map && data['error'] != null) {
-        throw Exception(data['error'].toString());
+      final newUserId = res.user?.id;
+      if (newUserId == null || newUserId.isEmpty) {
+        throw Exception('Failed to create user account.');
       }
+
+      if (phone.isNotEmpty) {
+        await client
+            .from('user_profiles')
+            .update({'phone': phone})
+            .eq('id', newUserId);
+      }
+
+      if (_selectedClusterId != null && _selectedClusterId!.isNotEmpty) {
+        if (role == 'CLUSTER_HEAD') {
+          await client.from('cluster_heads').insert({
+            'cluster_id': _selectedClusterId,
+            'user_id': newUserId,
+            'is_active': true,
+          });
+        } else {
+          await client.from('field_agent_cluster_assignments').insert({
+            'agent_id': newUserId,
+            'cluster_id': _selectedClusterId,
+            'is_active': true,
+          });
+        }
+      }
+    } finally {
+      tempAuth.dispose();
     }
   }
 
@@ -346,5 +456,20 @@ class _AdminCreateUserDialogState extends State<AdminCreateUserDialog> {
         return null;
       },
     );
+  }
+}
+
+class _MemoryGotrueStorage extends GotrueAsyncStorage {
+  final Map<String, String> _store = {};
+
+  @override
+  Future<String?> getItem({required String key}) async => _store[key];
+
+  @override
+  Future<void> removeItem({required String key}) async => _store.remove(key);
+
+  @override
+  Future<void> setItem({required String key, required String value}) async {
+    _store[key] = value;
   }
 }

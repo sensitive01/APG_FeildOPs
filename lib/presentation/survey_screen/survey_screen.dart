@@ -303,6 +303,10 @@ class SurveyScreen extends StatefulWidget {
   /// Optional reference to the prior approved survey when conducting a re-survey.
   final String? parentSurveyId;
 
+  final String? initialState;
+  final String? initialDistrict;
+  final String? initialBlock;
+
   const SurveyScreen({
     super.key,
     required this.householdId,
@@ -312,6 +316,9 @@ class SurveyScreen extends StatefulWidget {
     this.isHouseholdView = false,
     this.surveyRound = 'baseline',
     this.parentSurveyId,
+    this.initialState,
+    this.initialDistrict,
+    this.initialBlock,
   });
 
   static SurveyScreen create({
@@ -2969,9 +2976,27 @@ class _SurveyScreenState extends State<SurveyScreen> {
     return questions;
   }
 
+  String? _lockedState;
+  String? _lockedDistrict;
+  String? _lockedBlock;
+
   @override
   void initState() {
     super.initState();
+    _lockedState =
+        (widget.initialState != null && widget.initialState!.trim().isNotEmpty)
+        ? widget.initialState!.trim()
+        : null;
+    _lockedDistrict =
+        (widget.initialDistrict != null &&
+            widget.initialDistrict!.trim().isNotEmpty)
+        ? widget.initialDistrict!.trim()
+        : null;
+    _lockedBlock =
+        (widget.initialBlock != null && widget.initialBlock!.trim().isNotEmpty)
+        ? widget.initialBlock!.trim()
+        : null;
+    _loadHouseholdLocationScope();
     // Initialize with empty list — questions are loaded from DB
     _questions = [];
     _dbQuestions = [];
@@ -2989,6 +3014,84 @@ class _SurveyScreenState extends State<SurveyScreen> {
     _refreshSyncStatus();
     // Load questions from DB, then load existing answers if needed
     _loadQuestionsFromDb();
+  }
+
+  Future<void> _loadHouseholdLocationScope() async {
+    if (widget.householdId.isEmpty) return;
+    try {
+      String state = '';
+      String district = '';
+      String block = '';
+
+      final row = await SupabaseService.instance.client
+          .from('households')
+          .select(
+            'state, district, block, cluster, clusters(cluster_name, state, district)',
+          )
+          .eq('id', widget.householdId)
+          .maybeSingle();
+
+      if (row != null) {
+        final cluster = row['clusters'] as Map<String, dynamic>?;
+        state = _firstNonEmpty([
+          row['state'] as String?,
+          cluster?['state'] as String?,
+        ]);
+        district = _firstNonEmpty([
+          row['district'] as String?,
+          cluster?['district'] as String?,
+        ]);
+        block = _firstNonEmpty([
+          row['block'] as String?,
+          row['cluster'] as String?,
+          cluster?['cluster_name'] as String?,
+        ]);
+      }
+
+      if (state.isEmpty || district.isEmpty || block.isEmpty) {
+        final uid = SupabaseService.instance.currentUser?.id;
+        if (uid != null) {
+          final assignment = await SupabaseService.instance.client
+              .from('field_agent_cluster_assignments')
+              .select('clusters(cluster_name, state, district)')
+              .eq('field_agent_id', uid)
+              .limit(1)
+              .maybeSingle();
+          final assignedCluster =
+              assignment?['clusters'] as Map<String, dynamic>?;
+          if (assignedCluster != null) {
+            if (state.isEmpty) {
+              state = _firstNonEmpty([assignedCluster['state'] as String?]);
+            }
+            if (district.isEmpty) {
+              district = _firstNonEmpty([
+                assignedCluster['district'] as String?,
+              ]);
+            }
+            if (block.isEmpty) {
+              block = _firstNonEmpty([
+                assignedCluster['cluster_name'] as String?,
+              ]);
+            }
+          }
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        if (state.isNotEmpty) _lockedState = state;
+        if (district.isNotEmpty) _lockedDistrict = district;
+        if (block.isNotEmpty) _lockedBlock = block;
+      });
+    } catch (_) {}
+  }
+
+  String _firstNonEmpty(List<String?> candidates) {
+    for (final value in candidates) {
+      final trimmed = value?.trim() ?? '';
+      if (trimmed.isNotEmpty) return trimmed;
+    }
+    return '';
   }
 
   @override
@@ -7721,6 +7824,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
                                   householdId: widget.householdId,
                                   initialHouseholdName: widget.householdName,
                                   initialAnswers: _answers,
+                                  lockedState: _lockedState,
+                                  lockedDistrict: _lockedDistrict,
+                                  lockedBlock: _lockedBlock,
                                   currentAgentName:
                                       SupabaseService
                                               .instance
@@ -8619,6 +8725,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
                               householdId: widget.householdId,
                               initialHouseholdName: widget.householdName,
                               initialAnswers: _answers,
+                              lockedState: _lockedState,
+                              lockedDistrict: _lockedDistrict,
+                              lockedBlock: _lockedBlock,
                               currentAgentName:
                                   SupabaseService
                                           .instance

@@ -13,6 +13,9 @@ class RespondentDetailsSectionWidget extends StatefulWidget {
   final ValueChanged<Map<String, dynamic>> onSave;
   final bool isReadOnly;
   final String currentAgentName;
+  final String? lockedState;
+  final String? lockedDistrict;
+  final String? lockedBlock;
 
   const RespondentDetailsSectionWidget({
     super.key,
@@ -22,6 +25,9 @@ class RespondentDetailsSectionWidget extends StatefulWidget {
     required this.onSave,
     this.isReadOnly = false,
     this.currentAgentName = 'Field Agent',
+    this.lockedState,
+    this.lockedDistrict,
+    this.lockedBlock,
   });
 
   @override
@@ -32,6 +38,13 @@ class RespondentDetailsSectionWidget extends StatefulWidget {
 class RespondentDetailsSectionWidgetState
     extends State<RespondentDetailsSectionWidget> {
   final _formKey = GlobalKey<FormState>();
+
+  bool get _isStateLocked =>
+      widget.lockedState != null && widget.lockedState!.trim().isNotEmpty;
+  bool get _isDistrictLocked =>
+      widget.lockedDistrict != null && widget.lockedDistrict!.trim().isNotEmpty;
+  bool get _isBlockLocked =>
+      widget.lockedBlock != null && widget.lockedBlock!.trim().isNotEmpty;
 
   // A2: Salutation
   String? _salutation;
@@ -146,10 +159,15 @@ class RespondentDetailsSectionWidgetState
     );
 
     // Location
-    _selectedState = ans['A5_state'] as String? ?? 'Manipur';
-    _selectedDistrict = ans['A5_district'] as String? ?? 'Churachandpur';
-    _selectedBlock =
-        ans['A5_block'] as String? ?? ans['A5_city'] as String? ?? 'Lamka';
+    _selectedState = _isStateLocked
+        ? widget.lockedState!.trim()
+        : (ans['A5_state'] as String? ?? 'Manipur');
+    _selectedDistrict = _isDistrictLocked
+        ? widget.lockedDistrict!.trim()
+        : (ans['A5_district'] as String? ?? 'Churachandpur');
+    _selectedBlock = _isBlockLocked
+        ? widget.lockedBlock!.trim()
+        : (ans['A5_block'] as String? ?? ans['A5_city'] as String? ?? 'Lamka');
     _selectedVillage = ans['A5_village'] as String? ?? 'Tuibong';
     _isOtherVillage = ans['A5_is_other_village'] as bool? ?? false;
     _otherVillageController = TextEditingController(
@@ -213,6 +231,25 @@ class RespondentDetailsSectionWidgetState
 
     // Initial LGD API load
     _loadLocationData();
+  }
+
+  @override
+  void didUpdateWidget(covariant RespondentDetailsSectionWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final stateChanged = widget.lockedState != oldWidget.lockedState;
+    final districtChanged = widget.lockedDistrict != oldWidget.lockedDistrict;
+    final blockChanged = widget.lockedBlock != oldWidget.lockedBlock;
+    if (stateChanged || districtChanged || blockChanged) {
+      setState(() {
+        if (_isStateLocked) _selectedState = widget.lockedState!.trim();
+        if (_isDistrictLocked) _selectedDistrict = widget.lockedDistrict!.trim();
+        if (_isBlockLocked) _selectedBlock = widget.lockedBlock!.trim();
+      });
+      _loadLocationData();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _notifyParent();
+      });
+    }
   }
 
   void _loadLocationData() async {
@@ -286,6 +323,23 @@ class RespondentDetailsSectionWidgetState
   }
 
   Future<void> _applyResolvedLocation(LgdResolvedLocation loc) async {
+    if ((_isStateLocked &&
+            loc.state.trim().toLowerCase() !=
+                widget.lockedState!.trim().toLowerCase()) ||
+        (_isDistrictLocked &&
+            loc.district.trim().toLowerCase() !=
+                widget.lockedDistrict!.trim().toLowerCase()) ||
+        (_isBlockLocked &&
+            loc.cityOrBlock.trim().toLowerCase() !=
+                widget.lockedBlock!.trim().toLowerCase())) {
+      if (!mounted) return;
+      setState(() {
+        _isSearchingLocation = false;
+        _lookupMessage =
+            'Village "${loc.villageName}" belongs to ${loc.cityOrBlock}, ${loc.district}, ${loc.state} (outside your assigned location).';
+      });
+      return;
+    }
     final dists = await LocationMasterData.fetchDistricts(loc.state);
     final blks = await LocationMasterData.fetchCitiesOrBlocks(
       loc.state,
@@ -890,15 +944,25 @@ class RespondentDetailsSectionWidgetState
   }
 
   Widget _buildLocationCard(ThemeData theme) {
-    final states = _states.isNotEmpty
+    final baseStates = _states.isNotEmpty
         ? _states
         : LocationMasterData.getStates();
-    final districts = _districts.isNotEmpty
+    final states = (_selectedState != null &&
+            _selectedState!.isNotEmpty &&
+            !baseStates.contains(_selectedState))
+        ? [...baseStates, _selectedState!]
+        : baseStates;
+    final baseDistricts = _districts.isNotEmpty
         ? _districts
         : (_selectedState != null
               ? LocationMasterData.getDistricts(_selectedState!)
               : <String>[]);
-    final blocks = _blocks.isNotEmpty
+    final districts = (_selectedDistrict != null &&
+            _selectedDistrict!.isNotEmpty &&
+            !baseDistricts.contains(_selectedDistrict))
+        ? [...baseDistricts, _selectedDistrict!]
+        : baseDistricts;
+    final baseBlocks = _blocks.isNotEmpty
         ? _blocks
         : (_selectedState != null && _selectedDistrict != null
               ? LocationMasterData.getBlocks(
@@ -906,6 +970,11 @@ class RespondentDetailsSectionWidgetState
                   _selectedDistrict!,
                 )
               : <String>[]);
+    final blocks = (_selectedBlock != null &&
+            _selectedBlock!.isNotEmpty &&
+            !baseBlocks.contains(_selectedBlock))
+        ? [...baseBlocks, _selectedBlock!]
+        : baseBlocks;
     final villages = _villages.isNotEmpty
         ? _villages
         : (_selectedState != null &&
@@ -997,7 +1066,11 @@ class RespondentDetailsSectionWidgetState
             initialValue: states.contains(_selectedState)
                 ? _selectedState
                 : null,
-            decoration: _inputDecoration(theme, 'Select State'),
+            decoration: _inputDecoration(theme, 'Select State').copyWith(
+              suffixIcon: _isStateLocked
+                  ? const Icon(Icons.lock_outline, size: 16)
+                  : null,
+            ),
             items: states
                 .map(
                   (s) => DropdownMenuItem(
@@ -1006,7 +1079,7 @@ class RespondentDetailsSectionWidgetState
                   ),
                 )
                 .toList(),
-            onChanged: widget.isReadOnly
+            onChanged: (widget.isReadOnly || _isStateLocked)
                 ? null
                 : (val) async {
                     setState(() {
@@ -1052,6 +1125,10 @@ class RespondentDetailsSectionWidgetState
               _isLoadingDistricts
                   ? 'Loading districts from LGD API...'
                   : 'Select District',
+            ).copyWith(
+              suffixIcon: _isDistrictLocked
+                  ? const Icon(Icons.lock_outline, size: 16)
+                  : null,
             ),
             items: districts
                 .map(
@@ -1061,7 +1138,7 @@ class RespondentDetailsSectionWidgetState
                   ),
                 )
                 .toList(),
-            onChanged: widget.isReadOnly
+            onChanged: (widget.isReadOnly || _isDistrictLocked)
                 ? null
                 : (val) async {
                     setState(() {
@@ -1106,6 +1183,10 @@ class RespondentDetailsSectionWidgetState
               _isLoadingBlocks
                   ? 'Loading cities/blocks from LGD API...'
                   : 'Select City / Block',
+            ).copyWith(
+              suffixIcon: _isBlockLocked
+                  ? const Icon(Icons.lock_outline, size: 16)
+                  : null,
             ),
             items: blocks
                 .map(
@@ -1115,7 +1196,7 @@ class RespondentDetailsSectionWidgetState
                   ),
                 )
                 .toList(),
-            onChanged: widget.isReadOnly
+            onChanged: (widget.isReadOnly || _isBlockLocked)
                 ? null
                 : (val) async {
                     setState(() {

@@ -139,6 +139,9 @@ final GoRouter appRouter = GoRouter(
             isHouseholdView: (extra?['isHouseholdView'] as bool?) ?? false,
             surveyRound: (extra?['surveyRound'] as String?) ?? 'baseline',
             parentSurveyId: extra?['parentSurveyId'] as String?,
+            initialState: extra?['state'] as String?,
+            initialDistrict: extra?['district'] as String?,
+            initialBlock: extra?['block'] as String?,
           ),
         );
       },

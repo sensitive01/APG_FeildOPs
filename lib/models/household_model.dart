@@ -49,7 +49,9 @@ class HouseholdModel {
   final String headName;
   final String village;
   final String cluster;
+  final String block;
   final String district;
+  final String state;
   final SurveyStatus surveyStatus;
   final String lastSurveyDate;
   final int membersCount;
@@ -69,7 +71,9 @@ class HouseholdModel {
     required this.headName,
     required this.village,
     required this.cluster,
+    this.block = '',
     required this.district,
+    this.state = '',
     required this.surveyStatus,
     required this.lastSurveyDate,
     required this.membersCount,
@@ -88,7 +92,9 @@ class HouseholdModel {
     String? headName,
     String? village,
     String? cluster,
+    String? block,
     String? district,
+    String? state,
     SurveyStatus? surveyStatus,
     String? lastSurveyDate,
     int? membersCount,
@@ -106,7 +112,9 @@ class HouseholdModel {
       headName: headName ?? this.headName,
       village: village ?? this.village,
       cluster: cluster ?? this.cluster,
+      block: block ?? this.block,
       district: district ?? this.district,
+      state: state ?? this.state,
       surveyStatus: surveyStatus ?? this.surveyStatus,
       lastSurveyDate: lastSurveyDate ?? this.lastSurveyDate,
       membersCount: membersCount ?? this.membersCount,
@@ -129,7 +137,9 @@ class HouseholdModel {
       headName: map['head_name'] as String,
       village: map['village'] as String? ?? '',
       cluster: map['cluster'] as String? ?? 'Cluster A',
+      block: map['block'] as String? ?? '',
       district: map['district'] as String? ?? '',
+      state: map['state'] as String? ?? '',
       surveyStatus: SurveyStatusExt.fromString(statusStr),
       lastSurveyDate: survey?['last_survey_date'] as String? ?? 'Not started',
       membersCount:

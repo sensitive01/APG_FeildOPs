@@ -6,6 +6,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/empty_state_widget.dart';
 import './admin_shell.dart';
 import './widgets/admin_data_table.dart';
+import './widgets/assign_village_work_dialog.dart';
 import './widgets/create_household_dialog.dart';
 import './widgets/household_detail_panel.dart';
 
@@ -27,6 +28,7 @@ class _AdminHouseholdsScreenState extends State<AdminHouseholdsScreen> {
   final _searchController = TextEditingController();
   String _searchQuery = '';
   String _filterCluster = 'All';
+  String _filterVillage = 'All';
   String _filterAgent = 'All';
 
   int _currentPage = 0;
@@ -51,13 +53,28 @@ class _AdminHouseholdsScreenState extends State<AdminHouseholdsScreen> {
     });
     try {
       final client = SupabaseService.instance.client;
+      Future<List<Map<String, dynamic>>> fetchAllHouseholds() async {
+        const batchSize = 1000;
+        final all = <Map<String, dynamic>>[];
+        var offset = 0;
+        while (true) {
+          final batch = await client
+              .from('households')
+              .select(
+                '*, user_profiles!assigned_agent_id(full_name), household_members(id)',
+              )
+              .order('hh_id')
+              .range(offset, offset + batchSize - 1);
+          final list = List<Map<String, dynamic>>.from(batch as List);
+          all.addAll(list);
+          if (list.length < batchSize) break;
+          offset += batchSize;
+        }
+        return all;
+      }
+
       final results = await Future.wait([
-        client
-            .from('households')
-            .select(
-              '*, user_profiles!assigned_agent_id(full_name), household_members(id)',
-            )
-            .order('hh_id'),
+        fetchAllHouseholds(),
         client
             .from('clusters')
             .select('id, cluster_name, cluster_code, district, state')
@@ -71,9 +88,9 @@ class _AdminHouseholdsScreenState extends State<AdminHouseholdsScreen> {
       ]);
       if (mounted) {
         setState(() {
-          _households = List<Map<String, dynamic>>.from(results[0] as List);
-          _clusters = List<Map<String, dynamic>>.from(results[1] as List);
-          _fieldAgents = List<Map<String, dynamic>>.from(results[2] as List);
+          _households = results[0];
+          _clusters = List<Map<String, dynamic>>.from(results[1]);
+          _fieldAgents = List<Map<String, dynamic>>.from(results[2]);
           _isLoading = false;
         });
       }
@@ -87,15 +104,44 @@ class _AdminHouseholdsScreenState extends State<AdminHouseholdsScreen> {
     }
   }
 
+  String get _effectiveClusterFilter =>
+      _clusters.any((c) => c['id'] == _filterCluster) ? _filterCluster : 'All';
+
+  List<String> get _availableVillages {
+    final clusterFilter = _effectiveClusterFilter;
+    final set = <String>{};
+    for (final h in _households) {
+      if (clusterFilter != 'All' && h['cluster_id'] != clusterFilter) continue;
+      final v = (h['village'] as String?)?.trim() ?? '';
+      if (v.isNotEmpty) set.add(v);
+    }
+    return set.toList()..sort();
+  }
+
+  String get _effectiveVillageFilter =>
+      _availableVillages.contains(_filterVillage) ? _filterVillage : 'All';
+
+  String get _effectiveAgentFilter =>
+      _filterAgent == '__unassigned__' ||
+          _fieldAgents.any((a) => a['id'] == _filterAgent)
+      ? _filterAgent
+      : 'All';
+
   List<Map<String, dynamic>> get _filtered {
+    final clusterFilter = _effectiveClusterFilter;
+    final villageFilter = _effectiveVillageFilter;
+    final agentFilter = _effectiveAgentFilter;
     return _households.where((h) {
-      if (_filterCluster != 'All') {
-        if (h['cluster_id'] != _filterCluster) return false;
+      if (clusterFilter != 'All') {
+        if (h['cluster_id'] != clusterFilter) return false;
       }
-      if (_filterAgent != 'All') {
-        if (_filterAgent == '__unassigned__') {
+      if (villageFilter != 'All') {
+        if ((h['village'] as String?)?.trim() != villageFilter) return false;
+      }
+      if (agentFilter != 'All') {
+        if (agentFilter == '__unassigned__') {
           if (h['assigned_agent_id'] != null) return false;
-        } else if (h['assigned_agent_id'] != _filterAgent) {
+        } else if (h['assigned_agent_id'] != agentFilter) {
           return false;
         }
       }
@@ -105,7 +151,13 @@ class _AdminHouseholdsScreenState extends State<AdminHouseholdsScreen> {
         final name = (h['name'] as String? ?? '').toLowerCase();
         final respondent = (h['respondent_name'] as String? ?? '')
             .toLowerCase();
-        if (!hhId.contains(q) && !name.contains(q) && !respondent.contains(q)) {
+        final village = (h['village'] as String? ?? '').toLowerCase();
+        final block = (h['block'] as String? ?? '').toLowerCase();
+        if (!hhId.contains(q) &&
+            !name.contains(q) &&
+            !respondent.contains(q) &&
+            !village.contains(q) &&
+            !block.contains(q)) {
           return false;
         }
       }
@@ -113,9 +165,16 @@ class _AdminHouseholdsScreenState extends State<AdminHouseholdsScreen> {
     }).toList();
   }
 
+  int get _safePage {
+    final total = _filtered.length;
+    if (total == 0) return 0;
+    final totalPages = (total / _pageSize).ceil();
+    return _currentPage.clamp(0, totalPages - 1);
+  }
+
   List<Map<String, dynamic>> get _paginated {
     final f = _filtered;
-    final start = _currentPage * _pageSize;
+    final start = _safePage * _pageSize;
     if (start >= f.length) return [];
     return f.sublist(start, (start + _pageSize).clamp(0, f.length));
   }
@@ -210,6 +269,14 @@ class _AdminHouseholdsScreenState extends State<AdminHouseholdsScreen> {
                       ),
                     ),
                     IconButton(
+                      onPressed: _showAssignVillageDialog,
+                      icon: const Icon(
+                        Icons.location_city_rounded,
+                        color: AppTheme.primary,
+                      ),
+                      tooltip: 'Assign Village Work',
+                    ),
+                    IconButton(
                       onPressed: _showCreateHouseholdDialog,
                       icon: const Icon(Icons.add_circle_rounded, color: AppTheme.primary),
                       tooltip: 'Create Household',
@@ -282,6 +349,15 @@ class _AdminHouseholdsScreenState extends State<AdminHouseholdsScreen> {
                   ),
                 ),
                 const SizedBox(width: 12),
+                OutlinedButton.icon(
+                  onPressed: _showAssignVillageDialog,
+                  icon: const Icon(Icons.location_city_rounded, size: 18),
+                  label: Text(
+                    'Assign Village',
+                    style: GoogleFonts.manrope(fontSize: 13),
+                  ),
+                ),
+                const SizedBox(width: 8),
                 FilledButton.icon(
                   onPressed: _showCreateHouseholdDialog,
                   icon: const Icon(Icons.add_rounded, size: 18),
@@ -309,6 +385,14 @@ class _AdminHouseholdsScreenState extends State<AdminHouseholdsScreen> {
     );
   }
 
+  void _showAssignVillageDialog() {
+    showDialog(
+      context: context,
+      builder: (_) =>
+          AssignVillageWorkDialog(clusters: _clusters, onAssigned: _loadData),
+    );
+  }
+
   Widget _buildFilterBar() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
@@ -327,17 +411,72 @@ class _AdminHouseholdsScreenState extends State<AdminHouseholdsScreen> {
             const SizedBox(width: 12),
             _buildDropdown(
               'Cluster',
-              ['All', ..._clusters.map((c) => c['cluster_name'] as String)],
-              _filterCluster,
-              (v) => setState(() => _filterCluster = v ?? 'All'),
+              [
+                (value: 'All', label: 'All Clusters'),
+                ..._clusters.map(
+                  (c) => (
+                    value: c['id'] as String,
+                    label: (c['cluster_name'] as String?) ?? 'Cluster',
+                  ),
+                ),
+              ],
+              _effectiveClusterFilter,
+              (v) => setState(() {
+                _filterCluster = v ?? 'All';
+                _filterVillage = 'All';
+                _currentPage = 0;
+              }),
+            ),
+            const SizedBox(width: 12),
+            _buildDropdown(
+              'Village',
+              [
+                (value: 'All', label: 'All Villages'),
+                ..._availableVillages.map((v) => (value: v, label: v)),
+              ],
+              _effectiveVillageFilter,
+              (v) => setState(() {
+                _filterVillage = v ?? 'All';
+                _currentPage = 0;
+              }),
             ),
             const SizedBox(width: 12),
             _buildDropdown(
               'Field Agent',
-              ['All', ..._fieldAgents.map((a) => a['full_name'] as String)],
-              _filterAgent,
-              (v) => setState(() => _filterAgent = v ?? 'All'),
+              [
+                (value: 'All', label: 'All Field Agents'),
+                (value: '__unassigned__', label: 'Unassigned'),
+                ..._fieldAgents.map(
+                  (a) => (
+                    value: a['id'] as String,
+                    label: (a['full_name'] as String?) ?? 'Field Agent',
+                  ),
+                ),
+              ],
+              _effectiveAgentFilter,
+              (v) => setState(() {
+                _filterAgent = v ?? 'All';
+                _currentPage = 0;
+              }),
             ),
+            if (_effectiveClusterFilter != 'All' ||
+                _effectiveVillageFilter != 'All' ||
+                _effectiveAgentFilter != 'All' ||
+                _searchQuery.isNotEmpty) ...[
+              const SizedBox(width: 12),
+              TextButton.icon(
+                onPressed: () => setState(() {
+                  _filterCluster = 'All';
+                  _filterVillage = 'All';
+                  _filterAgent = 'All';
+                  _searchController.clear();
+                  _searchQuery = '';
+                  _currentPage = 0;
+                }),
+                icon: const Icon(Icons.clear_rounded, size: 16),
+                label: Text('Clear', style: GoogleFonts.manrope(fontSize: 12)),
+              ),
+            ],
           ],
         ),
       ),
@@ -346,17 +485,18 @@ class _AdminHouseholdsScreenState extends State<AdminHouseholdsScreen> {
 
   Widget _buildDropdown(
     String hint,
-    List<String> items,
+    List<({String value, String label})> items,
     String value,
     ValueChanged<String?> onChanged,
   ) {
+    final safeValue = items.any((i) => i.value == value) ? value : 'All';
     return DropdownButton<String>(
-      value: value,
+      value: safeValue,
       hint: Text(hint, style: GoogleFonts.manrope(fontSize: 13)),
       style: GoogleFonts.manrope(fontSize: 13, color: const Color(0xFF1A1A1A)),
       underline: const SizedBox(),
       items: items
-          .map((i) => DropdownMenuItem(value: i, child: Text(i)))
+          .map((i) => DropdownMenuItem(value: i.value, child: Text(i.label)))
           .toList(),
       onChanged: onChanged,
     );
@@ -392,7 +532,7 @@ class _AdminHouseholdsScreenState extends State<AdminHouseholdsScreen> {
           final agent = h['user_profiles'] as Map<String, dynamic>?;
           final members = h['household_members'] as List?;
           return [
-            '${_currentPage * _pageSize + index + 1}',
+            '${_safePage * _pageSize + index + 1}',
             h['hh_id'] ?? '—',
             h['name'] ?? '—',
             h['respondent_name'] ?? '—',
@@ -427,6 +567,7 @@ class _AdminHouseholdsScreenState extends State<AdminHouseholdsScreen> {
     final total = _filtered.length;
     final totalPages = (total / _pageSize).ceil();
     if (totalPages <= 1) return const SizedBox.shrink();
+    final page = _safePage;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
       decoration: BoxDecoration(
@@ -437,18 +578,18 @@ class _AdminHouseholdsScreenState extends State<AdminHouseholdsScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           IconButton(
-            onPressed: _currentPage > 0
-                ? () => setState(() => _currentPage--)
+            onPressed: page > 0
+                ? () => setState(() => _currentPage = page - 1)
                 : null,
             icon: const Icon(Icons.chevron_left_rounded),
           ),
           Text(
-            'Page ${_currentPage + 1} of $totalPages',
+            'Page ${page + 1} of $totalPages',
             style: GoogleFonts.manrope(fontSize: 13),
           ),
           IconButton(
-            onPressed: _currentPage < totalPages - 1
-                ? () => setState(() => _currentPage++)
+            onPressed: page < totalPages - 1
+                ? () => setState(() => _currentPage = page + 1)
                 : null,
             icon: const Icon(Icons.chevron_right_rounded),
           ),
