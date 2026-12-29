@@ -406,6 +406,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
                 onAddAgent: () => _showCreateFieldAgentForClusterDialog(c),
                 onEdit: () => _showEditClusterDialog(c),
                 onToggle: () => _toggleClusterStatus(c),
+                onDelete: () => _deleteCluster(c),
                 isActive: c['is_active'] == true,
               ),
             ];
@@ -474,6 +475,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
                   ch['id'] as String?,
                   ch['is_active'] == true,
                 ),
+                onDelete: () => _deleteUser(ch, roleLabel: 'Cluster Head'),
                 isActive: ch['is_active'] == true,
               ),
             ];
@@ -548,6 +550,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
                   fa['id'] as String?,
                   fa['is_active'] == true,
                 ),
+                onDelete: () => _deleteUser(fa, roleLabel: 'Field Agent'),
                 isActive: fa['is_active'] == true,
               ),
             ];
@@ -613,44 +616,119 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
     VoidCallback? onAddAgent,
     required VoidCallback onEdit,
     required VoidCallback onToggle,
+    VoidCallback? onDelete,
     required bool isActive,
   }) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (onAddAgent != null) ...[
-          IconButton(
-            onPressed: onAddAgent,
-            icon: const Icon(
-              Icons.person_add_alt_1_rounded,
-              size: 16,
-              color: AppTheme.primary,
+    return PopupMenuButton<String>(
+      tooltip: 'Actions',
+      icon: const Icon(
+        Icons.more_vert_rounded,
+        size: 18,
+        color: Color(0xFF4B5563),
+      ),
+      padding: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      onSelected: (value) {
+        switch (value) {
+          case 'add_agent':
+            onAddAgent?.call();
+            break;
+          case 'edit':
+            onEdit();
+            break;
+          case 'toggle':
+            onToggle();
+            break;
+          case 'delete':
+            onDelete?.call();
+            break;
+        }
+      },
+      itemBuilder: (_) => [
+        if (onAddAgent != null)
+          PopupMenuItem<String>(
+            value: 'add_agent',
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.person_add_alt_1_rounded,
+                  size: 16,
+                  color: AppTheme.primary,
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  'Add Field Agent (SAU)',
+                  style: GoogleFonts.manrope(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
-            tooltip: 'Add Field Agent (SAU)',
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
           ),
-          const SizedBox(width: 4),
-        ],
-        IconButton(
-          onPressed: onEdit,
-          icon: const Icon(Icons.edit_rounded, size: 16),
-          tooltip: 'Edit',
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-        ),
-        const SizedBox(width: 4),
-        IconButton(
-          onPressed: onToggle,
-          icon: Icon(
-            isActive ? Icons.block_rounded : Icons.check_circle_rounded,
-            size: 16,
-            color: isActive ? AppTheme.error : AppTheme.success,
+        PopupMenuItem<String>(
+          value: 'edit',
+          child: Row(
+            children: [
+              const Icon(
+                Icons.edit_rounded,
+                size: 16,
+                color: Color(0xFF374151),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                'Edit',
+                style: GoogleFonts.manrope(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
           ),
-          tooltip: isActive ? 'Deactivate' : 'Activate',
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
         ),
+        PopupMenuItem<String>(
+          value: 'toggle',
+          child: Row(
+            children: [
+              Icon(
+                isActive ? Icons.block_rounded : Icons.check_circle_rounded,
+                size: 16,
+                color: isActive ? AppTheme.error : AppTheme.success,
+              ),
+              const SizedBox(width: 10),
+              Text(
+                isActive ? 'Deactivate' : 'Activate',
+                style: GoogleFonts.manrope(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: isActive ? AppTheme.error : AppTheme.success,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (onDelete != null)
+          PopupMenuItem<String>(
+            value: 'delete',
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.delete_outline_rounded,
+                  size: 16,
+                  color: AppTheme.error,
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  'Delete',
+                  style: GoogleFonts.manrope(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: AppTheme.error,
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -737,6 +815,75 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Failed: $e')));
+      }
+    }
+  }
+
+  Future<void> _deleteCluster(Map<String, dynamic> cluster) async {
+    final clusterId = cluster['id'] as String?;
+    if (clusterId == null) return;
+    final name = cluster['cluster_name'] as String? ?? 'this cluster';
+    final confirmed = await AdminConfirmDialog.show(
+      context,
+      title: 'Delete Cluster',
+      message:
+          'Are you sure you want to permanently delete "$name"? Linked households and user accounts will be preserved (unlinked from this cluster).',
+      confirmLabel: 'Delete',
+      isDangerous: true,
+    );
+    if (confirmed != true) return;
+    try {
+      await SupabaseService.instance.client.rpc(
+        'admin_delete_cluster',
+        params: {'p_cluster_id': clusterId},
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Deleted "$name" successfully.')),
+        );
+      }
+      _loadAll();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to delete: $e')));
+      }
+    }
+  }
+
+  Future<void> _deleteUser(
+    Map<String, dynamic> user, {
+    required String roleLabel,
+  }) async {
+    final userId = user['id'] as String?;
+    if (userId == null) return;
+    final name = user['full_name'] as String? ?? 'this $roleLabel';
+    final confirmed = await AdminConfirmDialog.show(
+      context,
+      title: 'Delete $roleLabel',
+      message:
+          'Are you sure you want to permanently delete "$name"? Their login and assignments will be removed, while submitted surveys are preserved.',
+      confirmLabel: 'Delete',
+      isDangerous: true,
+    );
+    if (confirmed != true) return;
+    try {
+      await SupabaseService.instance.client.rpc(
+        'admin_delete_user',
+        params: {'p_user_id': userId},
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Deleted "$name" successfully.')),
+        );
+      }
+      _loadAll();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to delete: $e')));
       }
     }
   }

@@ -33,8 +33,10 @@ class _AssignVillageWorkDialogState extends State<AssignVillageWorkDialog> {
   bool _submitting = false;
   String? _error;
 
-  // village name -> household count
+  // display village name -> household count
   Map<String, int> _villageCounts = {};
+  // display village name -> raw DB village strings (e.g. 'Baghar' -> ['BAGHAR', 'Baghar'])
+  Map<String, List<String>> _rawVillagesByDisplay = {};
   List<Map<String, dynamic>> _agents = [];
 
   @override
@@ -57,15 +59,13 @@ class _AssignVillageWorkDialogState extends State<AssignVillageWorkDialog> {
       _selectedVillage = null;
       _selectedAgentId = null;
       _villageCounts = {};
+      _rawVillagesByDisplay = {};
       _agents = [];
     });
     try {
       final client = SupabaseService.instance.client;
       final results = await Future.wait([
-        client
-            .from('households')
-            .select('village')
-            .eq('cluster_id', clusterId),
+        _fetchAllClusterVillages(client, clusterId),
         client
             .from('field_agent_cluster_assignments')
             .select(
@@ -75,14 +75,31 @@ class _AssignVillageWorkDialogState extends State<AssignVillageWorkDialog> {
             .eq('is_active', true),
       ]);
 
-      final counts = <String, int>{};
-      for (final row in (results[0] as List)) {
-        final v = ((row as Map)['village'] as String? ?? '').trim();
-        if (v.isEmpty) continue;
-        counts[v] = (counts[v] ?? 0) + 1;
+      final countsByKey = <String, int>{};
+      final rawVariantsByKey = <String, Set<String>>{};
+      for (final row in results[0]) {
+        final raw = (row['village'] as String?) ?? '';
+        final trimmed = raw.trim();
+        if (trimmed.isEmpty) continue;
+        final key = trimmed.replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+        countsByKey[key] = (countsByKey[key] ?? 0) + 1;
+        rawVariantsByKey.putIfAbsent(key, () => <String>{}).add(raw);
       }
-      final sortedVillages = counts.keys.toList()..sort();
-      final sortedCounts = {for (final k in sortedVillages) k: counts[k]!};
+
+      final displayEntries = <MapEntry<String, int>>[];
+      final rawByDisplay = <String, List<String>>{};
+      for (final key in countsByKey.keys) {
+        final variants = rawVariantsByKey[key]!;
+        final display = _pickDisplayVillageName(variants);
+        displayEntries.add(MapEntry(display, countsByKey[key]!));
+        rawByDisplay[display] = variants.toList();
+      }
+      displayEntries.sort(
+        (a, b) => a.key.toLowerCase().compareTo(b.key.toLowerCase()),
+      );
+      final sortedCounts = {
+        for (final e in displayEntries) e.key: e.value,
+      };
 
       var agents = (results[1] as List)
           .map((a) => (a as Map)['user_profiles'] as Map<String, dynamic>?)
@@ -110,6 +127,7 @@ class _AssignVillageWorkDialogState extends State<AssignVillageWorkDialog> {
       if (!mounted) return;
       setState(() {
         _villageCounts = sortedCounts;
+        _rawVillagesByDisplay = rawByDisplay;
         _agents = agents;
         _loadingOptions = false;
       });
@@ -120,6 +138,46 @@ class _AssignVillageWorkDialogState extends State<AssignVillageWorkDialog> {
         _loadingOptions = false;
       });
     }
+  }
+
+  Future<List<Map<String, dynamic>>> _fetchAllClusterVillages(
+    dynamic client,
+    String clusterId,
+  ) async {
+    const batchSize = 1000;
+    final all = <Map<String, dynamic>>[];
+    int from = 0;
+    while (true) {
+      final batch = await client
+          .from('households')
+          .select('village')
+          .eq('cluster_id', clusterId)
+          .order('id')
+          .range(from, from + batchSize - 1);
+      final list = List<Map<String, dynamic>>.from(batch as List);
+      all.addAll(list);
+      if (list.length < batchSize) break;
+      from += batchSize;
+    }
+    return all;
+  }
+
+  String _pickDisplayVillageName(Set<String> variants) {
+    final trimmed = variants.map((v) => v.trim()).where((v) => v.isNotEmpty);
+    for (final v in trimmed) {
+      final hasLower = v != v.toUpperCase();
+      final hasUpper = v != v.toLowerCase();
+      if (hasLower && hasUpper) return v;
+    }
+    final first = trimmed.first.replaceAll(RegExp(r'\s+'), ' ');
+    return first
+        .split(' ')
+        .map(
+          (w) => w.isEmpty
+              ? ''
+              : '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}',
+        )
+        .join(' ');
   }
 
   Future<void> _assignVillage() async {
@@ -140,13 +198,14 @@ class _AssignVillageWorkDialogState extends State<AssignVillageWorkDialog> {
       final clusterId = _selectedClusterId!;
       final village = _selectedVillage!;
       final agentId = _selectedAgentId!;
+      final rawVariants = _rawVillagesByDisplay[village] ?? [village];
 
-      // 1. Fetch all household IDs in the target village
+      // 1. Fetch all household IDs in the target village (all case variants)
       final hhRows = await client
           .from('households')
           .select('id')
           .eq('cluster_id', clusterId)
-          .eq('village', village);
+          .inFilter('village', rawVariants);
       final householdIds = (hhRows as List)
           .map((r) => (r as Map)['id'] as String)
           .toList();
@@ -170,8 +229,7 @@ class _AssignVillageWorkDialogState extends State<AssignVillageWorkDialog> {
         await client
             .from('households')
             .update({'assigned_agent_id': null})
-            .eq('assigned_agent_id', agentId)
-            .neq('village', village);
+            .eq('assigned_agent_id', agentId);
       }
 
       // 3. Assign all households in the selected village to this agent (batched)

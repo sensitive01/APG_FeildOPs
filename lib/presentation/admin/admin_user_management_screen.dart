@@ -114,6 +114,40 @@ class _AdminUserManagementScreenState extends State<AdminUserManagementScreen> {
     }
   }
 
+  Future<void> _deleteUser(Map<String, dynamic> user) async {
+    final currentUid = SupabaseService.instance.currentUser?.id;
+    final userId = user['id'] as String?;
+    if (userId == null || userId == currentUid) return;
+    final name = user['full_name'] as String? ?? 'this user';
+    final confirmed = await AdminConfirmDialog.show(
+      context,
+      title: 'Delete User',
+      message:
+          'Are you sure you want to permanently delete "$name"? Their login and assignments will be removed, while submitted surveys are preserved.',
+      confirmLabel: 'Delete',
+      isDangerous: true,
+    );
+    if (confirmed != true) return;
+    try {
+      await SupabaseService.instance.client.rpc(
+        'admin_delete_user',
+        params: {'p_user_id': userId},
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Deleted "$name" successfully.')),
+        );
+        _loadData();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to delete: $e')));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return AdminShell(
@@ -333,16 +367,43 @@ class _AdminUserManagementScreenState extends State<AdminUserManagementScreen> {
                 ),
               ),
             ),
-            IconButton(
-              onPressed: () => _toggleUserStatus(u),
-              icon: Icon(
-                isActive ? Icons.block_rounded : Icons.check_circle_rounded,
-                size: 16,
-                color: isActive ? AppTheme.error : AppTheme.success,
-              ),
-              tooltip: isActive ? 'Deactivate' : 'Activate',
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  onPressed: () => _toggleUserStatus(u),
+                  icon: Icon(
+                    isActive ? Icons.block_rounded : Icons.check_circle_rounded,
+                    size: 16,
+                    color: isActive ? AppTheme.error : AppTheme.success,
+                  ),
+                  tooltip: isActive ? 'Deactivate' : 'Activate',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 28,
+                    minHeight: 28,
+                  ),
+                ),
+                if ((u['role'] == 'FIELD_AGENT' ||
+                        u['role'] == 'CLUSTER_HEAD') &&
+                    u['id'] != SupabaseService.instance.currentUser?.id) ...[
+                  const SizedBox(width: 4),
+                  IconButton(
+                    onPressed: () => _deleteUser(u),
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      size: 16,
+                      color: AppTheme.error,
+                    ),
+                    tooltip: 'Delete',
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 28,
+                      minHeight: 28,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ];
         }).toList(),
