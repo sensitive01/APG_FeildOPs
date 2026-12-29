@@ -150,11 +150,14 @@ class _ClusterHeadFieldAgentsScreenState
     return SingleChildScrollView(
       padding: EdgeInsets.all(isMobile ? 12 : 24),
       child: AdminDataTable(
-        columns: const ['Name', 'Email', 'Username', 'Status'],
-        rows: _agents.map((a) {
+        columns: const ['S.No', 'Name', 'Email', 'Username', 'Status'],
+        rows: _agents.asMap().entries.map((entry) {
+          final i = entry.key;
+          final a = entry.value;
           final profile = a['user_profiles'] as Map<String, dynamic>?;
           final isActive = profile?['is_active'] as bool? ?? true;
           return [
+            '${i + 1}',
             profile?['full_name'] ?? '—',
             profile?['email'] ?? '—',
             profile?['username'] ?? '—',

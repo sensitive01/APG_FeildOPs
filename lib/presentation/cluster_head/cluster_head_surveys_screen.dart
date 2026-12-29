@@ -69,30 +69,10 @@ class _ClusterHeadSurveysScreenState extends State<ClusterHeadSurveysScreen> {
       if (chRecord == null) throw Exception('No cluster assignment');
 
       final clusterId = chRecord['cluster_id'] as String;
-      final agentAssignments = await SupabaseService.instance.client
-          .from('field_agent_cluster_assignments')
-          .select('agent_id')
-          .eq('cluster_id', clusterId)
-          .eq('is_active', true);
-
-      final agentIds = (agentAssignments as List)
-          .map((a) => a['agent_id'] as String)
-          .toList();
-
-      if (agentIds.isEmpty) {
-        if (mounted) {
-          setState(() {
-            _surveys = [];
-            _isLoading = false;
-          });
-        }
-        return;
-      }
-
       final hhData = await SupabaseService.instance.client
           .from('households')
           .select('id')
-          .inFilter('assigned_agent_id', agentIds);
+          .eq('cluster_id', clusterId);
       final householdIds = (hhData as List)
           .map((h) => h['id'] as String)
           .toList();
@@ -372,6 +352,7 @@ class _ClusterHeadSurveysScreenState extends State<ClusterHeadSurveysScreen> {
       padding: const EdgeInsets.all(24),
       child: AdminDataTable(
         columns: const [
+          'S.No',
           'HH_ID',
           'Household',
           'Village',
@@ -379,11 +360,14 @@ class _ClusterHeadSurveysScreenState extends State<ClusterHeadSurveysScreen> {
           'Status',
           'Actions',
         ],
-        rows: rows.map((s) {
+        rows: rows.asMap().entries.map((entry) {
+          final i = entry.key;
+          final s = entry.value;
           final hh = s['households'] as Map<String, dynamic>?;
           final agent = s['user_profiles'] as Map<String, dynamic>?;
           final status = s['status'] as String? ?? 'draft';
           return [
+            '${_currentPage * _pageSize + i + 1}',
             hh?['hh_id'] ?? '—',
             hh?['name'] ?? '—',
             hh?['village'] ?? '—',

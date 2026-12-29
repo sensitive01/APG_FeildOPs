@@ -55,30 +55,10 @@ class _ClusterHeadQuestionsScreenState
       if (chRecord == null) throw Exception('No cluster assignment');
 
       final clusterId = chRecord['cluster_id'] as String;
-      final agentAssignments = await SupabaseService.instance.client
-          .from('field_agent_cluster_assignments')
-          .select('agent_id')
-          .eq('cluster_id', clusterId)
-          .eq('is_active', true);
-
-      final agentIds = (agentAssignments as List)
-          .map((a) => a['agent_id'] as String)
-          .toList();
-
-      if (agentIds.isEmpty) {
-        if (mounted) {
-          setState(() {
-            _questions = [];
-            _isLoading = false;
-          });
-        }
-        return;
-      }
-
       final hhData = await SupabaseService.instance.client
           .from('households')
           .select('id')
-          .inFilter('assigned_agent_id', agentIds);
+          .eq('cluster_id', clusterId);
       final householdIds = (hhData as List)
           .map((h) => h['id'] as String)
           .toList();

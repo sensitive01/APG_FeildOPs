@@ -390,6 +390,7 @@ class _ClusterHeadHouseholdsScreenState
       padding: const EdgeInsets.all(24),
       child: AdminDataTable(
         columns: const [
+          'S.No',
           'HH_ID',
           'Name',
           'Village',
@@ -400,7 +401,9 @@ class _ClusterHeadHouseholdsScreenState
           'Survey Status',
         ],
         onRowTap: (idx) => setState(() => _selectedHousehold = rows[idx]),
-        rows: rows.map((h) {
+        rows: rows.asMap().entries.map((entry) {
+          final i = entry.key;
+          final h = entry.value;
           final agent = h['user_profiles'] as Map<String, dynamic>?;
           final members = h['household_members'] as List?;
           final surveys = h['surveys'] as List?;
@@ -410,6 +413,7 @@ class _ClusterHeadHouseholdsScreenState
           final surveyStatus =
               latestSurvey?['status'] as String? ?? 'No Survey';
           return [
+            '${_currentPage * _pageSize + i + 1}',
             h['hh_id'] ?? '—',
             h['name'] ?? '—',
             h['village'] ?? '—',

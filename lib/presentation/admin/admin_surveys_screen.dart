@@ -71,12 +71,7 @@ class _AdminSurveysScreenState extends State<AdminSurveysScreen> {
     });
     try {
       final results = await Future.wait([
-        SupabaseService.instance.client
-            .from('surveys')
-            .select(
-              '*, households(hh_id, name, village), user_profiles!agent_id(full_name)',
-            )
-            .order('created_at', ascending: false),
+        _fetchAllSurveys(),
         SupabaseService.instance.client
             .from('survey_questions')
             .select(
@@ -121,6 +116,26 @@ class _AdminSurveysScreenState extends State<AdminSurveysScreen> {
         });
       }
     }
+  }
+
+  Future<List<Map<String, dynamic>>> _fetchAllSurveys() async {
+    const batchSize = 1000;
+    final all = <Map<String, dynamic>>[];
+    int from = 0;
+    while (true) {
+      final batch = await SupabaseService.instance.client
+          .from('surveys')
+          .select(
+            '*, households(hh_id, name, village), user_profiles!agent_id(full_name)',
+          )
+          .order('created_at', ascending: false)
+          .range(from, from + batchSize - 1);
+      final list = List<Map<String, dynamic>>.from(batch as List);
+      all.addAll(list);
+      if (list.length < batchSize) break;
+      from += batchSize;
+    }
+    return all;
   }
 
   Future<void> _loadLSeasonality(String surveyId) async {
@@ -511,6 +526,7 @@ class _AdminSurveysScreenState extends State<AdminSurveysScreen> {
       padding: const EdgeInsets.all(24),
       child: AdminDataTable(
         columns: const [
+          'S.No',
           'HH_ID',
           'Household',
           'Village',
@@ -519,7 +535,9 @@ class _AdminSurveysScreenState extends State<AdminSurveysScreen> {
           'Submitted At',
           'Actions',
         ],
-        rows: rows.map((s) {
+        rows: rows.asMap().entries.map((entry) {
+          final i = entry.key;
+          final s = entry.value;
           final hh = s['households'] as Map<String, dynamic>?;
           final agent = s['user_profiles'] as Map<String, dynamic>?;
           final submittedAt = s['submitted_at'] as String?;
@@ -528,6 +546,7 @@ class _AdminSurveysScreenState extends State<AdminSurveysScreen> {
               : null;
           final dateStr = dt != null ? '${dt.day}/${dt.month}/${dt.year}' : '—';
           return [
+            '${_currentPage * _pageSize + i + 1}',
             hh?['hh_id'] ?? '—',
             hh?['name'] ?? '—',
             hh?['village'] ?? '—',

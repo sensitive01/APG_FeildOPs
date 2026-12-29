@@ -93,13 +93,11 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
             )
             .eq('role', 'FIELD_AGENT')
             .order('full_name'),
-        client
-            .from('households')
-            .select('cluster_id, assigned_agent_id, village'),
+        _fetchAllHouseholdVillages(client),
       ]);
       final clusterVillageSets = <String, Set<String>>{};
       final agentVillageSets = <String, Set<String>>{};
-      for (final row in (results[3] as List)) {
+      for (final row in results[3]) {
         final hh = row as Map;
         final village = (hh['village'] as String?)?.trim() ?? '';
         if (village.isEmpty) continue;
@@ -114,9 +112,9 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
       }
       if (mounted) {
         setState(() {
-          _clusters = List<Map<String, dynamic>>.from(results[0] as List);
-          _clusterHeads = List<Map<String, dynamic>>.from(results[1] as List);
-          _fieldAgents = List<Map<String, dynamic>>.from(results[2] as List);
+          _clusters = List<Map<String, dynamic>>.from(results[0]);
+          _clusterHeads = List<Map<String, dynamic>>.from(results[1]);
+          _fieldAgents = List<Map<String, dynamic>>.from(results[2]);
           _villagesByClusterId = {
             for (final e in clusterVillageSets.entries)
               e.key: (e.value.toList()..sort()),
@@ -136,6 +134,24 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
         });
       }
     }
+  }
+
+  Future<List<dynamic>> _fetchAllHouseholdVillages(dynamic client) async {
+    const batchSize = 1000;
+    final all = <dynamic>[];
+    int from = 0;
+    while (true) {
+      final batch = await client
+          .from('households')
+          .select('cluster_id, assigned_agent_id, village')
+          .order('id')
+          .range(from, from + batchSize - 1);
+      final list = batch as List;
+      all.addAll(list);
+      if (list.length < batchSize) break;
+      from += batchSize;
+    }
+    return all;
   }
 
   @override

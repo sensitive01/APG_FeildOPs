@@ -298,6 +298,7 @@ class _AdminUserManagementScreenState extends State<AdminUserManagementScreen> {
       padding: EdgeInsets.all(isMobile ? 12 : 24),
       child: AdminDataTable(
         columns: const [
+          'S.No',
           'Name',
           'Email',
           'Username',
@@ -305,9 +306,12 @@ class _AdminUserManagementScreenState extends State<AdminUserManagementScreen> {
           'Status',
           'Actions',
         ],
-        rows: rows.map((u) {
+        rows: rows.asMap().entries.map((entry) {
+          final i = entry.key;
+          final u = entry.value;
           final isActive = u['is_active'] as bool? ?? true;
           return [
+            '${i + 1}',
             u['full_name'] ?? '—',
             u['email'] ?? '—',
             u['username'] ?? '—',

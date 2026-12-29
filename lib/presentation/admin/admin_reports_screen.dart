@@ -37,6 +37,21 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
     _loadData();
   }
 
+  Future<List<dynamic>> _fetchAllRows(
+    Future<List<dynamic>> Function(int from, int to) fetchBatch,
+  ) async {
+    const batchSize = 1000;
+    final all = <dynamic>[];
+    int from = 0;
+    while (true) {
+      final batch = await fetchBatch(from, from + batchSize - 1);
+      all.addAll(batch);
+      if (batch.length < batchSize) break;
+      from += batchSize;
+    }
+    return all;
+  }
+
   Future<void> _loadData() async {
     setState(() {
       _isLoading = true;
@@ -46,17 +61,25 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
       final client = SupabaseService.instance.client;
       List<dynamic> surveyRows;
       try {
-        surveyRows = await client
-            .from('surveys')
-            .select(
-              'id, status, household_id, survey_round, submitted_at, responses, households(village, district, state, cluster_id)',
-            );
+        surveyRows = await _fetchAllRows(
+          (from, to) => client
+              .from('surveys')
+              .select(
+                'id, status, household_id, survey_round, submitted_at, responses, households(village, district, state, cluster_id)',
+              )
+              .order('id')
+              .range(from, to),
+        );
       } catch (_) {
-        surveyRows = await client
-            .from('surveys')
-            .select(
-              'id, status, household_id, submitted_at, responses, households(village, district, state, cluster_id)',
-            );
+        surveyRows = await _fetchAllRows(
+          (from, to) => client
+              .from('surveys')
+              .select(
+                'id, status, household_id, submitted_at, responses, households(village, district, state, cluster_id)',
+              )
+              .order('id')
+              .range(from, to),
+        );
       }
       final results = await Future.wait([
         client.from('clusters').select('id, cluster_name, is_active'),
@@ -64,17 +87,21 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
             .from('user_profiles')
             .select('id, full_name, role, is_active')
             .inFilter('role', ['FIELD_AGENT', 'CLUSTER_HEAD']),
-        client
-            .from('households')
-            .select('id, village, district, state, cluster_id, assigned_agent_id'),
+        _fetchAllRows(
+          (from, to) => client
+              .from('households')
+              .select('id, village, district, state, cluster_id, assigned_agent_id')
+              .order('id')
+              .range(from, to),
+        ),
       ]);
       if (mounted) {
         setState(() {
           _reportData = {
-            'clusters': results[0] as List,
-            'users': results[1] as List,
+            'clusters': results[0],
+            'users': results[1],
             'surveys': surveyRows,
-            'households': results[2] as List,
+            'households': results[2],
           };
           _isLoading = false;
         });
@@ -94,17 +121,25 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
       final client = SupabaseService.instance.client;
       List<dynamic> rows;
       try {
-        rows = await client
-            .from('surveys')
-            .select(
-              'id, household_id, survey_round, status, submitted_at, responses, households(state, cluster_id, village, district)',
-            );
+        rows = await _fetchAllRows(
+          (from, to) => client
+              .from('surveys')
+              .select(
+                'id, household_id, survey_round, status, submitted_at, responses, households(state, cluster_id, village, district)',
+              )
+              .order('id')
+              .range(from, to),
+        );
       } catch (_) {
-        rows = await client
-            .from('surveys')
-            .select(
-              'id, household_id, status, submitted_at, responses, households(state, cluster_id, village, district)',
-            );
+        rows = await _fetchAllRows(
+          (from, to) => client
+              .from('surveys')
+              .select(
+                'id, household_id, status, submitted_at, responses, households(state, cluster_id, village, district)',
+              )
+              .order('id')
+              .range(from, to),
+        );
       }
       final allSurveys = rows.map((e) => Map<String, dynamic>.from(e as Map)).toList();
       final surveys = _filterSurveys(allSurveys);

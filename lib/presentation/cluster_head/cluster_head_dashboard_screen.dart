@@ -62,15 +62,14 @@ class _ClusterHeadDashboardScreenState
           .map((a) => a['agent_id'] as String)
           .toList();
 
-      // Get household IDs assigned to these agents
-      List<String> householdIds = [];
-      if (agentIds.isNotEmpty) {
-        final hhData = await SupabaseService.instance.client
-            .from('households')
-            .select('id')
-            .inFilter('assigned_agent_id', agentIds);
-        householdIds = (hhData as List).map((h) => h['id'] as String).toList();
-      }
+      // Get all household IDs in this cluster (assigned and unassigned)
+      final hhData = await SupabaseService.instance.client
+          .from('households')
+          .select('id')
+          .eq('cluster_id', clusterId);
+      final householdIds = (hhData as List)
+          .map((h) => h['id'] as String)
+          .toList();
 
       // Count members
       int memberCount = 0;
