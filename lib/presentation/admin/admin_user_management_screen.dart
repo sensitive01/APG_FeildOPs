@@ -104,7 +104,7 @@ class _AdminUserManagementScreenState extends State<AdminUserManagementScreen> {
           .from('user_profiles')
           .update({'is_active': !isActive})
           .eq('id', user['id'] as String);
-      _loadData();
+      if (mounted) _loadData();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(

@@ -809,7 +809,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
           .from('clusters')
           .update({'is_active': !isActive})
           .eq('id', cluster['id'] as String);
-      _loadAll();
+      if (mounted) _loadAll();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -841,8 +841,8 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Deleted "$name" successfully.')),
         );
+        _loadAll();
       }
-      _loadAll();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -877,8 +877,8 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Deleted "$name" successfully.')),
         );
+        _loadAll();
       }
-      _loadAll();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(

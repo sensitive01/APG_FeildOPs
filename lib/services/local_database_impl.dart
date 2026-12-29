@@ -1003,15 +1003,8 @@ class LocalDatabaseImpl {
 
     return _database.update(
       'sync_queue',
-      {
-        'payload_json': payloadJson,
-        'sync_state': 'pending',
-        'retry_count': 0,
-        'last_error': null,
-        'last_attempt_at': now,
-        'synced_at': null,
-      },
-      where: 'operation_id = ?',
+      {'payload_json': payloadJson, 'last_attempt_at': now},
+      where: "operation_id = ? AND sync_state = 'pending'",
       whereArgs: [operationId],
     );
   }

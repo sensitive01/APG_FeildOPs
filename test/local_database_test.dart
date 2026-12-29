@@ -724,8 +724,8 @@ void main() {
       await db.close();
     });
 
-    test('kDbVersion constant equals 2', () {
-      expect(LocalDatabaseImpl.kDbVersion, equals(2));
+    test('kDbVersion constant equals 3', () {
+      expect(LocalDatabaseImpl.kDbVersion, equals(3));
     });
   });
 

@@ -73,7 +73,7 @@ class _AdminBulletinsScreenState extends State<AdminBulletinsScreen> {
             if (!isActive) 'published_at': DateTime.now().toIso8601String(),
           })
           .eq('id', b['id'] as String);
-      _loadData();
+      if (mounted) _loadData();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -147,7 +147,10 @@ class _AdminBulletinsScreenState extends State<AdminBulletinsScreen> {
                     ),
                     IconButton(
                       onPressed: _showCreateDialog,
-                      icon: const Icon(Icons.add_circle_rounded, color: AppTheme.primary),
+                      icon: const Icon(
+                        Icons.add_circle_rounded,
+                        color: AppTheme.primary,
+                      ),
                       tooltip: 'New Bulletin',
                     ),
                     IconButton(
@@ -455,7 +458,12 @@ class _BulletinDialogState extends State<_BulletinDialog> {
         widget.onSaved();
       }
     } catch (e) {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to save bulletin: $e')));
+      }
     }
   }
 

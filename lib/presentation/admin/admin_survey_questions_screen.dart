@@ -1514,7 +1514,7 @@ class _TemplateDialogState extends State<_TemplateDialog> {
       text: widget.existing?['description'] as String? ?? '',
     );
     _versionCtrl = TextEditingController(
-      text: widget.existing?['version'] as String? ?? '1',
+      text: widget.existing?['version']?.toString() ?? '1',
     );
   }
 
@@ -1530,14 +1530,13 @@ class _TemplateDialogState extends State<_TemplateDialog> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
     try {
+      final parsedVersion = int.tryParse(_versionCtrl.text.trim()) ?? 1;
       final payload = {
         'name': _nameCtrl.text.trim(),
         'description': _descCtrl.text.trim().isEmpty
             ? null
             : _descCtrl.text.trim(),
-        'version': _versionCtrl.text.trim().isEmpty
-            ? '1'
-            : _versionCtrl.text.trim(),
+        'version': parsedVersion,
       };
       if (widget.existing != null) {
         await SupabaseService.instance.client

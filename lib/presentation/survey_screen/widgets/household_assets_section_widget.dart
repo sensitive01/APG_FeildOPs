@@ -565,6 +565,7 @@ class HouseholdAssetsSectionWidgetState
                 'survey_id': surveyId,
                 'household_id': widget.householdId,
                 'asset_type': asset.name,
+                'asset_name': asset.name,
                 'asset_data': asset.toJson(),
                 'updated_at': DateTime.now().toIso8601String(),
               }),

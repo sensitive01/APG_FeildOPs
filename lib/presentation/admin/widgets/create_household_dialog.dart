@@ -159,6 +159,8 @@ class _CreateHouseholdDialogState extends State<CreateHouseholdDialog> {
       await client.from('households').insert({
         'id': generatedId,
         'hh_id': generatedId,
+        'name': generatedId,
+        'head_name': 'Pending Survey',
         'cluster_id': _selectedClusterId,
         'cluster': clusterName,
         if (villageName.isNotEmpty) 'village': villageName,
@@ -172,6 +174,7 @@ class _CreateHouseholdDialogState extends State<CreateHouseholdDialog> {
         widget.onCreated();
       }
     } catch (e) {
+      if (!mounted) return;
       final errStr = e.toString();
       // Handle duplicate primary-key error gracefully.
       if (errStr.contains('duplicate key') ||

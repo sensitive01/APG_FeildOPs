@@ -1445,6 +1445,10 @@ class AgriculturalInformationSectionWidgetState
           'updated_at': DateTime.now().toIso8601String(),
         };
 
+        final patternId = const Uuid().v5(
+          Namespace.url.value,
+          '${widget.surveyId}_$cat',
+        );
         await LocalDatabaseService.instance.upsertCroppingPattern(rowPayload);
         await LocalDatabaseService.instance.enqueueSyncOperation(
           operationId: 'cropping_pattern_${widget.surveyId}_$cat',
@@ -1452,17 +1456,15 @@ class AgriculturalInformationSectionWidgetState
           operationType: 'upsert',
           surveyId: widget.surveyId,
           householdId: widget.householdId,
-          recordId: '${widget.surveyId}_$cat',
+          recordId: patternId,
           payloadJson: jsonEncode({
-            'id': '${widget.surveyId}_$cat',
+            'id': patternId,
             'survey_id': widget.surveyId,
             'household_id': widget.householdId,
             'category': cat,
             'kharif': seasons['kharif'],
             'rabi': seasons['rabi'],
             'zaid': seasons['zaid'],
-            'perennial': seasons['perennial'],
-            'pattern_data': seasons,
             'updated_at': DateTime.now().toIso8601String(),
           }),
         );
