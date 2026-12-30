@@ -856,7 +856,11 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
         return false;
       }
       if (_selectedVillage != null &&
-          (hh['village']?.toString() ?? '') != _selectedVillage) {
+          (hh['village']?.toString() ?? '')
+                  .trim()
+                  .replaceAll(RegExp(r'\s+'), ' ')
+                  .toLowerCase() !=
+              _selectedVillage!.trim().toLowerCase()) {
         return false;
       }
       if (_selectedRound != null &&
@@ -1066,12 +1070,30 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
         .toSet()
         .toList()
       ..sort();
-    final villages = households
-        .map((h) => h['village']?.toString() ?? '')
-        .where((v) => v.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort();
+    final villageVariants = <String, Set<String>>{};
+    for (final h in households) {
+      final raw = (h['village']?.toString() ?? '').trim();
+      if (raw.isEmpty) continue;
+      final key = raw.replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+      villageVariants.putIfAbsent(key, () => <String>{}).add(raw);
+    }
+    final villages = villageVariants.values.map((variants) {
+      for (final v in variants) {
+        if (v != v.toUpperCase() && v != v.toLowerCase()) {
+          return v.replaceAll(RegExp(r'\s+'), ' ');
+        }
+      }
+      final first = variants.first.replaceAll(RegExp(r'\s+'), ' ');
+      return first
+          .split(' ')
+          .map(
+            (w) => w.isEmpty
+                ? ''
+                : '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}',
+          )
+          .join(' ');
+    }).toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
     return Container(
       padding: const EdgeInsets.all(16),

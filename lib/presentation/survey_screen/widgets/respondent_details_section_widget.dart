@@ -81,6 +81,8 @@ class RespondentDetailsSectionWidgetState
   String? _selectedState;
   String? _selectedDistrict;
   String? _selectedBlock;
+  bool _isOtherBlock = false;
+  late TextEditingController _otherBlockController;
   String? _selectedVillage;
   bool _isOtherVillage = false;
   late TextEditingController _otherVillageController;
@@ -168,6 +170,11 @@ class RespondentDetailsSectionWidgetState
     _selectedBlock = _isBlockLocked
         ? widget.lockedBlock!.trim()
         : (ans['A5_block'] as String? ?? ans['A5_city'] as String? ?? 'Lamka');
+    _isOtherBlock =
+        !_isBlockLocked && (ans['A5_is_other_block'] as bool? ?? false);
+    _otherBlockController = TextEditingController(
+      text: ans['A5_other_block_name'] as String? ?? '',
+    );
     _selectedVillage = ans['A5_village'] as String? ?? 'Tuibong';
     _isOtherVillage = ans['A5_is_other_village'] as bool? ?? false;
     _otherVillageController = TextEditingController(
@@ -312,7 +319,7 @@ class RespondentDetailsSectionWidgetState
             policeStationPostOffice: '',
           ),
     );
-    if (record.lgdCode.isNotEmpty) {
+    if (record.villageName.isNotEmpty) {
       _circleController.text = record.circle;
       _gramPanchayatController.text = record.gramPanchayat;
       _policeStationController.text = record.policeStation;
@@ -412,6 +419,7 @@ class RespondentDetailsSectionWidgetState
     _headNameController.dispose();
     _headAgeController.dispose();
     _headPhoneController.dispose();
+    _otherBlockController.dispose();
     _otherVillageController.dispose();
     _quickLookupController.dispose();
     _circleController.dispose();
@@ -451,8 +459,14 @@ class RespondentDetailsSectionWidgetState
           : null,
       'A5_state': _selectedState,
       'A5_district': _selectedDistrict,
-      'A5_block': _selectedBlock,
-      'A5_city': _selectedBlock,
+      'A5_block': _isOtherBlock
+          ? _otherBlockController.text.trim()
+          : _selectedBlock,
+      'A5_city': _isOtherBlock
+          ? _otherBlockController.text.trim()
+          : _selectedBlock,
+      'A5_is_other_block': _isOtherBlock,
+      'A5_other_block_name': _otherBlockController.text.trim(),
       'A5_village': _isOtherVillage
           ? _otherVillageController.text.trim()
           : _selectedVillage,
@@ -1175,9 +1189,9 @@ class RespondentDetailsSectionWidgetState
           DropdownButtonFormField<String>(
             isExpanded: true,
             key: ValueKey('block_${_selectedDistrict}_$_selectedBlock'),
-            initialValue: blocks.contains(_selectedBlock)
-                ? _selectedBlock
-                : null,
+            initialValue: _isOtherBlock
+                ? 'Others'
+                : (blocks.contains(_selectedBlock) ? _selectedBlock : null),
             decoration: _inputDecoration(
               theme,
               _isLoadingBlocks
@@ -1188,18 +1202,38 @@ class RespondentDetailsSectionWidgetState
                   ? const Icon(Icons.lock_outline, size: 16)
                   : null,
             ),
-            items: blocks
-                .map(
-                  (b) => DropdownMenuItem(
-                    value: b,
-                    child: Text(b, overflow: TextOverflow.ellipsis),
+            items: [
+              ...blocks.map(
+                (b) => DropdownMenuItem(
+                  value: b,
+                  child: Text(b, overflow: TextOverflow.ellipsis),
+                ),
+              ),
+              if (!_isBlockLocked)
+                const DropdownMenuItem(
+                  value: 'Others',
+                  child: Text(
+                    'Others (Manual entry)',
+                    overflow: TextOverflow.ellipsis,
                   ),
-                )
-                .toList(),
+                ),
+            ],
             onChanged: (widget.isReadOnly || _isBlockLocked)
                 ? null
                 : (val) async {
+                    if (val == 'Others') {
+                      setState(() {
+                        _isOtherBlock = true;
+                        _selectedBlock = 'Others';
+                        _selectedVillage = null;
+                        _villages = [];
+                        _isLoadingVillages = false;
+                      });
+                      _notifyParent();
+                      return;
+                    }
                     setState(() {
+                      _isOtherBlock = false;
                       _selectedBlock = val;
                       _selectedVillage = null;
                       _villages = [];
@@ -1227,6 +1261,18 @@ class RespondentDetailsSectionWidgetState
                     }
                   },
           ),
+          if (_isOtherBlock) ...[
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _otherBlockController,
+              readOnly: widget.isReadOnly,
+              decoration: _inputDecoration(
+                theme,
+                'Enter City / Block Name (Manual entry)',
+              ),
+              onChanged: (_) => _notifyParent(),
+            ),
+          ],
           const SizedBox(height: 12),
 
           // Village
@@ -1255,7 +1301,7 @@ class RespondentDetailsSectionWidgetState
               const DropdownMenuItem(
                 value: 'Other / Not Listed',
                 child: Text(
-                  'Other / Not Listed (Manual entry)',
+                  'Others (Manual entry)',
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -1267,7 +1313,10 @@ class RespondentDetailsSectionWidgetState
                       if (val == 'Other / Not Listed') {
                         _isOtherVillage = true;
                         _selectedVillage = 'Other / Not Listed';
+                        _circleController.clear();
                         _gramPanchayatController.clear();
+                        _policeStationController.clear();
+                        _postOfficeController.clear();
                         _psPoController.clear();
                         _lgdCodeController.clear();
                       } else {

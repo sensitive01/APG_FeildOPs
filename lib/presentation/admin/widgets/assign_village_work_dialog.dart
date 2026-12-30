@@ -180,6 +180,8 @@ class _AssignVillageWorkDialogState extends State<AssignVillageWorkDialog> {
         .join(' ');
   }
 
+  static const String _kUnassignSentinel = '__UNASSIGN__';
+
   Future<void> _assignVillage() async {
     if (_selectedClusterId == null ||
         _selectedVillage == null ||
@@ -198,6 +200,7 @@ class _AssignVillageWorkDialogState extends State<AssignVillageWorkDialog> {
       final clusterId = _selectedClusterId!;
       final village = _selectedVillage!;
       final agentId = _selectedAgentId!;
+      final isUnassign = agentId == _kUnassignSentinel;
       final rawVariants = _rawVillagesByDisplay[village] ?? [village];
 
       // 1. Fetch all household IDs in the target village (all case variants)
@@ -218,70 +221,93 @@ class _AssignVillageWorkDialogState extends State<AssignVillageWorkDialog> {
         return;
       }
 
-      // 2. If replacing previous assignments, clear other households assigned to this agent
-      if (_replaceExistingWork) {
-        await client
-            .from('household_agent_assignments')
-            .update({'is_active': false})
-            .eq('agent_id', agentId)
-            .eq('is_active', true);
-
-        await client
-            .from('households')
-            .update({'assigned_agent_id': null})
-            .eq('assigned_agent_id', agentId);
-      }
-
-      // 3. Assign all households in the selected village to this agent (batched)
       const chunkSize = 100;
-      for (var i = 0; i < householdIds.length; i += chunkSize) {
-        final chunk = householdIds.sublist(
-          i,
-          (i + chunkSize) > householdIds.length
-              ? householdIds.length
-              : i + chunkSize,
-        );
+      if (isUnassign) {
+        // Unassign all households in the selected village (batched)
+        for (var i = 0; i < householdIds.length; i += chunkSize) {
+          final chunk = householdIds.sublist(
+            i,
+            (i + chunkSize) > householdIds.length
+                ? householdIds.length
+                : i + chunkSize,
+          );
 
-        await client
-            .from('households')
-            .update({'assigned_agent_id': agentId})
-            .inFilter('id', chunk);
+          await client
+              .from('households')
+              .update({'assigned_agent_id': null})
+              .inFilter('id', chunk);
 
-        await client
-            .from('household_agent_assignments')
-            .update({'is_active': false})
-            .inFilter('household_id', chunk)
-            .eq('is_active', true);
+          await client
+              .from('household_agent_assignments')
+              .update({'is_active': false})
+              .inFilter('household_id', chunk)
+              .eq('is_active', true);
+        }
+      } else {
+        // 2. If replacing previous assignments, clear other households assigned to this agent
+        if (_replaceExistingWork) {
+          await client
+              .from('household_agent_assignments')
+              .update({'is_active': false})
+              .eq('agent_id', agentId)
+              .eq('is_active', true);
 
-        await client
-            .from('household_agent_assignments')
-            .insert(
-              chunk
-                  .map(
-                    (hid) => {
-                      'household_id': hid,
-                      'agent_id': agentId,
-                      'is_active': true,
-                    },
-                  )
-                  .toList(),
-            );
-      }
+          await client
+              .from('households')
+              .update({'assigned_agent_id': null})
+              .eq('assigned_agent_id', agentId);
+        }
 
-      // 4. Ensure the agent is linked to the cluster in field_agent_cluster_assignments
-      final existingClusterLink = await client
-          .from('field_agent_cluster_assignments')
-          .select('id')
-          .eq('agent_id', agentId)
-          .eq('cluster_id', clusterId)
-          .eq('is_active', true)
-          .maybeSingle();
-      if (existingClusterLink == null) {
-        await client.from('field_agent_cluster_assignments').insert({
-          'agent_id': agentId,
-          'cluster_id': clusterId,
-          'is_active': true,
-        });
+        // 3. Assign all households in the selected village to this agent (batched)
+        for (var i = 0; i < householdIds.length; i += chunkSize) {
+          final chunk = householdIds.sublist(
+            i,
+            (i + chunkSize) > householdIds.length
+                ? householdIds.length
+                : i + chunkSize,
+          );
+
+          await client
+              .from('households')
+              .update({'assigned_agent_id': agentId})
+              .inFilter('id', chunk);
+
+          await client
+              .from('household_agent_assignments')
+              .update({'is_active': false})
+              .inFilter('household_id', chunk)
+              .eq('is_active', true);
+
+          await client
+              .from('household_agent_assignments')
+              .insert(
+                chunk
+                    .map(
+                      (hid) => {
+                        'household_id': hid,
+                        'agent_id': agentId,
+                        'is_active': true,
+                      },
+                    )
+                    .toList(),
+              );
+        }
+
+        // 4. Ensure the agent is linked to the cluster in field_agent_cluster_assignments
+        final existingClusterLink = await client
+            .from('field_agent_cluster_assignments')
+            .select('id')
+            .eq('agent_id', agentId)
+            .eq('cluster_id', clusterId)
+            .eq('is_active', true)
+            .maybeSingle();
+        if (existingClusterLink == null) {
+          await client.from('field_agent_cluster_assignments').insert({
+            'agent_id': agentId,
+            'cluster_id': clusterId,
+            'is_active': true,
+          });
+        }
       }
 
       if (!mounted) return;
@@ -419,45 +445,72 @@ class _AssignVillageWorkDialogState extends State<AssignVillageWorkDialog> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  items: _agents
-                      .map(
-                        (a) => DropdownMenuItem<String>(
-                          value: a['id'] as String,
-                          child: Text(
-                            (a['full_name'] as String?) ??
-                                (a['email'] as String?) ??
-                                'Field Agent',
-                            style: GoogleFonts.manrope(fontSize: 14),
-                          ),
+                  items: [
+                    DropdownMenuItem<String>(
+                      value: _kUnassignSentinel,
+                      child: Text(
+                        'Unassigned — Clear all agents from this village',
+                        style: GoogleFonts.manrope(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.error,
                         ),
-                      )
-                      .toList(),
+                      ),
+                    ),
+                    ..._agents.map(
+                      (a) => DropdownMenuItem<String>(
+                        value: a['id'] as String,
+                        child: Text(
+                          (a['full_name'] as String?) ??
+                              (a['email'] as String?) ??
+                              'Field Agent',
+                          style: GoogleFonts.manrope(fontSize: 14),
+                        ),
+                      ),
+                    ),
+                  ],
                   onChanged: _submitting
                       ? null
                       : (val) => setState(() => _selectedAgentId = val),
                 ),
                 const SizedBox(height: 12),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _replaceExistingWork,
-                  onChanged: _submitting
-                      ? null
-                      : (v) => setState(() => _replaceExistingWork = v),
-                  title: Text(
-                    'Only show this village to the agent',
-                    style: GoogleFonts.manrope(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                if (_selectedAgentId == _kUnassignSentinel)
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppTheme.errorContainer,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      'Removes Field Agent assignments for all households in this village.',
+                      style: GoogleFonts.manrope(
+                        fontSize: 12,
+                        color: AppTheme.error,
+                      ),
+                    ),
+                  )
+                else
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _replaceExistingWork,
+                    onChanged: _submitting
+                        ? null
+                        : (v) => setState(() => _replaceExistingWork = v),
+                    title: Text(
+                      'Only show this village to the agent',
+                      style: GoogleFonts.manrope(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: Text(
+                      'Clears any previous village assignments for this agent.',
+                      style: GoogleFonts.manrope(
+                        fontSize: 11,
+                        color: const Color(0xFF6B7280),
+                      ),
                     ),
                   ),
-                  subtitle: Text(
-                    'Clears any previous village assignments for this agent.',
-                    style: GoogleFonts.manrope(
-                      fontSize: 11,
-                      color: const Color(0xFF6B7280),
-                    ),
-                  ),
-                ),
               ],
               const SizedBox(height: 16),
               Row(
@@ -469,6 +522,11 @@ class _AssignVillageWorkDialogState extends State<AssignVillageWorkDialog> {
                   ),
                   const SizedBox(width: 12),
                   FilledButton(
+                    style: _selectedAgentId == _kUnassignSentinel
+                        ? FilledButton.styleFrom(
+                            backgroundColor: AppTheme.error,
+                          )
+                        : null,
                     onPressed: _submitting || _loadingOptions
                         ? null
                         : _assignVillage,
@@ -481,7 +539,12 @@ class _AssignVillageWorkDialogState extends State<AssignVillageWorkDialog> {
                               color: Colors.white,
                             ),
                           )
-                        : Text('Assign Village', style: GoogleFonts.manrope()),
+                        : Text(
+                            _selectedAgentId == _kUnassignSentinel
+                                ? 'Unassign Village'
+                                : 'Assign Village',
+                            style: GoogleFonts.manrope(),
+                          ),
                   ),
                 ],
               ),

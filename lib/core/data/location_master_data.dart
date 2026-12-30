@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import 'apg_location_master.dart';
+
 class VillageRecord {
   final String villageName;
   final String lgdCode;
@@ -171,8 +173,11 @@ class LocationMasterData {
     return List.from(_kFallbackStates)..sort();
   }
 
-  /// Fetches all districts for a given State name from the India LGD Index API.
+  /// Fetches all districts for a given State name from the India LGD Index API
+  /// merged with offline APG Master districts.
   static Future<List<String>> fetchDistricts(String stateName) async {
+    final merged = <String>{...ApgLocationMaster.districtsForState(stateName)};
+
     // Ensure states are resolved to get state LGD code
     if (_statesByName.isEmpty) {
       await fetchStates();
@@ -185,10 +190,11 @@ class LocationMasterData {
         );
 
     final stateCode = stateItem.code;
-    if (stateCode.isEmpty) return [];
+    if (stateCode.isEmpty) return merged.toList()..sort();
 
     if (_districtsByStateCode.containsKey(stateCode)) {
-      return _districtsByStateCode[stateCode]!.map((d) => d.name).toList()..sort();
+      merged.addAll(_districtsByStateCode[stateCode]!.map((d) => d.name));
+      return merged.toList()..sort();
     }
 
     try {
@@ -199,20 +205,25 @@ class LocationMasterData {
             .map((item) => LgdLocationItem.fromJson(item as Map<String, dynamic>))
             .toList();
         _districtsByStateCode[stateCode] = list;
-        return list.map((d) => d.name).toList()..sort();
+        merged.addAll(list.map((d) => d.name));
+        return merged.toList()..sort();
       }
     } catch (e) {
-      // Return cached if available
+      // Return cached/master if available
       if (_districtsByStateCode.containsKey(stateCode)) {
-        return _districtsByStateCode[stateCode]!.map((d) => d.name).toList()..sort();
+        merged.addAll(_districtsByStateCode[stateCode]!.map((d) => d.name));
       }
     }
 
-    return [];
+    return merged.toList()..sort();
   }
 
   /// Fetches Cities, Sub-districts (Tehsils/Talukas), and Development Blocks for a given District.
   static Future<List<String>> fetchCitiesOrBlocks(String stateName, String districtName) async {
+    final names = <String>{
+      ...ApgLocationMaster.blocksForDistrict(stateName, districtName),
+    };
+
     final stateItem = _statesByName[stateName] ??
         _statesByName.values.firstWhere(
           (s) => s.name.toLowerCase() == stateName.toLowerCase(),
@@ -220,7 +231,7 @@ class LocationMasterData {
         );
 
     final stateCode = stateItem.code;
-    if (stateCode.isEmpty) return [];
+    if (stateCode.isEmpty) return names.toList()..sort();
 
     // Ensure districts are loaded
     if (!_districtsByStateCode.containsKey(stateCode)) {
@@ -234,9 +245,7 @@ class LocationMasterData {
     );
 
     final districtCode = districtItem.code;
-    if (districtCode.isEmpty) return [];
-
-    final names = <String>{};
+    if (districtCode.isEmpty) return names.toList()..sort();
 
     // 1. Fetch Sub-districts (Tehsils/Talukas/Cities)
     try {
@@ -283,6 +292,16 @@ class LocationMasterData {
     final cacheKey = '$stateName::$districtName::$cityOrBlockName';
     if (_villagesByBlockKey.containsKey(cacheKey)) {
       return _villagesByBlockKey[cacheKey]!;
+    }
+
+    final masterVillages = ApgLocationMaster.villagesForBlock(
+      stateName,
+      districtName,
+      cityOrBlockName,
+    );
+    if (masterVillages.isNotEmpty) {
+      _villagesByBlockKey[cacheKey] = masterVillages;
+      return masterVillages;
     }
 
     // Resolve code from subdistricts or blocks
@@ -399,6 +418,7 @@ class LocationMasterData {
   }
 
   static List<String> getDistricts(String state) {
+    final set = <String>{...ApgLocationMaster.districtsForState(state)};
     final stateItem = _statesByName[state] ??
         _statesByName.values.firstWhere(
           (s) => s.name.toLowerCase() == state.toLowerCase(),
@@ -407,9 +427,9 @@ class LocationMasterData {
 
     final list = _districtsByStateCode[stateItem.code];
     if (list != null && list.isNotEmpty) {
-      return list.map((d) => d.name).toList()..sort();
+      set.addAll(list.map((d) => d.name));
     }
-    return [];
+    return set.toList()..sort();
   }
 
   static List<String> getCities(String state, String district) {
@@ -417,6 +437,9 @@ class LocationMasterData {
   }
 
   static List<String> getBlocks(String state, String district) {
+    final set = <String>{
+      ...ApgLocationMaster.blocksForDistrict(state, district),
+    };
     final stateItem = _statesByName[state];
     if (stateItem != null) {
       final districts = _districtsByStateCode[stateItem.code] ?? [];
@@ -425,7 +448,6 @@ class LocationMasterData {
         orElse: () => LgdLocationItem(code: '', name: district),
       );
       if (dItem.code.isNotEmpty) {
-        final set = <String>{};
         final subs = _subdistrictsByDistrictCode[dItem.code] ?? [];
         for (final s in subs) {
           set.add(s.name);
@@ -434,17 +456,16 @@ class LocationMasterData {
         for (final b in blocks) {
           set.add(b.name);
         }
-        if (set.isNotEmpty) {
-          return set.toList()..sort();
-        }
       }
     }
-    return [];
+    return set.toList()..sort();
   }
 
   static List<VillageRecord> getVillages(String state, String district, String cityOrBlock) {
     final cacheKey = '$state::$district::$cityOrBlock';
-    return _villagesByBlockKey[cacheKey] ?? [];
+    final cached = _villagesByBlockKey[cacheKey];
+    if (cached != null && cached.isNotEmpty) return cached;
+    return ApgLocationMaster.villagesForBlock(state, district, cityOrBlock);
   }
 
   static VillageRecord? findVillage(String state, String district, String cityOrBlock, String villageName) {
@@ -499,6 +520,11 @@ class LocationMasterData {
       final k = '${loc.state}::${loc.district}::${loc.cityOrBlock}::${loc.lgdCode}';
       if (seen.add(k)) results.add(loc);
     }
+
+    for (final loc in ApgLocationMaster.search(code, hintState: hintState)) {
+      if (loc.lgdCode == code) addResult(loc);
+    }
+    if (results.isNotEmpty) return results;
 
     // 1. Check cached villages first for exact LGD code match.
     for (final entry in _villagesByBlockKey.entries) {
@@ -676,6 +702,11 @@ class LocationMasterData {
     void addResult(LgdResolvedLocation loc) {
       final k = '${loc.state}::${loc.district}::${loc.cityOrBlock}::${loc.villageName}';
       if (seen.add(k)) results.add(loc);
+    }
+
+    // 0. Search offline APG Master directory first.
+    for (final loc in ApgLocationMaster.search(query, hintState: hintState)) {
+      addResult(loc);
     }
 
     // 1. Search cached villages first.

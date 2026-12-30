@@ -95,19 +95,27 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
             .order('full_name'),
         _fetchAllHouseholdVillages(client),
       ]);
-      final clusterVillageSets = <String, Set<String>>{};
-      final agentVillageSets = <String, Set<String>>{};
+      final clusterVillageVariants = <String, Map<String, Set<String>>>{};
+      final agentVillageVariants = <String, Map<String, Set<String>>>{};
       for (final row in results[3]) {
         final hh = row as Map;
-        final village = (hh['village'] as String?)?.trim() ?? '';
-        if (village.isEmpty) continue;
+        final rawVillage = (hh['village'] as String?)?.trim() ?? '';
+        if (rawVillage.isEmpty) continue;
+        final normKey =
+            rawVillage.replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
         final cid = hh['cluster_id'] as String?;
         if (cid != null && cid.isNotEmpty) {
-          clusterVillageSets.putIfAbsent(cid, () => <String>{}).add(village);
+          clusterVillageVariants
+              .putIfAbsent(cid, () => <String, Set<String>>{})
+              .putIfAbsent(normKey, () => <String>{})
+              .add(rawVillage);
         }
         final aid = hh['assigned_agent_id'] as String?;
         if (aid != null && aid.isNotEmpty) {
-          agentVillageSets.putIfAbsent(aid, () => <String>{}).add(village);
+          agentVillageVariants
+              .putIfAbsent(aid, () => <String, Set<String>>{})
+              .putIfAbsent(normKey, () => <String>{})
+              .add(rawVillage);
         }
       }
       if (mounted) {
@@ -116,12 +124,12 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
           _clusterHeads = List<Map<String, dynamic>>.from(results[1]);
           _fieldAgents = List<Map<String, dynamic>>.from(results[2]);
           _villagesByClusterId = {
-            for (final e in clusterVillageSets.entries)
-              e.key: (e.value.toList()..sort()),
+            for (final e in clusterVillageVariants.entries)
+              e.key: _dedupedSortedVillages(e.value),
           };
           _villagesByAgentId = {
-            for (final e in agentVillageSets.entries)
-              e.key: (e.value.toList()..sort()),
+            for (final e in agentVillageVariants.entries)
+              e.key: _dedupedSortedVillages(e.value),
           };
           _isLoading = false;
         });
@@ -134,6 +142,36 @@ class _AdminManagementScreenState extends State<AdminManagementScreen>
         });
       }
     }
+  }
+
+  List<String> _dedupedSortedVillages(Map<String, Set<String>> byKey) {
+    final result = <String>[];
+    for (final variants in byKey.values) {
+      String? mixed;
+      for (final v in variants) {
+        if (v != v.toUpperCase() && v != v.toLowerCase()) {
+          mixed = v;
+          break;
+        }
+      }
+      if (mixed != null) {
+        result.add(mixed.replaceAll(RegExp(r'\s+'), ' '));
+      } else {
+        final first = variants.first.replaceAll(RegExp(r'\s+'), ' ');
+        result.add(
+          first
+              .split(' ')
+              .map(
+                (w) => w.isEmpty
+                    ? ''
+                    : '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}',
+              )
+              .join(' '),
+        );
+      }
+    }
+    result.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return result;
   }
 
   Future<List<dynamic>> _fetchAllHouseholdVillages(dynamic client) async {
