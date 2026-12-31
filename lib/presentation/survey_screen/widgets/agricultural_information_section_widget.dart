@@ -1597,14 +1597,12 @@ class AgriculturalInformationSectionWidgetState
         ),
         _buildStepNavigation(theme),
         const SizedBox(height: 16),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 250),
-          child: _currentPage == 0
-              ? _buildPracticesPage(theme)
-              : _currentPage == 1
-              ? _buildCroppingMatrixPage(theme)
-              : _buildAgronomyPage(theme),
-        ),
+        if (_currentPage == 0)
+          _buildPracticesPage(theme)
+        else if (_currentPage == 1)
+          _buildCroppingMatrixPage(theme)
+        else
+          _buildAgronomyPage(theme),
       ],
     );
   }
@@ -3130,7 +3128,10 @@ class AgriculturalInformationSectionWidgetState
               ),
               onSelected: widget.isReadOnly
                   ? null
-                  : (_) => setState(() => onChanged(true)),
+                  : (_) {
+                      if (value == true) return;
+                      setState(() => onChanged(true));
+                    },
             ),
             const SizedBox(width: 8),
             ChoiceChip(
@@ -3160,7 +3161,10 @@ class AgriculturalInformationSectionWidgetState
               ),
               onSelected: widget.isReadOnly
                   ? null
-                  : (_) => setState(() => onChanged(false)),
+                  : (_) {
+                      if (value == false) return;
+                      setState(() => onChanged(false));
+                    },
             ),
           ],
         ),
@@ -3961,8 +3965,10 @@ class AgriculturalInformationSectionWidgetState
                       isSelected: _usedImprovedVarieties == true,
                       selectedColor: AppTheme.primary,
                       selectedBg: AppTheme.primary,
-                      onTap: () =>
-                          setState(() => _usedImprovedVarieties = true),
+                      onTap: () {
+                        if (_usedImprovedVarieties == true) return;
+                        setState(() => _usedImprovedVarieties = true);
+                      },
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -3973,8 +3979,10 @@ class AgriculturalInformationSectionWidgetState
                       isSelected: _usedImprovedVarieties == false,
                       selectedColor: const Color(0xFF475569),
                       selectedBg: const Color(0xFF475569),
-                      onTap: () =>
-                          setState(() => _usedImprovedVarieties = false),
+                      onTap: () {
+                        if (_usedImprovedVarieties == false) return;
+                        setState(() => _usedImprovedVarieties = false);
+                      },
                     ),
                   ),
                 ],
@@ -5785,42 +5793,44 @@ class AgriculturalInformationSectionWidgetState
     required ThemeData theme,
     required Widget child,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade300),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: AppTheme.primary, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: GoogleFonts.manrope(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.primary,
+    return RepaintBoundary(
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade300),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: AppTheme.primary, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: GoogleFonts.manrope(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.primary,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          child,
-        ],
+              ],
+            ),
+            const SizedBox(height: 14),
+            child,
+          ],
+        ),
       ),
     );
   }
@@ -5857,8 +5867,7 @@ class AgriculturalInformationSectionWidgetState
       child: InkWell(
         onTap: widget.isReadOnly ? null : onTap,
         borderRadius: BorderRadius.circular(10),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
+        child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
           decoration: BoxDecoration(
             color: effectiveBg,

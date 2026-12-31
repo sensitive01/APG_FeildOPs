@@ -639,10 +639,7 @@ class HouseholdAssetsSectionWidgetState
         ),
         _buildStepNavigation(theme),
         const SizedBox(height: 16),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 250),
-          child: _buildCurrentPage(theme),
-        ),
+        _buildCurrentPage(theme),
       ],
     );
   }
