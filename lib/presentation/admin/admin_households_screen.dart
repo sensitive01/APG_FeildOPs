@@ -109,13 +109,32 @@ class _AdminHouseholdsScreenState extends State<AdminHouseholdsScreen> {
 
   List<String> get _availableVillages {
     final clusterFilter = _effectiveClusterFilter;
-    final set = <String>{};
+    final byKey = <String, Set<String>>{};
     for (final h in _households) {
       if (clusterFilter != 'All' && h['cluster_id'] != clusterFilter) continue;
-      final v = (h['village'] as String?)?.trim() ?? '';
-      if (v.isNotEmpty) set.add(v);
+      final raw = (h['village'] as String?)?.trim() ?? '';
+      if (raw.isEmpty) continue;
+      final key = raw.replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+      byKey.putIfAbsent(key, () => <String>{}).add(raw);
     }
-    return set.toList()..sort();
+    final result = byKey.values.map((variants) {
+      for (final v in variants) {
+        if (v != v.toUpperCase() && v != v.toLowerCase()) {
+          return v.replaceAll(RegExp(r'\s+'), ' ');
+        }
+      }
+      final first = variants.first.replaceAll(RegExp(r'\s+'), ' ');
+      return first
+          .split(' ')
+          .map(
+            (w) => w.isEmpty
+                ? ''
+                : '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}',
+          )
+          .join(' ');
+    }).toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return result;
   }
 
   String get _effectiveVillageFilter =>
@@ -136,7 +155,11 @@ class _AdminHouseholdsScreenState extends State<AdminHouseholdsScreen> {
         if (h['cluster_id'] != clusterFilter) return false;
       }
       if (villageFilter != 'All') {
-        if ((h['village'] as String?)?.trim() != villageFilter) return false;
+        final normVillage = (h['village'] as String? ?? '')
+            .trim()
+            .replaceAll(RegExp(r'\s+'), ' ')
+            .toLowerCase();
+        if (normVillage != villageFilter.toLowerCase()) return false;
       }
       if (agentFilter != 'All') {
         if (agentFilter == '__unassigned__') {
